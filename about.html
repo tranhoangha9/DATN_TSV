@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Giới Thiệu - Tee Shirt Vibe</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,300;0,400;1,300&family=Montserrat:wght@100;300;500;700&family=Noto+Sans:ital,wght@0,400;0,500;0,700;1,400;1,700&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/particles.js@2.0.0/particles.min.js"></script>
+    <style>
+        body {
+            font-family: 'Lora', 'Noto Sans', serif;
+            background-color: #fafafa;
+            color: #1a1a1a;
+            overflow-x: hidden;
+            line-height: 1.8;
+            margin: 0;
+        }
+        .hero-banner {
+            background: url('https://img6.thuthuatphanmem.vn/uploads/2022/10/24/hinh-nen-meo-4k-dep-cho-may-tinh_093805198.jpg') no-repeat center;
+            background-size: cover;
+            height: 700px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #ffffff;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+            z-index: 1;
+        }
+        .hero-banner::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(180deg, rgba(0, 0, 0, 0.7), transparent);
+            z-index: 2;
+        }
+        .hero-banner h1 {
+            font-family: 'Montserrat', sans-serif;
+            font-weight: 500;
+            font-size: 6rem;
+            letter-spacing: 6px;
+            z-index: 3;
+            text-shadow: 4px 4px 12px rgba(0, 0, 0, 0.9);
+        }
+        .parallax {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: transparent;
+            z-index: 1;
+        }
+        .about-container {
+            max-width: 1400px;
+            margin: 0 auto 100px;
+            padding: 60px;
+            background: #ffffff;
+            border-radius: 32px;
+            box-shadow: 0 20px 48px rgba(0, 0, 0, 0.1);
+            position: relative;
+            z-index: 5;
+        }
+        .team-card {
+            text-align: center;
+            padding: 30px;
+            border-radius: 20px;
+            background: #f9f9f9;
+            transition: transform 0.4s ease, box-shadow 0.4s ease;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            height: 100%;
+            border: 1px solid #e0e0e0;
+            z-index: 5;
+        }
+        .team-card:hover {
+            transform: translateY(-12px);
+            box-shadow: 0 24px 40px rgba(0, 0, 0, 0.15);
+        }
+        .team-img {
+            border-radius: 50%;
+            width: 160px;
+            height: 160px;
+            object-fit: cover;
+            border: 6px solid #ffffff;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+            transition: transform 0.4s ease;
+            margin-bottom: 20px;
+        }
+        .team-card:hover .team-img {
+            transform: scale(1.08);
+        }
+        .btn-primary {
+            background: linear-gradient(90deg, #2c2c2c, #4a4a4a);
+            border: none;
+            font-family: 'Montserrat', sans-serif;
+            font-weight: 500;
+            padding: 14px 40px;
+            color: #ffffff;
+            border-radius: 12px;
+            transition: all 0.4s ease;
+            z-index: 5;
+        }
+        .btn-primary:hover {
+            background: linear-gradient(90deg, #4a4a4a, #666666);
+            transform: translateY(-4px);
+            box-shadow: 0 12px 24px rgba(0, 0, 0, 0.2);
+        }
+        .collection-section {
+            margin: 80px 0;
+        }
+        .collection-card {
+            position: relative;
+            overflow: hidden;
+            border-radius: 20px;
+            transition: transform 0.5s ease;
+            z-index: 5;
+            padding-bottom: 60px; /* Add padding to ensure text has space */
+        }
+        .collection-card:hover {
+            transform: scale(1.05);
+        }
+        .collection-section img {
+            border-radius: 20px;
+            width: 100%;
+            height: 360px;
+            object-fit: cover;
+            transition: transform 0.5s ease, box-shadow 0.5s ease;
+            display: block;
+            z-index: 5; /* Image above card background */
+        }
+        .collection-section img:hover {
+            transform: scale(1.1);
+            box-shadow: 0 16px 32px rgba(0, 0, 0, 0.2);
+        }
+        .collection-section p {
+            position: relative;
+            z-index: 6; /* Ensure text is above image */
+            padding: 10px 15px; /* Add padding for better spacing */
+            background: rgba(255, 255, 255, 0.9); /* Semi-transparent background for readability */
+            border-radius: 8px; /* Match card aesthetic */
+            margin-top: 10px; /* Ensure spacing from image */
+        }
+        .timeline-item {
+            padding: 30px;
+            border-left: 6px solid #2c2c2c;
+            margin-bottom: 30px;
+            position: relative;
+            background: #f2f4f8;
+            border-radius: 16px;
+            transition: transform 0.4s ease;
+            z-index: 5;
+        }
+        .timeline-item:hover {
+            transform: translateX(12px);
+        }
+        .timeline-item::before {
+            content: '';
+            width: 20px;
+            height: 20px;
+            background: #2c2c2c;
+            border-radius: 50%;
+            position: absolute;
+            left: -12px;
+            top: 30px;
+        }
+        h2 {
+            font-family: 'Montserrat', sans-serif;
+            font-weight: 500;
+            font-size: 3.4rem;
+            letter-spacing: 2px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        h3 {
+            font-family: 'Montserrat', sans-serif;
+            font-weight: 500;
+            font-size: 2.6rem;
+            letter-spacing: 1.5px;
+            margin-bottom: 16px;
+            text-align: center;
+        }
+        h5 {
+            font-family: 'Montserrat', sans-serif;
+            font-weight: 500;
+            font-size: 1.5rem;
+            margin-bottom: 6px;
+        }
+        p {
+            font-size: 1.1rem;
+            color: #4a4a4a;
+            margin-bottom: 0;
+        }
+        #particles-js {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: transparent;
+            z-index: 0;
+        }
+        @media (max-width: 768px) {
+            .hero-banner {
+                height: 500px;
+            }
+            .hero-banner h1 {
+                font-size: 3.2rem;
+            }
+            .about-container {
+                padding: 30px;
+            }
+            .team-img {
+                width: 120px;
+                height: 120px;
+            }
+            .team-card {
+                padding: 20px;
+            }
+            .collection-section img {
+                height: 280px;
+            }
+            .collection-card {
+                padding-bottom: 40px; /* Adjust padding for mobile */
+            }
+            .collection-section p {
+                padding: 8px 12px; /* Adjust padding for mobile */
+                margin-top: 8px;
+            }
+            .timeline-item {
+                padding: 20px;
+            }
+            h2 {
+                font-size: 2.4rem;
+            }
+            h3 {
+                font-size: 1.8rem;
+            }
+            h5 {
+                font-size: 1.3rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="particles-js"></div>
+    <div class="hero-banner animate__animated animate__zoomIn">
+        <div class="parallax"></div>
+        <h1>Về Tee Shirt Vibe</h1>
+    </div>
+
+    <div class="container about-container animate__animated animate__fadeIn">
+        <h2>Hành Trình Sáng Tạo Từ FPT Polytechnic Thái Nguyên</h2>
+        <p>Trong một buổi chiều se lạnh tại ký túc xá của FPT Polytechnic Thái Nguyên vào năm 2025, sáu sinh viên đầy nhiệt huyết – Hoàng Thanh Ngọc, Phạm Quốc Khánh, Hoàng Thái Sơn, Lục Minh Quân, Trần Hoàng Hà và Nguyễn Quang Tùng – đã cùng nhau ấp ủ một giấc mơ lớn: xây dựng một thương hiệu thời trang nam mang đậm dấu ấn cá nhân và bền vững. Họ lớn lên giữa vùng đất Thái Nguyên xanh mướt, nơi những đồi chè trải dài bất tận và không khí trong lành đã nuôi dưỡng tinh thần sáng tạo. Từ những ý tưởng phác thảo trên giấy, họ đối mặt với nhiều khó khăn: những ngày học căng thẳng xen kẽ việc phát triển sản phẩm, những thử nghiệm thất bại khi tìm chất liệu thân thiện với môi trường, và cả những giây phút hoang mang trước tương lai. Nhưng tình yêu dành cho thời trang và khát vọng tạo nên điều khác biệt đã giúp họ vượt qua tất cả. Tee Shirt Vibe không chỉ là những thiết kế – đó là câu chuyện về đam mê, sự sáng tạo và trách nhiệm với môi trường. Ngày nay, chúng tôi tự hào mang đến những sản phẩm tinh tế, từ áo thun đậm chất trẻ trung đến áo khoác phá cách, để bạn tự tin thể hiện phong cách của mình.</p>
+
+        <div class="collection-section">
+            <h3>Bộ Sưu Tập Nổi Bật</h3>
+            <div class="row g-4">
+                <div class="col-md-4">
+                    <div class="collection-card">
+                        <img src="https://img6.thuthuatphanmem.vn/uploads/2022/10/24/hinh-nen-meo-4k-dep-cho-may-tinh_093805198.jpg" class="img-fluid" alt="Bộ Sưu Tập Urban">
+                        <p class="text-center mt-3 fw-bold">Bộ Sưu Tập Urban – Phong Cách Trẻ Trung Thái Nguyên</p>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="collection-card">
+                        <img src="https://img6.thuthuatphanmem.vn/uploads/2022/10/24/hinh-nen-meo-4k-dep-cho-may-tinh_093805198.jpg" class="img-fluid" alt="Bộ Sưu Tập Street">
+                        <p class="text-center mt-3 fw-bold">Bộ Sưu Tập Street – Năng Động Như Sinh Viên FPT</p>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="collection-card">
+                        <img src="https://img6.thuthuatphanmem.vn/uploads/2022/10/24/hinh-nen-meo-4k-dep-cho-may-tinh_093805198.jpg" class="img-fluid" alt="Bộ Sưu Tập Classic">
+                        <p class="text-center mt-3 fw-bold">Bộ Sưu Tập Classic – Lãng Mạn Như Đồi Chè Thái Nguyên</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="collection-section">
+            <h3>Đề Xuất Bộ Sưu Tập Mới</h3>
+            <div class="row g-4">
+                <div class="col-md-12">
+                    <div class="collection-card">
+                        <img src="https://img6.thuthuatphanmem.vn/uploads/2022/10/24/hinh-nen-meo-4k-dep-cho-may-tinh_093805198.jpg" class="img-fluid" alt="Bộ Sưu Tập Thai Nguyen Breeze">
+                        <p class="text-center mt-3 fw-bold">Bộ Sưu Tập Thai Nguyen Breeze – Gió Lùa Đồi Chè</p>
+                        <p class="text-center">Lấy cảm hứng từ làn gió mát lành thổi qua những đồi chè xanh mướt của Thái Nguyên, bộ sưu tập Thai Nguyen Breeze mang đến những chiếc áo thun thoáng mát và áo khoác nhẹ, sử dụng chất liệu tái chế, giúp bạn cảm nhận sự tự do và gần gũi với thiên nhiên.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row mt-5 g-4 justify-content-center">
+            <div class="col-md-4 col-6">
+                <div class="team-card animate__animated animate__fadeInUp">
+                    <img src="https://img6.thuthuatphanmem.vn/uploads/2022/10/24/hinh-nen-meo-4k-dep-cho-may-tinh_093805198.jpg" class="team-img" alt="Hoàng Thanh Ngọc">
+                    <h5>Hoàng Thanh Ngọc</h5>
+                    <p>Nhà Sáng Lập & Thiết Kế</p>
+                </div>
+            </div>
+            <div class="col-md-4 col-6">
+                <div class="team-card animate__animated animate__fadeInUp" style="animation-delay: 0.2s;">
+                    <img src="https://img6.thuthuatphanmem.vn/uploads/2022/10/24/hinh-nen-meo-4k-dep-cho-may-tinh_093805198.jpg" class="team-img" alt="Phạm Quốc Khánh">
+                    <h5>Phạm Quốc Khánh</h5>
+                    <p>Giám Đốc Sáng Tạo</p>
+                </div>
+            </div>
+            <div class="col-md-4 col-6">
+                <div class="team-card animate__animated animate__fadeInUp" style="animation-delay: 0.4s;">
+                    <img src="https://img6.thuthuatphanmem.vn/uploads/2022/10/24/hinh-nen-meo-4k-dep-cho-may-tinh_093805198.jpg" class="team-img" alt="Hoàng Thái Sơn">
+                    <h5>Hoàng Thái Sơn</h5>
+                    <p>Trưởng Phòng Marketing</p>
+                </div>
+            </div>
+            <div class="col-md-4 col-6">
+                <div class="team-card animate__animated animate__fadeInUp" style="animation-delay: 0.6s;">
+                    <img src="https://img6.thuthuatphanmem.vn/uploads/2022/10/24/hinh-nen-meo-4k-dep-cho-may-tinh_093805198.jpg" class="team-img" alt="Lục Minh Quân">
+                    <h5>Lục Minh Quân</h5>
+                    <p>Quản Lý Sản Phẩm</p>
+                </div>
+            </div>
+            <div class="col-md-4 col-6">
+                <div class="team-card animate__animated animate__fadeInUp" style="animation-delay: 0.8s;">
+                    <img src="https://img6.thuthuatphanmem.vn/uploads/2022/10/24/hinh-nen-meo-4k-dep-cho-may-tinh_093805198.jpg" class="team-img" alt="Trần Hoàng Hà">
+                    <h5>Trần Hoàng Hà</h5>
+                    <p>Chuyên Gia Nội Dung</p>
+                </div>
+            </div>
+            <div class="col-md-4 col-6">
+                <div class="team-card animate__animated animate__fadeInUp" style="animation-delay: 1s;">
+                    <img src="https://img6.thuthuatphanmem.vn/uploads/2022/10/24/hinh-nen-meo-4k-dep-cho-may-tinh_093805198.jpg" class="team-img" alt="Nguyễn Quang Tùng">
+                    <h5>Nguyễn Quang Tùng</h5>
+                    <p>Quản Lý Dự Án</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="mt-5">
+            <h3>Những Dấu Mốc Đáng Nhớ</h3>
+            <div class="timeline-item animate__animated animate__slideInLeft">
+                <h5>2025 – Khởi Đầu Từ Thái Nguyên</h5>
+                <p>Tee Shirt Vibe ra đời tại FPT Polytechnic Thái Nguyên, mang đến bộ sưu tập đầu tiên lấy cảm hứng từ vẻ đẹp thiên nhiên và tinh thần sáng tạo của vùng đất này, mở ra hành trình thời trang bền vững.</p>
+            </div>
+            <div class="timeline-item animate__animated animate__slideInLeft" style="animation-delay: 0.2s;">
+                <h5>2026 – Lan Tỏa Sáng Tạo</h5>
+                <p>Khai trương cửa hàng đầu tiên tại Thái Nguyên, Tee Shirt Vibe nhận được sự yêu mến từ cộng đồng sinh viên, đánh dấu bước ngoặt trong hành trình phát triển.</p>
+            </div>
+            <div class="timeline-item animate__animated animate__slideInLeft" style="animation-delay: 0.4s;">
+                <h5>2028 – Vươn Tầm Quốc Gia</h5>
+                <p>Ra mắt dòng sản phẩm thân thiện với môi trường, mở rộng thị trường khắp Việt Nam, mang tinh thần sáng tạo của Thái Nguyên đến gần hơn với cộng đồng.</p>
+            </div>
+        </div>
+
+        <div class="mt-5 text-center">
+            <a href="#" class="btn btn-primary">Khám Phá Ngay – Định Hình Phong Cách Của Bạn!</a>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script>
+        $(document).ready(function() {
+            particlesJS('particles-js', {
+                particles: {
+                    number: { value: 80, density: { enable: true, value_area: 800 } },
+                    color: { value: '#ffffff' },
+                    shape: { type: 'circle' },
+                    opacity: { value: 0.5, random: true, anim: { enable: true } },
+                    size: { value: 3, random: true },
+                    line_linked: { enable: false },
+                    move: { enable: true, speed: 1, direction: 'none', random: true }
+                },
+                interactivity: { detectsOn: 'canvas', modes: { repulse: { distance: 150 } } },
+                retina_detect: true
+            });
+
+            gsap.from('.hero-banner h1', {
+                opacity: 0,
+                y: -50,
+                duration: 2,
+                ease: 'power4.out'
+            });
+
+            gsap.from('.team-card', {
+                opacity: 0,
+                y: 80,
+                stagger: 0.2,
+                duration: 1.5,
+                ease: 'power3.out',
+                scrollTrigger: {
+                    trigger: '.team-card',
+                    start: 'top 80%'
+                }
+            });
+
+            gsap.from('.collection-section img', {
+                opacity : 0,
+                y: 80,
+                stagger: 0.25,
+                duration: 1.5,
+                delay: 0.5,
+                ease: 'power3.out',
+                scrollTrigger: {
+                    trigger: '.collection-section',
+                    start: 'top 70%'
+                }
+            });
+
+            gsap.from('.timeline-item', {
+                opacity: 0,
+                x: -150,
+                stagger: 0.25,
+                duration: 1.5,
+                delay: 0.7,
+                ease: 'power3.out',
+                scrollTrigger: {
+                    trigger: '.timeline-item',
+                    start: 'top 80%'
+                }
+            });
+
+            gsap.from('.btn-primary', {
+                opacity: 0,
+                scale: 0.8,
+                duration: 1.2,
+                ease: 'elastic.out(1, 0.3)',
+                scrollTrigger: {
+                    trigger: '.btn-primary',
+                    start: 'top 90%'
+                }
+            });
+
+            $(window).scroll(function() {
+                var scroll = $(window).scrollTop();
+                $('.parallax').css('transform', 'translate3d(0, ' + scroll * 0.3 + 'px, 0)');
+            });
+        });
+    </script>
+</body>
+</html>
