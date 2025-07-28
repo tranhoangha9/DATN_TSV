@@ -53,24 +53,32 @@
                         <!-- Sản phẩm -->
                         <div class="product col">
                             <div class="product-pic hov-img0">
-                                <img th:src="${product.images[0]?.imageUrl}" alt="IMG-PRODUCT">
+                                <img th:src="${product.images != null and #lists.size(product.images) > 0 ? product.images[0].imageUrl : '/images/no-image.png'}" alt="IMG-PRODUCT">
                                 <a href="#" class="product-btn">Quick View</a>
                             </div>
                             <div class="product-txt">
                                 <div class="product-txt-child1 flex-col-l">
                                     <a th:href="@{|/product/detail/${product.productId}|}"
                                        class="stext-104 cl4 hov-cl1 trans-04 js-name-b2 p-b-6" th:text="${product.name}"></a>
-                                    <span class="stext-105 cl3" th:if="${product.variants != null and #lists.size(product.variants) > 0}">
-                                        <span th:text="${#numbers.formatDecimal(product.variants[0].price, 0, 'COMMA', 0, 'POINT')} + ' đ'"></span>
-                                    </span>
+                                    <span class="stext-105 cl3"
+                                        th:if="${product.finalPrice != null and product.finalPrice < product.basePrice}"
+                                        style="color: red; font-weight: bold;"
+                                        th:text="${#numbers.formatDecimal(product.finalPrice, 0, 'COMMA', 0, 'POINT') + ' VNĐ'}">Giá sau giảm</span>
+                                    <span class="stext-105 cl3"
+                                        th:if="${product.finalPrice == null or product.finalPrice >= product.basePrice}"
+                                        th:text="${#numbers.formatDecimal(product.basePrice, 0, 'COMMA', 0, 'POINT') + ' VNĐ'}">Giá sản phẩm</span>
+                                    <span class="stext-105 cl3 text-decoration-line-through ms-2"
+                                        th:if="${product.finalPrice != null and product.finalPrice < product.basePrice}"
+                                        style="color: #888;"
+                                        th:text="${#numbers.formatDecimal(product.basePrice, 0, 'COMMA', 0, 'POINT') + ' VNĐ'}">Giá gốc</span>
                                     <span class="stext-105 cl3" th:if="${product.variants == null or #lists.size(product.variants) == 0}">
                                         Liên hệ
                                     </span>
                                 </div>
                                 <div class="product-txt-child2">
                                     <a href="#" class="btn-addwish-b2">
-                                        <img class="icon-heart1" src="images/icon-heart-01.png" alt="ICON">
-                                        <img class="icon-heart2" src="images/icon-heart-02.png" alt="ICON">
+                                        <img class="icon-heart1" src="/images/icon-heart-01.png" alt="ICON">
+                                        <img class="icon-heart2" src="/images/icon-heart-02.png" alt="ICON">
                                     </a>
                                 </div>
                             </div>
@@ -85,24 +93,32 @@
                         <!-- Sản phẩm -->
                         <div class="product col">
                             <div class="product-pic hov-img0">
-                                <img th:src="${product.images[0]?.imageUrl}" alt="IMG-PRODUCT">
+                                <img th:src="${product.images != null and #lists.size(product.images) > 0 ? product.images[0].imageUrl : '/images/no-image.png'}" alt="IMG-PRODUCT">
                                 <a href="#" class="product-btn">Quick View</a>
                             </div>
                             <div class="product-txt">
                                 <div class="product-txt-child1 flex-col-l">
                                     <a th:href="@{|/product/detail/${product.productId}|}"
                                        class="stext-104 cl4 hov-cl1 trans-04 js-name-b2 p-b-6" th:text="${product.name}"></a>
-                                    <span class="stext-105 cl3" th:if="${product.variants != null and #lists.size(product.variants) > 0}">
-                                        <span th:text="${#numbers.formatDecimal(product.variants[0].price, 0, 'COMMA', 0, 'POINT')} + ' đ'"></span>
-                                    </span>
+                                    <span class="stext-105 cl3"
+                                        th:if="${product.finalPrice != null and product.finalPrice < product.basePrice}"
+                                        style="color: red; font-weight: bold;"
+                                        th:text="${#numbers.formatDecimal(product.finalPrice, 0, 'COMMA', 0, 'POINT') + ' VNĐ'}">Giá sau giảm</span>
+                                    <span class="stext-105 cl3"
+                                        th:if="${product.finalPrice == null or product.finalPrice >= product.basePrice}"
+                                        th:text="${#numbers.formatDecimal(product.basePrice, 0, 'COMMA', 0, 'POINT') + ' VNĐ'}">Giá sản phẩm</span>
+                                    <span class="stext-105 cl3 text-decoration-line-through ms-2"
+                                        th:if="${product.finalPrice != null and product.finalPrice < product.basePrice}"
+                                        style="color: #888;"
+                                        th:text="${#numbers.formatDecimal(product.basePrice, 0, 'COMMA', 0, 'POINT') + ' VNĐ'}">Giá gốc</span>
                                     <span class="stext-105 cl3" th:if="${product.variants == null or #lists.size(product.variants) == 0}">
                                         Liên hệ
                                     </span>
                                 </div>
                                 <div class="product-txt-child2">
                                     <a href="#" class="btn-addwish-b2">
-                                        <img class="icon-heart1" src="images/icon-heart-01.png" alt="ICON">
-                                        <img class="icon-heart2" src="images/icon-heart-02.png" alt="ICON">
+                                        <img class="icon-heart1" src="/images/icon-heart-01.png" alt="ICON">
+                                        <img class="icon-heart2" src="/images/icon-heart-02.png" alt="ICON">
                                     </a>
                                 </div>
                             </div>
@@ -117,28 +133,32 @@
                         <!-- Sản phẩm -->
                         <div class="product col">
                             <div class="product-pic hov-img0">
-                                <img th:src="${product.images[0]?.imageUrl}" alt="IMG-PRODUCT">
+                                <img th:src="${product.images != null and #lists.size(product.images) > 0 ? product.images[0].imageUrl : '/images/no-image.png'}" alt="IMG-PRODUCT">
                                 <a href="#" class="product-btn">Quick View</a>
                             </div>
                             <div class="product-txt">
                                 <div class="product-txt-child1 flex-col-l">
                                     <a th:href="@{|/product/detail/${product.productId}|}"
                                        class="stext-104 cl4 hov-cl1 trans-04 js-name-b2 p-b-6" th:text="${product.name}"></a>
-                                    <span class="stext-105 cl3" th:if="${product.variants != null and #lists.size(product.variants) > 0 and product.variants[0].discountPrice != null}">
-                                        <span th:text="${#numbers.formatDecimal(product.variants[0].discountPrice, 0, 'COMMA', 0, 'POINT')} + ' đ'"></span>
-                                        <del th:text="${#numbers.formatDecimal(product.variants[0].price, 0, 'COMMA', 0, 'POINT')} + ' đ'"></del>
-                                    </span>
-                                    <span class="stext-105 cl3" th:if="${product.variants != null and #lists.size(product.variants) > 0 and product.variants[0].discountPrice == null}">
-                                        <span th:text="${#numbers.formatDecimal(product.variants[0].price, 0, 'COMMA', 0, 'POINT')} + ' đ'"></span>
-                                    </span>
+                                    <span class="stext-105 cl3"
+                                        th:if="${product.finalPrice != null and product.finalPrice < product.basePrice}"
+                                        style="color: red; font-weight: bold;"
+                                        th:text="${#numbers.formatDecimal(product.finalPrice, 0, 'COMMA', 0, 'POINT') + ' VNĐ'}">Giá sau giảm</span>
+                                    <span class="stext-105 cl3"
+                                        th:if="${product.finalPrice == null or product.finalPrice >= product.basePrice}"
+                                        th:text="${#numbers.formatDecimal(product.basePrice, 0, 'COMMA', 0, 'POINT') + ' VNĐ'}">Giá sản phẩm</span>
+                                    <span class="stext-105 cl3 text-decoration-line-through ms-2"
+                                        th:if="${product.finalPrice != null and product.finalPrice < product.basePrice}"
+                                        style="color: #888;"
+                                        th:text="${#numbers.formatDecimal(product.basePrice, 0, 'COMMA', 0, 'POINT') + ' VNĐ'}">Giá gốc</span>
                                     <span class="stext-105 cl3" th:if="${product.variants == null or #lists.size(product.variants) == 0}">
                                         Liên hệ
                                     </span>
                                 </div>
                                 <div class="product-txt-child2">
                                     <a href="#" class="btn-addwish-b2">
-                                        <img class="icon-heart1" src="images/icon-heart-01.png" alt="ICON">
-                                        <img class="icon-heart2" src="images/icon-heart-02.png" alt="ICON">
+                                        <img class="icon-heart1" src="/images/icon-heart-01.png" alt="ICON">
+                                        <img class="icon-heart2" src="/images/icon-heart-02.png" alt="ICON">
                                     </a>
                                 </div>
                             </div>
@@ -186,7 +206,6 @@
         </section>
     </main>
     <th:block th:fragment="scripts">
-
     </th:block>
 </body>
 

@@ -21,6 +21,7 @@ public class ProductDTO {
     private Long categoryId;
     private String categoryName;
     private BigDecimal basePrice;
+    private BigDecimal finalPrice;
     private Boolean status;
     private List<CategoryDTO> categories;
     private List<ProductVariantDTO> variants;

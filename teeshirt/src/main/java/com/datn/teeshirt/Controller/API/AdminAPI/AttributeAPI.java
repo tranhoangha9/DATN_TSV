@@ -1,4 +1,4 @@
-package com.datn.teeshirt.Controller.API;
+package com.datn.teeshirt.Controller.API.AdminAPI;
 
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -47,6 +47,26 @@ public class AttributeAPI {
         }
 
         return ResponseEntity.ok(new ResponseObject("ok", "All attribute not found", null));
+    }
+
+    @GetMapping("/colors")
+    public ResponseEntity<ResponseObject> getAllColors() {
+        try {
+            List<ColorDTO> colors = colorService.getAllColors();
+            return ResponseEntity.ok(new ResponseObject("ok", "Lấy danh sách màu sắc thành công", colors));
+        } catch (Exception e) {
+            return ResponseEntity.ok(new ResponseObject("error", "Lỗi khi lấy danh sách màu sắc: " + e.getMessage(), null));
+        }
+    }
+
+    @GetMapping("/sizes")
+    public ResponseEntity<ResponseObject> getAllSizes() {
+        try {
+            List<SizeDTO> sizes = sizeService.getAllSizes();
+            return ResponseEntity.ok(new ResponseObject("ok", "Lấy danh sách kích cỡ thành công", sizes));
+        } catch (Exception e) {
+            return ResponseEntity.ok(new ResponseObject("error", "Lỗi khi lấy danh sách kích cỡ: " + e.getMessage(), null));
+        }
     }
 
 }

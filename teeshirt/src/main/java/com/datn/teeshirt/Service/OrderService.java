@@ -1,278 +1,473 @@
 package com.datn.teeshirt.Service;
 
-import com.datn.teeshirt.DTO.*;
 import com.datn.teeshirt.Entity.*;
 import com.datn.teeshirt.Repository.*;
+import com.datn.teeshirt.DTO.*;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
-import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.stream.Collectors;
+import java.util.Map;
+import java.util.HashMap;
 
 @Service
 public class OrderService {
-    @Autowired private OrderRepository orderRepository;
-    @Autowired private OrderItemRepository orderItemRepository;
-    @Autowired private OrderStatusRepository orderStatusRepository;
-    @Autowired private PaymentRepository paymentRepository;
-    @Autowired private ShippingAddressRepository shippingAddressRepository;
-    @Autowired private CustomerRepository customerRepository;
-    @Autowired private EmployeeRepository employeeRepository;
-    @Autowired private CouponRepository couponRepository;
-    @Autowired private ProductVariantRepository productVariantRepository;
 
-    // 1. Tạo đơn hàng mới
+    @Autowired
+    private OrderRepository orderRepository;
+
+    @Autowired
+    private OrderStatusRepository orderStatusRepository;
+
+    @Autowired
+    private OrderItemRepository orderItemRepository;
+
+    @Autowired
+    private ProductVariantRepository productVariantRepository;
+
+    @Autowired
+    private CouponRepository couponRepository;
+
+    @Autowired
+    private ShippingAddressRepository shippingAddressRepository;
+
+    @Autowired
+    private PaymentRepository paymentRepository;
+
+    public Page<Order> getAllOrders(Pageable pageable) {
+        return orderRepository.findAll(pageable);
+    }
+
+    public Page<Order> getOrdersByStatus(String status, Pageable pageable) {
+        return orderRepository.findByStatus(status, pageable);
+    }
+
+    public Page<Order> searchOrders(String keyword, Pageable pageable) {
+        return orderRepository.searchOrders(keyword, pageable);
+    }
+
+    public Optional<Order> getOrderById(Long orderId) {
+        return orderRepository.findById(orderId);
+    }
+
+    public List<Order> getOrdersByCustomerId(Long customerId) {
+        return orderRepository.findByCustomerCustomerId(customerId);
+    }
+
     @Transactional
-    public OrderResponseDTO createOrder(OrderCreateRequestDTO requestDTO) {
-        // Validate dữ liệu đầu vào (tồn kho, giá, ...)
-        if (requestDTO.getItems() == null || requestDTO.getItems().isEmpty()) {
-            throw new IllegalArgumentException("Đơn hàng phải có ít nhất 1 sản phẩm");
+    public Order createOrder(Order order) {
+        // Đảm bảo finalAmount không null
+        if (order.getFinalAmount() == null) {
+            BigDecimal totalAmount = order.getTotalAmount() != null ? order.getTotalAmount() : BigDecimal.ZERO;
+            BigDecimal shippingFee = order.getShippingFee() != null ? order.getShippingFee() : BigDecimal.ZERO;
+            BigDecimal discountAmount = order.getDiscountAmount() != null ? order.getDiscountAmount() : BigDecimal.ZERO;
+            order.setFinalAmount(calculateFinalAmount(totalAmount, shippingFee, discountAmount));
         }
-        // Kiểm tra tồn kho từng sản phẩm
-        for (OrderItemDTO itemDTO : requestDTO.getItems()) {
-            ProductVariant variant = productVariantRepository.findById(itemDTO.getProductVariantId()).orElseThrow(() -> new IllegalArgumentException("Không tìm thấy biến thể sản phẩm: " + itemDTO.getProductVariantId()));
-            if (variant.getQuantityInStock() < itemDTO.getQuantity()) {
-                throw new IllegalArgumentException("Sản phẩm " + variant.getName() + " không đủ tồn kho");
-            }
-        }
-        // Mapping DTO -> Entity
-        Order order = new Order();
-        order.setCustomer(requestDTO.getCustomerId() != null ? customerRepository.findById(requestDTO.getCustomerId()).orElse(null) : null);
-        order.setEmployee(requestDTO.getEmployeeId() != null ? employeeRepository.findById(requestDTO.getEmployeeId()).orElse(null) : null);
-        order.setCoupon(requestDTO.getCouponId() != null ? couponRepository.findById(requestDTO.getCouponId()).orElse(null) : null);
-        order.setTotalAmount(requestDTO.getFinalAmount()); // Nên tính lại phía backend
-        order.setShippingFee(requestDTO.getShippingFee());
-        order.setDiscountAmount(requestDTO.getDiscountAmount());
-        order.setFinalAmount(requestDTO.getFinalAmount());
-        order.setOrderType(requestDTO.getOrderType());
+        
+        // Đặt trạng thái mặc định
         order.setStatus("pending");
-        order.setNote(requestDTO.getNote());
         order.setCreatedAt(LocalDateTime.now());
         order.setUpdatedAt(LocalDateTime.now());
+        
         Order savedOrder = orderRepository.save(order);
-
-        // Lưu Order_Items
-        List<OrderItem> orderItems = new ArrayList<>();
-        for (OrderItemDTO itemDTO : requestDTO.getItems()) {
-            ProductVariant variant = productVariantRepository.findById(itemDTO.getProductVariantId()).orElse(null);
-            OrderItem item = new OrderItem();
-            item.setOrder(savedOrder);
-            item.setVariant(variant);;
-            item.setQuantity(itemDTO.getQuantity());
-            item.setPrice(itemDTO.getPrice());
-            item.setPriceAtPurchase(itemDTO.getPrice());
-            orderItems.add(orderItemRepository.save(item));
-            // Trừ tồn kho
-            variant.setQuantityInStock(variant.getQuantityInStock() - itemDTO.getQuantity());
-            productVariantRepository.save(variant);
-        }
-        savedOrder.setOrderItems(orderItems);
-
-        // Lưu Shipping_Address nếu có
-        if (requestDTO.getShippingAddress() != null) {
-            ShippingAddressDTO addrDTO = requestDTO.getShippingAddress();
-            ShippingAddress address = new ShippingAddress();
-            address.setOrder(savedOrder);
-            address.setProvinceId(addrDTO.getProvinceId());
-            address.setDistrictId(addrDTO.getDistrictId());
-            address.setWardId(addrDTO.getWardId());
-            address.setSpecificAddress(addrDTO.getSpecificAddress());
-            address.setPhone(addrDTO.getPhone());
-            address.setName(addrDTO.getName());
-            address.setNote(addrDTO.getNote());
-            shippingAddressRepository.save(address);
-        }
-
-        // Lưu Payment nếu có
-        if (requestDTO.getPayment() != null) {
-            PaymentDTO payDTO = requestDTO.getPayment();
-            Payment payment = new Payment();
-            payment.setOrder(savedOrder);
-            payment.setPaymentType(payDTO.getPaymentType());
-            payment.setAmount(payDTO.getAmount());
-            payment.setPaymentStatus(payDTO.getPaymentStatus());
-            payment.setPaymentDate(payDTO.getPaymentDate());
-            payment.setTransactionId(payDTO.getTransactionId());
-            payment.setPaymentDetails(payDTO.getPaymentDetails());
-            paymentRepository.save(payment);
-        }
-
-        // Lưu trạng thái đầu tiên
-        OrderStatus status = new OrderStatus();
-        status.setOrder(savedOrder);
-        status.setStatusName("pending");
-        status.setCreatedAt(LocalDateTime.now());
-        orderStatusRepository.save(status);
-
-        return mapOrderToResponseDTO(savedOrder);
+        
+        // Tạo bản ghi trạng thái đầu tiên
+        OrderStatus initialStatus = OrderStatus.builder()
+                .order(savedOrder)
+                .statusName("pending")
+                .previousStatus(null)
+                .updatedBy("system")
+                .note("Đơn hàng được tạo")
+                .isAutomatic(true)
+                .createdAt(LocalDateTime.now())
+                .build();
+        
+        orderStatusRepository.save(initialStatus);
+        
+        return savedOrder;
     }
 
-    // 2. Lấy chi tiết đơn hàng
-    public OrderResponseDTO getOrderById(Long orderId) {
-        Order order = orderRepository.findById(orderId).orElseThrow(() -> new IllegalArgumentException("Không tìm thấy đơn hàng"));
-        return mapOrderToResponseDTO(order);
-    }
-
-    // 3. Lấy danh sách đơn hàng theo các tiêu chí
-    public List<OrderResponseDTO> getOrdersByCustomer(Long customerId) {
-        return orderRepository.findByCustomer_CustomerId(customerId).stream().map(this::mapOrderToResponseDTO).collect(Collectors.toList());
-    }
-    public List<OrderResponseDTO> getOrdersByEmployee(Long employeeId) {
-        return orderRepository.findByEmployee_EmployeeId(employeeId).stream().map(this::mapOrderToResponseDTO).collect(Collectors.toList());
-    }
-    public List<OrderResponseDTO> getOrdersByStatus(String status) {
-        return orderRepository.findByStatus(status).stream().map(this::mapOrderToResponseDTO).collect(Collectors.toList());
-    }
-    public List<OrderResponseDTO> getOrdersByDateRange(LocalDateTime from, LocalDateTime to) {
-        return orderRepository.findByCreatedAtBetween(from, to).stream().map(this::mapOrderToResponseDTO).collect(Collectors.toList());
-    }
-    public List<OrderResponseDTO> getAllOrders() {
-        return orderRepository.findAll().stream().map(this::mapOrderToResponseDTO).collect(Collectors.toList());
-    }
-
-    // 4. Cập nhật trạng thái đơn hàng
     @Transactional
-    public void updateOrderStatus(Long orderId, String newStatus, String note) {
-        Order order = orderRepository.findById(orderId).orElseThrow(() -> new IllegalArgumentException("Không tìm thấy đơn hàng"));
-        // Kiểm tra điều kiện chuyển trạng thái nếu cần
+    public Order createOrderFromDTO(OrderCreateRequestDTO orderDTO, Customer customer) {
+        // Validation
+        if (orderDTO.getItems() == null || orderDTO.getItems().isEmpty()) {
+            throw new IllegalArgumentException("Đơn hàng phải có ít nhất một sản phẩm");
+        }
+        if (orderDTO.getShippingAddress() == null) {
+            throw new IllegalArgumentException("Thông tin địa chỉ giao hàng không được để trống");
+        }
+        if (orderDTO.getPayment() == null) {
+            throw new IllegalArgumentException("Thông tin thanh toán không được để trống");
+        }
+
+        // Tính toán finalAmount nếu chưa có
+        BigDecimal finalAmount = orderDTO.getFinalAmount();
+        if (finalAmount == null) {
+            // Tính toán từ các thành phần
+            BigDecimal totalAmount = BigDecimal.ZERO;
+            BigDecimal shippingFee = orderDTO.getShippingFee() != null ? orderDTO.getShippingFee() : BigDecimal.ZERO;
+            BigDecimal discountAmount = orderDTO.getDiscountAmount() != null ? orderDTO.getDiscountAmount() : BigDecimal.ZERO;
+            
+            // Tính tổng từ items
+            if (orderDTO.getItems() != null) {
+                for (OrderItemDTO itemDTO : orderDTO.getItems()) {
+                    if (itemDTO.getPrice() != null) {
+                        totalAmount = totalAmount.add(itemDTO.getPrice().multiply(BigDecimal.valueOf(itemDTO.getQuantity())));
+                    }
+                }
+            }
+            
+            finalAmount = calculateFinalAmount(totalAmount, shippingFee, discountAmount);
+        }
+
+        // Tạo Order
+        Order order = Order.builder()
+                .customer(customer)
+                .totalAmount(finalAmount.add(orderDTO.getDiscountAmount() != null ? orderDTO.getDiscountAmount() : BigDecimal.ZERO))
+                .shippingFee(orderDTO.getShippingFee() != null ? orderDTO.getShippingFee() : BigDecimal.ZERO)
+                .discountAmount(orderDTO.getDiscountAmount() != null ? orderDTO.getDiscountAmount() : BigDecimal.ZERO)
+                .finalAmount(finalAmount)
+                .orderType(orderDTO.getOrderType())
+                .note(orderDTO.getNote())
+                .status("pending") // luôn là pending
+                .createdAt(LocalDateTime.now())
+                .updatedAt(LocalDateTime.now())
+                .build();
+        // Set coupon if provided
+        if (orderDTO.getCouponId() != null) {
+            order.setCoupon(couponRepository.findById(orderDTO.getCouponId()).orElse(null));
+        }
+        // Save order first
+        Order savedOrder = orderRepository.save(order);
+        // Create OrderItems
+        if (orderDTO.getItems() != null) {
+            for (OrderItemDTO itemDTO : orderDTO.getItems()) {
+                ProductVariant variant = productVariantRepository.findById(itemDTO.getProductVariantId())
+                        .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy biến thể sản phẩm: " + itemDTO.getProductVariantId()));
+                OrderItem orderItem = OrderItem.builder()
+                        .order(savedOrder)
+                        .variant(variant)
+                        .quantity(itemDTO.getQuantity())
+                        .price(itemDTO.getPrice())
+                        .priceAtPurchase(itemDTO.getPrice())
+                        .build();
+                orderItemRepository.save(orderItem);
+            }
+        }
+        // Create ShippingAddress
+        if (orderDTO.getShippingAddress() != null) {
+            ShippingAddressDTO addressDTO = orderDTO.getShippingAddress();
+            ShippingAddress shippingAddress = ShippingAddress.builder()
+                    .order(savedOrder)
+                    .provinceId(addressDTO.getProvinceId())
+                    .districtId(addressDTO.getDistrictId())
+                    .wardId(addressDTO.getWardId())
+                    .specificAddress(addressDTO.getSpecificAddress())
+                    .phone(addressDTO.getPhone())
+                    .name(addressDTO.getName())
+                    .note(addressDTO.getNote())
+                    .build();
+            shippingAddressRepository.save(shippingAddress);
+        }
+        // Create Payment
+        if (orderDTO.getPayment() != null) {
+            PaymentDTO paymentDTO = orderDTO.getPayment();
+            // Nếu là COD thì paymentStatus = pending, nếu là VNPAY thì chỉ tạo payment khi đã thanh toán thành công
+            if (Payment.PaymentType.COD == paymentDTO.getPaymentType()) {
+                Payment payment = Payment.builder()
+                        .order(savedOrder)
+                        .paymentType(Payment.PaymentType.COD)
+                        .amount(paymentDTO.getAmount())
+                        .paymentStatus("pending")
+                        .paymentDate(null)
+                        .transactionId(null)
+                        .paymentDetails(paymentDTO.getPaymentDetails())
+                        .build();
+                paymentRepository.save(payment);
+            } else if (Payment.PaymentType.VNPAY == paymentDTO.getPaymentType()) {
+                // Chỉ tạo payment nếu đã thanh toán thành công
+                if ("completed".equalsIgnoreCase(paymentDTO.getPaymentStatus())) {
+                    Payment payment = Payment.builder()
+                            .order(savedOrder)
+                            .paymentType(Payment.PaymentType.VNPAY)
+                            .amount(paymentDTO.getAmount())
+                            .paymentStatus("completed")
+                            .paymentDate(paymentDTO.getPaymentDate())
+                            .transactionId(paymentDTO.getTransactionId())
+                            .paymentDetails(paymentDTO.getPaymentDetails())
+                            .build();
+                    paymentRepository.save(payment);
+                }
+            }
+        }
+        // Tạo bản ghi trạng thái đầu tiên
+        OrderStatus initialStatus = OrderStatus.builder()
+                .order(savedOrder)
+                .statusName("pending")
+                .previousStatus(null)
+                .updatedBy("system")
+                .note("Đơn hàng được tạo")
+                .isAutomatic(true)
+                .createdAt(LocalDateTime.now())
+                .build();
+        orderStatusRepository.save(initialStatus);
+        return savedOrder;
+    }
+
+    @Transactional
+    public void updateOrderStatus(Long orderId, String newStatus, String note, String updatedBy, boolean isAutomatic) {
+        Order order = orderRepository.findById(orderId)
+                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy đơn hàng"));
+        OrderStatusEnum currentStatusEnum = getOrderStatusEnum(order.getStatus());
+        OrderStatusEnum newStatusEnum = getOrderStatusEnum(newStatus);
+        if (currentStatusEnum == null || newStatusEnum == null) {
+            throw new IllegalArgumentException("Trạng thái không hợp lệ");
+        }
+        if (!OrderStatusEnum.canTransitionTo(currentStatusEnum, newStatusEnum)) {
+            throw new IllegalArgumentException("Không thể chuyển từ trạng thái '" + 
+                currentStatusEnum.getDisplayName() + "' sang '" + newStatusEnum.getDisplayName() + "'");
+        }
+        // Lưu trạng thái cũ trước khi cập nhật
+        String previousStatus = order.getStatus();
+        // Cập nhật trạng thái đơn hàng
         order.setStatus(newStatus);
         order.setUpdatedAt(LocalDateTime.now());
         orderRepository.save(order);
-        // Lưu lịch sử trạng thái
-        OrderStatus status = new OrderStatus();
-        status.setOrder(order);
-        status.setStatusName(newStatus);
-        status.setCreatedAt(LocalDateTime.now());
+        // Nếu chuyển sang delivered và là COD thì cập nhật payment sang completed
+        if ("delivered".equals(newStatus)) {
+            java.util.List<Payment> payments = paymentRepository.findByOrder_OrderId(orderId);
+            if (payments != null && !payments.isEmpty()) {
+                Payment payment = payments.get(0);
+                if (payment.getPaymentType() == Payment.PaymentType.COD && "pending".equalsIgnoreCase(payment.getPaymentStatus())) {
+                    payment.setPaymentStatus("completed");
+                    payment.setPaymentDate(java.time.LocalDateTime.now());
+                    paymentRepository.save(payment);
+                }
+            }
+        }
+        // Tạo bản ghi lịch sử trạng thái
+        OrderStatus status = OrderStatus.builder()
+                .order(order)
+                .statusName(newStatus)
+                .previousStatus(previousStatus)
+                .updatedBy(updatedBy != null ? updatedBy : "system")
+                .note(note)
+                .isAutomatic(isAutomatic)
+                .createdAt(LocalDateTime.now())
+                .build();
         orderStatusRepository.save(status);
     }
 
-    // 5. Hủy đơn hàng
+    // Overload method cho backward compatibility
     @Transactional
-    public void cancelOrder(Long orderId, String note) {
-        Order order = orderRepository.findById(orderId).orElseThrow(() -> new IllegalArgumentException("Không tìm thấy đơn hàng"));
-        if (order.getStatus().equals("cancelled")) {
-            throw new IllegalStateException("Đơn hàng đã bị hủy trước đó");
-        }
-        // Hoàn kho
-        List<OrderItem> items = orderItemRepository.findByOrder_OrderId(orderId);
-        for (OrderItem item : items) {
-            ProductVariant variant = item.getVariant();
-            variant.setQuantityInStock(variant.getQuantityInStock() + item.getQuantity());
-            productVariantRepository.save(variant);
-        }
-        // Cập nhật trạng thái
-        order.setStatus("cancelled");
+    public void updateOrderStatus(Long orderId, String newStatus) {
+        updateOrderStatus(orderId, newStatus, null, "admin", false);
+    }
+
+    @Transactional
+    public void updateOrderNote(Long orderId, String note) {
+        Order order = orderRepository.findById(orderId)
+                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy đơn hàng"));
+        
+        order.setNote(note);
         order.setUpdatedAt(LocalDateTime.now());
         orderRepository.save(order);
-        // Lưu lịch sử trạng thái
-        OrderStatus status = new OrderStatus();
-        status.setOrder(order);
-        status.setStatusName("cancelled");
-        status.setCreatedAt(LocalDateTime.now());
-        orderStatusRepository.save(status);
     }
 
-    // 6. Thanh toán đơn hàng
     @Transactional
-    public void payOrder(Long orderId, PaymentDTO paymentDTO) {
-        Order order = orderRepository.findById(orderId).orElseThrow(() -> new IllegalArgumentException("Không tìm thấy đơn hàng"));
-        Payment payment = new Payment();
-        payment.setOrder(order);
-        payment.setPaymentType(paymentDTO.getPaymentType());
-        payment.setAmount(paymentDTO.getAmount());
-        payment.setPaymentStatus("completed");
-        payment.setPaymentDate(LocalDateTime.now());
-        payment.setTransactionId(paymentDTO.getTransactionId());
-        payment.setPaymentDetails(paymentDTO.getPaymentDetails());
-        paymentRepository.save(payment);
-        // Cập nhật trạng thái đơn hàng nếu cần
-        order.setStatus("paid");
-        order.setUpdatedAt(LocalDateTime.now());
-        orderRepository.save(order);
-        // Lưu lịch sử trạng thái
-        OrderStatus status = new OrderStatus();
-        status.setOrder(order);
-        status.setStatusName("paid");
-        status.setCreatedAt(LocalDateTime.now());
-        orderStatusRepository.save(status);
+    public void cancelOrder(Long orderId, String reason) {
+        updateOrderStatus(orderId, "cancelled", reason, "admin", false);
     }
 
-    // 7. Thống kê, báo cáo
-    public long countOrdersByStatus(String status) {
-        return orderRepository.countByStatus(status);
-    }
-    public Double getTotalRevenueByDateRangeAndStatus(LocalDateTime from, LocalDateTime to, String status) {
-        return orderRepository.sumFinalAmountByDateRangeAndStatus(from, to, status);
-    }
-    public long countOrdersByDate(LocalDateTime date) {
-        return orderRepository.countByDate(date);
+    public List<OrderStatus> getOrderStatusHistory(Long orderId) {
+        return orderStatusRepository.findByOrderOrderIdOrderByCreatedAtDesc(orderId);
     }
 
-    // 8. Mapping Entity -> DTO
-    private OrderResponseDTO mapOrderToResponseDTO(Order order) {
-        OrderResponseDTO dto = new OrderResponseDTO();
+    public OrderStatusEnum getOrderStatusEnum(String status) {
+        return OrderStatusEnum.fromCode(status);
+    }
+
+    public OrderStatusEnum getNextLogicalStatus(String currentStatus) {
+        OrderStatusEnum currentEnum = getOrderStatusEnum(currentStatus);
+        if (currentEnum == null) {
+            return null;
+        }
+        return OrderStatusEnum.getNextLogicalStatus(currentEnum);
+    }
+
+    public boolean canTransitionTo(String currentStatus, String newStatus) {
+        OrderStatusEnum currentEnum = getOrderStatusEnum(currentStatus);
+        OrderStatusEnum newEnum = getOrderStatusEnum(newStatus);
+        
+        if (currentEnum == null || newEnum == null) {
+            return false;
+        }
+        
+        return OrderStatusEnum.canTransitionTo(currentEnum, newEnum);
+    }
+
+    public List<String> getAvailableNextStatuses(String currentStatus) {
+        OrderStatusEnum currentEnum = getOrderStatusEnum(currentStatus);
+        if (currentEnum == null) {
+            return List.of();
+        }
+
+        return List.of(OrderStatusEnum.values()).stream()
+                .filter(nextStatus -> OrderStatusEnum.canTransitionTo(currentEnum, nextStatus))
+                .map(OrderStatusEnum::getCode)
+                .collect(Collectors.toList());
+    }
+
+    public boolean isFinalStatus(String status) {
+        OrderStatusEnum statusEnum = getOrderStatusEnum(status);
+        return statusEnum != null && OrderStatusEnum.isFinalStatus(statusEnum);
+    }
+
+    public boolean canBeCancelled(String status) {
+        OrderStatusEnum statusEnum = getOrderStatusEnum(status);
+        return statusEnum != null && OrderStatusEnum.canBeCancelled(statusEnum);
+    }
+
+    // Các method khác cho việc tính toán giá
+    public BigDecimal calculateTotalAmount(List<OrderItem> items) {
+        return items.stream()
+                .map(item -> item.getPrice().multiply(BigDecimal.valueOf(item.getQuantity())))
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
+    public BigDecimal calculateFinalAmount(BigDecimal totalAmount, BigDecimal shippingFee, BigDecimal discountAmount) {
+        return totalAmount.add(shippingFee).subtract(discountAmount);
+    }
+    
+    public OrderDetailDTO convertToOrderDetailDTO(Order order) {
+        OrderDetailDTO dto = new OrderDetailDTO();
         dto.setOrderId(order.getOrderId());
-        dto.setCustomerId(order.getCustomer() != null ? order.getCustomer().getCustomerId() : null);
-        dto.setEmployeeId(order.getEmployee() != null ? order.getEmployee().getEmployeeId() : null);
-        dto.setCouponId(order.getCoupon() != null ? order.getCoupon().getCouponId() : null);
+        dto.setStatus(order.getStatus());
+        dto.setOrderType(order.getOrderType());
         dto.setTotalAmount(order.getTotalAmount());
         dto.setShippingFee(order.getShippingFee());
         dto.setDiscountAmount(order.getDiscountAmount());
         dto.setFinalAmount(order.getFinalAmount());
-        dto.setOrderType(order.getOrderType());
-        dto.setStatus(order.getStatus());
         dto.setNote(order.getNote());
         dto.setCreatedAt(order.getCreatedAt());
         dto.setUpdatedAt(order.getUpdatedAt());
-        // Shipping Address
-        ShippingAddress address = shippingAddressRepository.findByOrder_OrderId(order.getOrderId());
-        if (address != null) {
-            ShippingAddressDTO addrDTO = new ShippingAddressDTO();
-            addrDTO.setProvinceId(address.getProvinceId());
-            addrDTO.setDistrictId(address.getDistrictId());
-            addrDTO.setWardId(address.getWardId());
-            addrDTO.setSpecificAddress(address.getSpecificAddress());
-            addrDTO.setPhone(address.getPhone());
-            addrDTO.setName(address.getName());
-            addrDTO.setNote(address.getNote());
-            dto.setShippingAddress(addrDTO);
+        
+        // Customer info
+        if (order.getCustomer() != null) {
+            dto.setCustomerName(order.getCustomer().getName());
+            dto.setCustomerEmail(order.getCustomer().getEmail());
+            dto.setCustomerPhone(order.getCustomer().getPhone());
+            
+
         }
-        // Order Items
-        List<OrderItem> items = orderItemRepository.findByOrder_OrderId(order.getOrderId());
-        List<OrderItemDTO> itemDTOs = items.stream().map(item -> {
-            OrderItemDTO i = new OrderItemDTO();
-            i.setProductVariantId(item.getVariant() != null ? item.getVariant().getVariantId() : null);
-            i.setQuantity(item.getQuantity());
-            i.setPrice(item.getPrice());
-            i.setPrice(item.getPriceAtPurchase());
-            return i;
-        }).collect(Collectors.toList());
-        dto.setItems(itemDTOs);
-        // Status History
-        List<OrderStatus> statusList = orderStatusRepository.findByOrder_OrderId(order.getOrderId());
-        List<OrderStatusDTO> statusDTOs = statusList.stream().map(s -> {
-            OrderStatusDTO st = new OrderStatusDTO();
-            st.setStatusName(s.getStatusName());
-            st.setCreatedAt(s.getCreatedAt());
-            return st;
-        }).collect(Collectors.toList());
-        dto.setStatusHistory(statusDTOs);
-        // Payment
-        List<Payment> payments = paymentRepository.findByOrder_OrderId(order.getOrderId());
-        if (!payments.isEmpty()) {
-            Payment p = payments.get(0); // lấy payment đầu tiên (hoặc xử lý nhiều payment nếu cần)
-            PaymentDTO payDTO = new PaymentDTO();
-            payDTO.setPaymentType(p.getPaymentType());
-            payDTO.setAmount(p.getAmount());
-            payDTO.setPaymentStatus(p.getPaymentStatus());
-            payDTO.setPaymentDate(p.getPaymentDate());
-            payDTO.setTransactionId(p.getTransactionId());
-            payDTO.setPaymentDetails(p.getPaymentDetails());
-            dto.setPayment(payDTO);
+        
+        // Shipping address
+        if (order.getShippingAddress() != null) {
+            dto.setShippingName(order.getShippingAddress().getName());
+            dto.setShippingPhone(order.getShippingAddress().getPhone());
+            // Tạo địa chỉ đầy đủ từ các thành phần
+            String fullAddress = order.getShippingAddress().getSpecificAddress();
+            // Có thể thêm province, district, ward nếu cần
+            dto.setShippingAddress(fullAddress);
         }
+        
+        // Payment info
+        if (order.getPayments() != null && !order.getPayments().isEmpty()) {
+            var payment = order.getPayments().get(0);
+            dto.setPaymentType(payment.getPaymentType().name());
+            dto.setPaymentStatus(payment.getPaymentStatus());
+            dto.setPaymentAmount(payment.getAmount());
+            
+
+        }
+        
+        // Order items
+        if (order.getOrderItems() != null) {
+            List<OrderItemDetailDTO> itemDTOs = order.getOrderItems().stream()
+                    .map(item -> {
+                        OrderItemDetailDTO itemDTO = new OrderItemDetailDTO();
+                        itemDTO.setOrderItemId(item.getOrderItemId());
+                        itemDTO.setProductVariantId(item.getVariant().getVariantId());
+                        itemDTO.setQuantity(item.getQuantity());
+                        itemDTO.setPrice(item.getPrice());
+                        itemDTO.setPriceAtPurchase(item.getPriceAtPurchase());
+                        
+                        if (item.getVariant().getProduct() != null) {
+                            itemDTO.setProductName(item.getVariant().getProduct().getName());
+                            itemDTO.setVariantName(item.getVariant().getName());
+                        }
+                        
+                        if (item.getVariant().getColor() != null) {
+                            itemDTO.setColorName(item.getVariant().getColor().getName());
+                        }
+                        
+                        if (item.getVariant().getSize() != null) {
+                            itemDTO.setSizeName(item.getVariant().getSize().getName());
+                        }
+                        
+                        // Get first image
+                        if (item.getVariant().getImages() != null && !item.getVariant().getImages().isEmpty()) {
+                            itemDTO.setProductImageUrl(item.getVariant().getImages().get(0).getImageUrl());
+                        }
+                        
+                        return itemDTO;
+                    })
+                    .collect(Collectors.toList());
+            dto.setOrderItems(itemDTOs);
+            
+            // Add items for customer view (with variant info)
+            List<Map<String, Object>> itemsForCustomer = order.getOrderItems().stream()
+                    .map(item -> {
+                        Map<String, Object> itemMap = new HashMap<>();
+                        itemMap.put("orderItemId", item.getOrderItemId());
+                        itemMap.put("quantity", item.getQuantity());
+                        itemMap.put("price", item.getPrice());
+                        itemMap.put("priceAtPurchase", item.getPriceAtPurchase());
+                        
+                        // Add variant info
+                        Map<String, Object> variantMap = new HashMap<>();
+                        if (item.getVariant() != null) {
+                            variantMap.put("variantId", item.getVariant().getVariantId());
+                            variantMap.put("name", item.getVariant().getName());
+                            
+                            if (item.getVariant().getProduct() != null) {
+                                variantMap.put("productName", item.getVariant().getProduct().getName());
+                            }
+                            
+                            if (item.getVariant().getColor() != null) {
+                                variantMap.put("colorName", item.getVariant().getColor().getName());
+                            }
+                            
+                            if (item.getVariant().getSize() != null) {
+                                variantMap.put("sizeName", item.getVariant().getSize().getName());
+                            }
+                            
+                            // Add images
+                            if (item.getVariant().getImages() != null && !item.getVariant().getImages().isEmpty()) {
+                                List<Map<String, Object>> images = item.getVariant().getImages().stream()
+                                        .map(img -> {
+                                            Map<String, Object> imgMap = new HashMap<>();
+                                            imgMap.put("imageUrl", img.getImageUrl());
+                                            return imgMap;
+                                        })
+                                        .collect(Collectors.toList());
+                                variantMap.put("images", images);
+                            }
+                        }
+                        itemMap.put("variant", variantMap);
+                        return itemMap;
+                    })
+                    .collect(Collectors.toList());
+            dto.setItems(itemsForCustomer);
+        }
+        
         return dto;
     }
 }

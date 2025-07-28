@@ -52,12 +52,12 @@ public class ProductRestController {
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<?> getProductById(@PathVariable("id") Long id) {
+    public ResponseEntity<ResponseObject> getProductById(@PathVariable("id") Long id) {
         ProductDTO product = productService.getProductById(id);
         if (product == null) {
             return ResponseEntity.notFound().build();
         }
-        return ResponseEntity.ok(product);
+        return ResponseEntity.ok(new ResponseObject("ok", "lấy biến thể thành công", product));
     }
 
     @GetMapping("/variant/{id}")
@@ -173,10 +173,27 @@ public class ProductRestController {
 
     // Tạo biến thể tự động
     @PostMapping("/{productId}/generate-variants")
-    public ResponseEntity<ResponseObject> generateVariants(@PathVariable Long productId) {
+    public ResponseEntity<ResponseObject> generateVariants(@PathVariable Long productId, 
+                                                         @RequestBody(required = false) Map<String, Object> request) {
         try {
-            List<ProductVariantDTO> generatedVariants = productService.generateVariants(productId);
-            return ResponseEntity.ok(new ResponseObject("ok", "Tạo biến thể thành công", generatedVariants));
+            List<ProductVariantDTO> generatedVariants;
+            
+            if (request != null && request.containsKey("combinations")) {
+                // Nhận danh sách combinations từ frontend (đã được lọc trùng)
+                @SuppressWarnings("unchecked")
+                List<Map<String, Object>> combinations = (List<Map<String, Object>>) request.get("combinations");
+                generatedVariants = productService.generateVariantsFromCombinations(productId, combinations);
+                
+                String message = generatedVariants.isEmpty() ? 
+                    "Không có biến thể mới nào được tạo (có thể do trùng lặp)" :
+                    "Tạo thành công " + generatedVariants.size() + " biến thể mới";
+                
+                return ResponseEntity.ok(new ResponseObject("ok", message, generatedVariants));
+            } else {
+                // Fallback: tạo tất cả combinations (cách cũ)
+                generatedVariants = productService.generateVariants(productId);
+                return ResponseEntity.ok(new ResponseObject("ok", "Tạo biến thể thành công", generatedVariants));
+            }
         } catch (Exception e) {
             return ResponseEntity.ok(new ResponseObject("error", "Lỗi khi tạo biến thể: " + e.getMessage(), null));
         }
@@ -243,5 +260,12 @@ public class ProductRestController {
         } catch (Exception e) {
             return ResponseEntity.ok(new ResponseObject("error", "Lỗi khi xóa biến thể: " + e.getMessage(), null));
         }
+    }
+
+    // API cho admin: lấy toàn bộ sản phẩm kèm biến thể (không phân trang)
+    @GetMapping("/admin/products-with-variants")
+    public ResponseEntity<List<ProductDTO>> getAllProductsWithVariantsForAdmin() {
+        List<ProductDTO> products = productService.findAll2(); // đã bao gồm variants
+        return ResponseEntity.ok(products);
     }
 }

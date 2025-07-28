@@ -3,3 +3,98 @@
     color: white !important;
     border-radius: 10px;
 }
+
+/* Timeline styles */
+.timeline {
+    position: relative;
+    padding: 20px 0;
+}
+
+.timeline::before {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    background: #e9ecef;
+    transform: translateX(-50%);
+}
+
+.timeline-item {
+    position: relative;
+    margin-bottom: 30px;
+    display: flex;
+    align-items: center;
+}
+
+.timeline-item:last-child {
+    margin-bottom: 0;
+}
+
+.timeline-item.completed .timeline-content {
+    background-color: #f8f9fa;
+    border-color: #28a745;
+}
+
+.timeline-item.active .timeline-content {
+    background-color: #007bff;
+    color: white;
+    border-color: #007bff;
+}
+
+.timeline-content {
+    background: white;
+    border: 2px solid #dee2e6;
+    border-radius: 8px;
+    padding: 15px;
+    margin-left: 20px;
+    position: relative;
+    min-width: 200px;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+.timeline-content::before {
+    content: '';
+    position: absolute;
+    left: -10px;
+    top: 50%;
+    width: 0;
+    height: 0;
+    border-top: 10px solid transparent;
+    border-bottom: 10px solid transparent;
+    border-right: 10px solid currentColor;
+    transform: translateY(-50%);
+}
+
+.timeline-item.completed .timeline-content::before {
+    border-right-color: #28a745;
+}
+
+.timeline-item.active .timeline-content::before {
+    border-right-color: #007bff;
+}
+
+/* Status indicators */
+.timeline-item::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: #dee2e6;
+    transform: translate(-50%, -50%);
+    z-index: 2;
+}
+
+.timeline-item.completed::after {
+    background: #28a745;
+    box-shadow: 0 0 0 4px white, 0 0 0 6px #28a745;
+}
+
+.timeline-item.active::after {
+    background: #007bff;
+    box-shadow: 0 0 0 4px white, 0 0 0 6px #007bff;
+}

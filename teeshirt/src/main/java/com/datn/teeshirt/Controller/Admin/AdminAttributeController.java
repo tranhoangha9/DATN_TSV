@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseBody;
+import org.springframework.web.bind.annotation.RequestBody;
 
 import com.datn.teeshirt.DTO.ColorDTO;
 import com.datn.teeshirt.DTO.MaterialDTO;
@@ -62,7 +63,7 @@ public class AdminAttributeController {
 
     @PostMapping("/size/add")
     @ResponseBody
-    public Map<String, Object> addSize(@Valid SizeDTO sizeDTO, BindingResult result) {
+    public Map<String, Object> addSize(@RequestBody @Valid SizeDTO sizeDTO, BindingResult result) {
         Map<String, Object> response = new HashMap<>();
 
         if (result.hasErrors()) {
@@ -87,7 +88,7 @@ public class AdminAttributeController {
 
     @PostMapping("/size/update/{id}")
     @ResponseBody
-    public Map<String, Object> updateSize(@PathVariable Long id, @Valid SizeDTO sizeDTO, BindingResult result) {
+    public Map<String, Object> updateSize(@PathVariable Long id, @RequestBody @Valid SizeDTO sizeDTO, BindingResult result) {
         Map<String, Object> response = new HashMap<>();
 
         if (result.hasErrors()) {
@@ -157,7 +158,7 @@ public class AdminAttributeController {
 
     @PostMapping("/color/add")
     @ResponseBody
-    public Map<String, Object> addColor(@Valid ColorDTO colorDTO, BindingResult result) {
+    public Map<String, Object> addColor(@RequestBody @Valid ColorDTO colorDTO, BindingResult result) {
         Map<String, Object> response = new HashMap<>();
 
         if (result.hasErrors()) {
@@ -182,7 +183,7 @@ public class AdminAttributeController {
 
     @PostMapping("/color/update/{id}")
     @ResponseBody
-    public Map<String, Object> updateColor(@PathVariable Long id, @Valid ColorDTO colorDTO, BindingResult result) {
+    public Map<String, Object> updateColor(@PathVariable Long id, @RequestBody @Valid ColorDTO colorDTO, BindingResult result) {
         Map<String, Object> response = new HashMap<>();
 
         if (result.hasErrors()) {
@@ -252,7 +253,7 @@ public class AdminAttributeController {
 
     @PostMapping("/material/add")
     @ResponseBody
-    public Map<String, Object> addMaterial(@Valid MaterialDTO materialDTO, BindingResult result) {
+    public Map<String, Object> addMaterial(@RequestBody @Valid MaterialDTO materialDTO, BindingResult result) {
         Map<String, Object> response = new HashMap<>();
 
         if (result.hasErrors()) {
@@ -277,7 +278,7 @@ public class AdminAttributeController {
 
     @PostMapping("/material/update/{id}")
     @ResponseBody
-    public Map<String, Object> updateMaterial(@PathVariable Long id, @Valid MaterialDTO materialDTO,
+    public Map<String, Object> updateMaterial(@PathVariable Long id, @RequestBody @Valid MaterialDTO materialDTO,
             BindingResult result) {
         Map<String, Object> response = new HashMap<>();
 

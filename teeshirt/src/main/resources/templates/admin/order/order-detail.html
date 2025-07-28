@@ -1,556 +1,282 @@
 <!DOCTYPE html>
-<html lang="en"
-    th:replace="~{/customer/layout/layout::view(title=~{::title}, content=~{::main}, styles=~{::styles}, scripts=~{::scripts})}">
+<html lang="vi" xmlns:th="http://www.thymeleaf.org"
+    th:replace="~{/admin/layout/layout::view(title=~{::title}, content=~{::main}, styles=~{::styles}, scripts=~{::scripts})}">
 
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Tee Shirt Vibe - Chi tiết đơn hàng</title>
+    <title>Chi tiết đơn hàng - Admin</title>
     <th:block th:fragment="styles">
-        <link rel="stylesheet" href="/customer_css/product_css/style_order-detail.css">
+        <link th:href="@{/admin_css/style_order-detail.css}" rel="stylesheet">
     </th:block>
 </head>
 
 <body>
-    <main class="container-fluid p-4">
-    <main class="container-fluid p-4">
-        <!-- Header -->
-        <div class="d-flex justify-content-between align-items-center mb-4">
-            <h2 id="orderTitle">Chi tiết đơn hàng</h2>
-            <div>
-                <a href="/order" class="btn btn-secondary btn-custom me-2">
-                <a href="/order" class="btn btn-secondary btn-custom me-2">
-                    <i class="fas fa-arrow-left me-1"></i> Quay lại
-                </a>
-            </div>
-        </div>
-        <div class="timeline-container">
-            <!-- Action Buttons -->
-            <!-- Timeline trạng thái đơn hàng -->
-            <div class="card mb-4">
-                <div class="card-header">
-                    <h5 class="fw-bold mb-0"><i class="fa-solid fa-truck me-2"></i>Trạng thái đơn hàng</h5>
-            <!-- Action Buttons -->
-            <!-- Timeline trạng thái đơn hàng -->
-            <div class="card mb-4">
-                <div class="card-header">
-                    <h5 class="fw-bold mb-0"><i class="fa-solid fa-truck me-2"></i>Trạng thái đơn hàng</h5>
+    <main class="w-100 p-4">
+        <!-- Main Content -->
+        <div class="">
+            <div
+                class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+                <h1 class="h2">Chi tiết đơn hàng</h1>
+                <div class="btn-toolbar mb-2 mb-md-0">
+                    <a href="/admin/orders" class="btn btn-secondary">
+                        <i class="fas fa-arrow-left"></i> Quay lại
+                    </a>
                 </div>
-                <div class="card-body">
-                    <div class="timeline" id="orderTimeline">
-                        <!-- Các trạng thái sẽ được render bằng JS -->
-                <div class="card-body">
-                    <div class="timeline" id="orderTimeline">
-                        <!-- Các trạng thái sẽ được render bằng JS -->
+            </div>
+
+            <!-- Order Information -->
+            <div class="">
+                <!-- Status Timeline -->
+                <div class="">
+                    <div class="card">
+                        <div class="card-header">
+                            <h6 class="card-title mb-0">
+                                <i class="fas fa-clock me-2"></i>Trạng thái đơn hàng
+                            </h6>
+                        </div>
+                        <div class="card-body">
+                            <div id="orderTimeline">
+                                <!-- Timeline sẽ được render bởi JavaScript -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="mt-3">
+                    <div class="card">
+                        <div class="card-header">
+                            <h5 class="card-title mb-0">
+                                <i class="fas fa-shopping-cart me-2"></i>
+                                Đơn hàng #<span th:text="${order.orderId}">123</span>
+                            </h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <h6>Thông tin khách hàng</h6>
+                                    <p><strong>Tên:</strong> <span th:text="${order.customerName ?: 'Khách lẻ'}">Khách
+                                            hàng</span></p>
+                                    <p><strong>Email:</strong> <span
+                                            th:text="${order.customerEmail ?: 'N/A'}">email@example.com</span></p>
+                                    <p><strong>Số điện thoại:</strong> <span
+                                            th:text="${order.customerPhone ?: 'N/A'}">0123456789</span></p>
+                                </div>
+                                <div class="col-md-6">
+                                    <h6>Thông tin đơn hàng</h6>
+                                    <p><strong>Ngày tạo:</strong> <span
+                                            th:text="${#temporals.format(order.createdAt, 'dd/MM/yyyy HH:mm')}">01/01/2024</span>
+                                    </p>
+                                    <p><strong>Loại đơn:</strong> <span
+                                            th:text="${order.orderType == 'online' ? 'Đặt online' : 'Tại quầy'}">Online</span>
+                                    </p>
+                                    <p><strong>Trạng thái:</strong>
+                                        <span class="badge" th:classappend="${order.status == 'pending' ? 'bg-warning' : 
+                                                                              order.status == 'confirmed' ? 'bg-info' :
+                                                                              order.status == 'processing' ? 'bg-info' :
+                                                                              order.status == 'shipping' ? 'bg-primary' :
+                                                                              order.status == 'delivered' ? 'bg-success' :
+                                                                              order.status == 'cancelled' ? 'bg-danger' :
+                                                                              order.status == 'returned' ? 'bg-secondary' :
+                                                                              'bg-secondary'}" th:text="${order.status == 'pending' ? 'Chờ xác nhận' :
+                                                         order.status == 'confirmed' ? 'Đã xác nhận' :
+                                                         order.status == 'processing' ? 'Đang chuẩn bị hàng' :
+                                                         order.status == 'shipping' ? 'Đang giao hàng' :
+                                                         order.status == 'delivered' ? 'Đã giao hàng' :
+                                                         order.status == 'cancelled' ? 'Đã huỷ' :
+                                                         order.status == 'returned' ? 'Hoàn trả' :
+                                                         order.status}">pending</span>
+                                    </p>
+                                </div>
+                            </div>
+
+                            <!-- Shipping Address -->
+                            <div th:if="${order.shippingName}" class="mt-3">
+                                <h6>Địa chỉ giao hàng</h6>
+                                <p th:text="${order.shippingName + ' - ' + order.shippingPhone}">Tên - SĐT</p>
+                                <p th:text="${order.shippingAddress}">Địa chỉ</p>
+                            </div>
+
+                            <!-- Order Items -->
+                            <div class="mt-4">
+                                <h6>Danh sách sản phẩm</h6>
+                                <div class="table-responsive">
+                                    <table class="table table-striped">
+                                        <thead>
+                                            <tr>
+                                                <th>STT</th>
+                                                <th>Sản phẩm</th>
+                                                <th>Màu sắc</th>
+                                                <th>Kích cỡ</th>
+                                                <th>Số lượng</th>
+                                                <th>Đơn giá</th>
+                                                <th>Thành tiền</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <tr th:each="item, iterStat : ${order.orderItems}">
+                                                <td th:text="${iterStat.count}">1</td>
+                                                <td>
+                                                    <div class="d-flex align-items-center">
+                                                        <img th:if="${item.productImageUrl}"
+                                                            th:src="${item.productImageUrl}" alt="Product" class="me-2"
+                                                            style="width: 50px; height: 50px; object-fit: cover;">
+                                                        <div>
+                                                            <strong th:text="${item.productName}">Tên sản
+                                                                phẩm</strong><br>
+                                                            <small th:text="${item.variantName}">Tên variant</small>
+                                                        </div>
+                                                    </div>
+                                                </td>
+                                                <td th:text="${item.colorName}">Màu</td>
+                                                <td th:text="${item.sizeName}">Size</td>
+                                                <td th:text="${item.quantity}">1</td>
+                                                <td
+                                                    th:text="${#numbers.formatDecimal(item.price, 0, 'COMMA', 0, 'POINT')} + ' VND'">
+                                                    100,000 VND</td>
+                                                <td
+                                                    th:text="${#numbers.formatDecimal(item.price * item.quantity, 0, 'COMMA', 0, 'POINT')} + ' VND'">
+                                                    100,000 VND</td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+
+                            <!-- Order Summary -->
+                            <div class="mt-4">
+                                <h6 class="text-end">Tổng kết đơn hàng</h6>
+                                <div class="row">
+                                    <div class="col-md-6 offset-md-6">
+                                        <table class="table table-borderless">
+                                            <tr>
+                                                <td>Tổng tiền hàng:</td>
+                                                <td class="text-end"
+                                                    th:text="${#numbers.formatDecimal(order.totalAmount, 0, 'COMMA', 0, 'POINT')} + ' VND'">
+                                                    1,000,000 VND</td>
+                                            </tr>
+                                            <!-- <tr>
+                                                <td>Phí vận chuyển:</td>
+                                                <td class="text-end"
+                                                    th:text="${#numbers.formatDecimal(order.shippingFee, 0, 'COMMA', 0, 'POINT')} + ' VND'">
+                                                    30,000 VND</td>
+                                            </tr> -->
+                                            <tr th:if="${order.discountAmount > 0}">
+                                                <td>Giảm giá:</td>
+                                                <td class="text-end text-danger"
+                                                    th:text="'-' + ${#numbers.formatDecimal(order.discountAmount, 0, 'COMMA', 0, 'POINT')} + ' VND'">
+                                                    -50,000 VND</td>
+                                            </tr>
+                                            <tr class="border-top">
+                                                <td><strong>Tổng cộng:</strong></td>
+                                                <td class="text-end"><strong
+                                                        th:text="${#numbers.formatDecimal(order.finalAmount, 0, 'COMMA', 0, 'POINT')} + ' VND'">980,000
+                                                        VND</strong></td>
+                                            </tr>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Action Buttons -->
+                            <div class="d-flex justify-content-between mt-4" id="timelineActions">
+                                <div class="controls">
+                                    <button type="button" class="btn btn-primary rounded-pill px-4 me-2"
+                                        id="nextStepBtn" onclick="updateOrderStatusNext()">
+                                        <i class="fas fa-arrow-right me-1"></i>
+                                        <span id="nextStepText">Bước tiếp theo</span>
+                                    </button>
+                                    <button type="button" class="btn btn-secondary rounded-pill px-4" id="backStepBtn"
+                                        onclick="updateOrderStatusBack()">
+                                        <i class="fas fa-arrow-left me-1"></i> Quay lại
+                                    </button>
+                                </div>
+                                <button class="btn btn-primary" data-bs-toggle="modal"
+                                    data-bs-target="#historyModal">Lịch sử</button>
+                            </div>
+
+                            <!-- Add Note Button -->
+                            <div class="card border rounded mt-4 p-3">
+                                <h6>Ghi chú đơn hàng</h6>
+                                <p class="text-muted mb-3" th:text="${order.note ?: 'Chưa có ghi chú'}">Chưa có ghi
+                                    chú</p>
+                                <div class="mt-3">
+                                    <button type="button" class="btn btn-secondary btn-custom" data-bs-toggle="modal"
+                                        data-bs-target="#noteModal">
+                                        <i class="fas fa-sticky-note me-1"></i>Thêm ghi chú
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>
-            <div class="d-flex justify-content-between mt-4">
-                <div class="controls">
-                    <button type="button" class="btn btn-primary rounded-pill px-4" id="nextStepBtn"
-                        onclick="showNextStatus()">Bước tiếp theo</button>
-                    <button type="button" class="btn btn-secondary rounded-pill px-4 me-2" id="prevStepBtn"
-                        onclick="showPrevStatus()" style="display: none;">Quay lại</button>
-            </div>
-            <div class="d-flex justify-content-between mt-4">
-                <div class="controls">
-                    <button type="button" class="btn btn-primary rounded-pill px-4" id="nextStepBtn"
-                        onclick="showNextStatus()">Bước tiếp theo</button>
-                    <button type="button" class="btn btn-secondary rounded-pill px-4 me-2" id="prevStepBtn"
-                        onclick="showPrevStatus()" style="display: none;">Quay lại</button>
-                </div>
-                <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#historyModal">Lịch
-                    sử</button>
-                <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#historyModal">Lịch
-                    sử</button>
-            </div>
         </div>
 
-        <!-- Order Information -->
-        <div class="card border rounded mt-4 p-3">
-            <h5>Thông tin đơn hàng: <span id="detailOrderId"></span></h5>
-            <div class="row">
-                <div class="col-md-6">
-                    <p><strong>Trạng thái:</strong> <span id="detailStatus"></span></p>
-                    <p><strong>Loại:</strong> <span id="detailSource"></span></p>
-                    <p><strong>Địa chỉ:</strong> <span id="detailAddress"></span></p>
-                    <p><strong>Ghi chú:</strong> <span id="detailNote"></span></p>
-                </div>
-                <div class="col-md-6">
-                    <p><strong>Tên khách hàng:</strong> <span id="detailCustomer"></span></p>
-                    <p><strong>Số điện thoại:</strong> <span id="detailPhone"></span></p>
-                    <p><strong>Thời gian đặt hàng:</strong> <span id="detailCreatedAt"></span></p>
-                </div>
-            </div>
-            <button type="button" style="max-width: 150px;" class="btn btn-primary btn-custom" data-bs-toggle="modal"
-                data-bs-target="#editOrderModal">Thay
-                đổi</button>
-        </div>
-        <!-- Order Information -->
-        <div class="card border rounded mt-4 p-3">
-            <h5>Thông tin đơn hàng: <span id="detailOrderId"></span></h5>
-            <div class="row">
-                <div class="col-md-6">
-                    <p><strong>Trạng thái:</strong> <span id="detailStatus"></span></p>
-                    <p><strong>Loại:</strong> <span id="detailSource"></span></p>
-                    <p><strong>Địa chỉ:</strong> <span id="detailAddress"></span></p>
-                    <p><strong>Ghi chú:</strong> <span id="detailNote"></span></p>
-                </div>
-                <div class="col-md-6">
-                    <p><strong>Tên khách hàng:</strong> <span id="detailCustomer"></span></p>
-                    <p><strong>Số điện thoại:</strong> <span id="detailPhone"></span></p>
-                    <p><strong>Thời gian đặt hàng:</strong> <span id="detailCreatedAt"></span></p>
-                </div>
-            </div>
-            <button type="button" style="max-width: 150px;" class="btn btn-primary btn-custom" data-bs-toggle="modal"
-                data-bs-target="#editOrderModal">Thay
-                đổi</button>
-        </div>
-
-        <!-- Product List -->
-        <div class="card mt-4">
-            <div class="card-body">
-                <div class="d-flex justify-content-between align-items-center mb-3">
-                    <h5 class="card-title mb-0">Danh sách sản phẩm</h5>
-                    <button class="btn btn-primary btn-custom" data-bs-toggle="modal" data-bs-target="#productModal"
-                        onclick="openAddProductModal()">+Thêm sản phẩm</button>
-                </div>
-                <table class="table table-hover product-table">
-                    <thead>
-                        <tr>
-                            <th>STT</th>
-                            <th>Ảnh Sản Phẩm</th>
-                            <th>Thông tin sản phẩm</th>
-                            <th>Màu sắc</th>
-                            <th>Số lượng</th>
-                            <th>Tổng tiền</th>
-                            <th>Trạng thái</th>
-                            <th>Hành động</th>
-                        </tr>
-                    </thead>
-                    <tbody id="orderItems"></tbody>
-                </table>
-            </div>
-        </div>
-        <!-- Product List -->
-        <div class="card mt-4">
-            <div class="card-body">
-                <div class="d-flex justify-content-between align-items-center mb-3">
-                    <h5 class="card-title mb-0">Danh sách sản phẩm</h5>
-                    <button class="btn btn-primary btn-custom" data-bs-toggle="modal" data-bs-target="#productModal"
-                        onclick="openAddProductModal()">+Thêm sản phẩm</button>
-                </div>
-                <table class="table table-hover product-table">
-                    <thead>
-                        <tr>
-                            <th>STT</th>
-                            <th>Ảnh Sản Phẩm</th>
-                            <th>Thông tin sản phẩm</th>
-                            <th>Màu sắc</th>
-                            <th>Số lượng</th>
-                            <th>Tổng tiền</th>
-                            <th>Trạng thái</th>
-                            <th>Hành động</th>
-                        </tr>
-                    </thead>
-                    <tbody id="orderItems"></tbody>
-                </table>
-            </div>
-        </div>
-
-        <!-- Summary -->
-        <div class="summary d-flex justify-content-end mt-3">
-            <div class="border rounded p-3 w-25">
-                <p><strong>Tổng tiền hàng:</strong> <span id="summaryTotal"></span></p>
-                <p><strong>Phí vận chuyển:</strong> <span id="summaryShipping">0 VND</span></p>
-                <p><strong>Voucher giảm giá:</strong> <span id="summaryDiscount">0 VND</span></p>
-                <p><strong>Tổng tiền tạm:</strong> <span id="summaryTemp"></span></p>
-                <p><strong>Tổng tiền thanh toán:</strong> <span id="summaryFinal"></span></p>
-            </div>
-        </div>
-        </div>
-        <!-- Summary -->
-        <div class="summary d-flex justify-content-end mt-3">
-            <div class="border rounded p-3 w-25">
-                <p><strong>Tổng tiền hàng:</strong> <span id="summaryTotal"></span></p>
-                <p><strong>Phí vận chuyển:</strong> <span id="summaryShipping">0 VND</span></p>
-                <p><strong>Voucher giảm giá:</strong> <span id="summaryDiscount">0 VND</span></p>
-                <p><strong>Tổng tiền tạm:</strong> <span id="summaryTemp"></span></p>
-                <p><strong>Tổng tiền thanh toán:</strong> <span id="summaryFinal"></span></p>
-            </div>
-        </div>
-        </div>
-
-        <!-- Modal Thêm/Sửa sản phẩm -->
-        <div class="modal fade" id="productModal" tabindex="-1" aria-labelledby="productModalLabel" aria-hidden="true">
-            <div class="modal-dialog">
+        <!-- Modal Lịch sử trạng thái -->
+        <div class="modal fade" id="historyModal" tabindex="-1" aria-labelledby="historyModalLabel" aria-hidden="true">
+            <div class="modal-dialog modal-lg">
                 <div class="modal-content">
                     <div class="modal-header">
-                        <h5 class="modal-title" id="productModalLabel">Thêm sản phẩm</h5>
+                        <h5 class="modal-title" id="historyModalLabel">Lịch sử trạng thái đơn hàng</h5>
                         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                     </div>
                     <div class="modal-body">
-                        <form id="productForm">
-                            <div class="mb-3">
-                                <label for="productName" class="form-label">Sản phẩm</label>
-                                <select class="form-select" id="productName" required>
-                                    <option value="Áo thun nam">Áo thun nam - 150,000 VNĐ</option>
-                                    <option value="Áo polo">Áo polo - 200,000 VNĐ</option>
-                                    <option value="Áo sơ mi">Áo sơ mi - 250,000 VNĐ</option>
-                                    <option value="Áo khoác">Áo khoác - 450,000 VNĐ</option>
-                                    <option value="Áo len">Áo len - 300,000 VNĐ</option>
-                                </select>
-                            </div>
-                            <div class="mb-3">
-                                <label for="productColor" class="form-label">Màu sắc</label>
-                                <input type="text" class="form-control" id="productColor" value="Đen" required>
-                            </div>
-                            <div class="mb-3">
-                                <label for="productQuantity" class="form-label">Số lượng</label>
-                                <input type="number" class="form-control" id="productQuantity" min="1" value="1"
-                                    required>
-                            </div>
-                            <input type="hidden" id="productIndex">
-                        </form>
-                    </div>
-                    <div class="modal-footer">
-                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Đóng</button>
-                        <button type="button" class="btn btn-primary" onclick="saveProduct()">Lưu</button>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Modal Sửa thông tin đơn hàng -->
-            <div class="modal fade" id="editOrderModal" tabindex="-1" aria-labelledby="editOrderModalLabel"
-                aria-hidden="true">
-                <div class="modal-dialog">
-                    <div class="modal-content">
-                        <div class="modal-header">
-                            <h5 class="modal-title" id="editOrderModalLabel">Thay đổi thông tin đơn hàng</h5>
-                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                        </div>
-                        <div class="modal-body">
-                            <form id="orderForm">
-                                <div class="mb-3">
-                                    <label for="editCustomer" class="form-label">Tên khách hàng</label>
-                                    <input type="text" class="form-control" id="editCustomer" required>
-                                </div>
-                                <div class="mb-3">
-                                    <label for="editPhone" class="form-label">Số điện thoại</label>
-                                    <input type="text" class="form-control" id="editPhone" required>
-                                </div>
-                                <div class="mb-3">
-                                    <label for="editAddress" class="form-label">Địa chỉ</label>
-                                    <input type="text" class="form-control" id="editAddress" required>
-                                </div>
-                                <div class="mb-3">
-                                    <label for="editNote" class="form-label">Ghi chú</label>
-                                    <textarea class="form-control" id="editNote" rows="3"></textarea>
-                                </div>
-                            </form>
-                        </div>
-                        <div class="modal-footer">
-                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
-                            <button type="button" class="btn btn-primary" onclick="saveOrderInfo()">Lưu</button>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Modal Lịch sử thao tác -->
-            <div class="modal fade" id="historyModal" tabindex="-1" aria-labelledby="historyModalLabel"
-                aria-hidden="true">
-                <div class="modal-dialog modal-lg">
-                    <div class="modal-content">
-                        <div class="modal-header">
-                            <h5 class="modal-title" id="historyModalLabel">Lịch sử thao tác</h5>
-                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                        </div>
-                        <div class="modal-body">
-                            <table class="table table-hover">
+                        <div class="table-responsive">
+                            <table class="table table-striped">
                                 <thead>
                                     <tr>
                                         <th>Thời gian</th>
-                                        <th>Người thao tác</th>
-                                        <th>Hành động</th>
+                                        <th>Trạng thái</th>
+                                        <th>Người thay đổi</th>
+                                        <th>Ghi chú</th>
                                     </tr>
                                 </thead>
-                                <tbody id="historyTable"></tbody>
+                                <tbody id="historyTableBody">
+                                    <!-- Lịch sử sẽ được load bởi JavaScript -->
+                                </tbody>
                             </table>
                         </div>
-                        <div class="modal-footer">
-                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Đóng</button>
-                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Đóng</button>
                     </div>
                 </div>
             </div>
+        </div>
+
+        <!-- Modal Thêm ghi chú đơn hàng -->
+        <div class="modal fade" id="noteModal" tabindex="-1" aria-labelledby="noteModalLabel" aria-hidden="true">
+            <div class="modal-dialog">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="noteModalLabel">Thêm ghi chú đơn hàng</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <form id="noteForm">
+                            <div class="mb-3">
+                                <label for="orderNote" class="form-label">Ghi chú</label>
+                                <textarea class="form-control" id="orderNote" rows="4"
+                                    placeholder="Nhập ghi chú cho đơn hàng..."></textarea>
+                            </div>
+                        </form>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
+                        <button type="button" class="btn btn-primary" id="saveNoteBtn">Lưu ghi chú</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Hidden data for JavaScript -->
+        <div th:if="${order}" th:data-order-id="${order.orderId}" th:data-current-status="${order.status}"
+            style="display: none;"></div>
     </main>
 
     <th:block th:fragment="scripts">
-        <script>
-            // Fake data for order and products
-            let order = {
-                id: 'HD881712',
-                customer: 'xxx',
-                phone: '0378500000',
-                status: 'cho-xac-nhan',
-                createdAt: '25-12-2023 10:56',
-                source: 'online',
-                address: '10 Trung Duong Thanh, Xa Ven Thinh, Huyen Cho Don, Bac Kan',
-                note: 'Nhap mo ta',
-                items: [
-                    { id: 1, name: 'Giay The Thao Nam Nike Nike Dbreak-Type', color: 'Đen', quantity: 1, price: 2500000, status: 'Thanh cong', image: 'https://via.placeholder.com/50' },
-                    { id: 2, name: 'Giay Chay Nam Adidas Ultraboost Cc 1 Dna FZ2545', color: 'Đen', quantity: 1, price: 2500000, status: 'Thanh cong', image: 'https://via.placeholder.com/50' }
-                ],
-                shipping: 0,
-                discount: 150000,
-                finalAmount: 4850000
-            };
-
-            let history = [
-                { timestamp: '25-12-2023 10:56', user: 'Admin', action: 'Tạo đơn hàng HD881712' }
-            ];
-
-            const currentUser = 'Admin';
-            const currentTime = '01-06-2025 11:00';
-
-            // Load order details
-            function loadOrderDetails() {
-                document.getElementById('orderTitle').textContent = `Chi tiết đơn hàng ${order.id}`;
-                document.getElementById('detailOrderId').textContent = order.id;
-                document.getElementById('detailStatus').textContent = order.status === 'cho-xac-nhan' ? 'Chờ xác nhận' : order.status;
-                document.getElementById('detailSource').textContent = order.source === 'online' ? 'ONLINE' : 'Tại quầy';
-                document.getElementById('detailCustomer').textContent = order.customer;
-                document.getElementById('detailPhone').textContent = order.phone;
-                document.getElementById('detailAddress').textContent = order.address;
-                document.getElementById('detailCreatedAt').textContent = order.createdAt;
-                document.getElementById('detailPaymentMethod').textContent = 'Thanh toán khi nhận hàng';
-                document.getElementById('detailNote').textContent = order.note || 'Không có';
-
-                loadOrderItems();
-                loadHistory();
-                updateSummary();
-            }
-
-            // Load order items
-            function loadOrderItems() {
-                const itemsBody = document.getElementById('orderItems');
-                itemsBody.innerHTML = '';
-                order.items.forEach((item, index) => {
-                    const row = `
-                        <tr>
-                            <td>${index + 1}</td>
-                            <td><img src="${item.image}" alt="${item.name}"></td>
-                            <td>${item.name}</td>
-                            <td>${item.color}</td>
-                            <td>${item.quantity}</td>
-                            <td>${(item.price * item.quantity).toLocaleString()} VND</td>
-                            <td><span class="badge ${item.status === 'Thanh cong' ? 'bg-success' : 'bg-warning'}">${item.status}</span></td>
-                            <td>
-                                <button class="btn btn-success btn-sm btn-custom me-1" onclick="confirmItem(${index})"><i class="fas fa-edit"></i></button>
-                                <button class="btn btn-danger btn-sm btn-custom" onclick="deleteItem(${index})"><i class="fas fa-trash"></i></button>
-                            </td>
-                        </tr>
-                    `;
-                    itemsBody.innerHTML += row;
-                });
-            }
-
-            // Load history
-            function loadHistory() {
-                const historyBody = document.getElementById('historyTable');
-                historyBody.innerHTML = '';
-                history.forEach(entry => {
-                    const row = `
-                        <tr>
-                            <td>${entry.timestamp}</td>
-                            <td>${entry.user}</td>
-                            <td>${entry.action}</td>
-                        </tr>
-                    `;
-                    historyBody.innerHTML += row;
-                });
-            }
-
-            // Update summary
-            function updateSummary() {
-                const total = order.items.reduce((sum, item) => sum + (item.price * item.quantity), 0);
-                order.finalAmount = total + order.shipping - order.discount;
-                document.getElementById('summaryTotal').textContent = total.toLocaleString() + ' VND';
-                document.getElementById('summaryShipping').textContent = order.shipping.toLocaleString() + ' VND';
-                document.getElementById('summaryDiscount').textContent = order.discount.toLocaleString() + ' VND';
-                document.getElementById('summaryTemp').textContent = (total + order.shipping).toLocaleString() + ' VND';
-                document.getElementById('summaryFinal').textContent = order.finalAmount.toLocaleString() + ' VND';
-            }
-
-            // Open Add Product Modal
-            function openAddProductModal() {
-                document.getElementById('productModalLabel').textContent = 'Thêm sản phẩm';
-                document.getElementById('productForm').reset();
-                document.getElementById('productIndex').value = '';
-                document.getElementById('productQuantity').value = 1;
-                document.getElementById('productColor').value = 'Đen';
-            }
-
-            // Save Product
-            function saveProduct() {
-                const productName = document.getElementById('productName').value;
-                const productColor = document.getElementById('productColor').value;
-                const quantity = parseInt(document.getElementById('productQuantity').value);
-                const index = document.getElementById('productIndex').value;
-
-                if (!productName || quantity < 1) {
-                    alert('Vui lòng chọn sản phẩm và nhập số lượng hợp lệ!');
-                    return;
-                }
-
-                const price = { 'Áo thun nam': 150000, 'Áo polo': 200000, 'Áo sơ mi': 250000, 'Áo khoác': 450000, 'Áo len': 300000 }[productName] || 0;
-                const product = {
-                    id: order.items.length + 1,
-                    name: productName,
-                    color: productColor,
-                    quantity: quantity,
-                    price: price,
-                    status: 'Chờ xác nhận',
-                    image: 'https://via.placeholder.com/50'
-                };
-
-                if (index === '') {
-                    order.items.push(product);
-                    history.push({ timestamp: currentTime, user: currentUser, action: `Thêm sản phẩm "${productName}"` });
-                } else {
-                    order.items[index] = product;
-                    history.push({ timestamp: currentTime, user: currentUser, action: `Sửa sản phẩm "${order.items[index].name}"` });
-                }
-
-                loadOrderDetails();
-                document.getElementById('productModal').modal('hide');
-            }
-
-            // Confirm Item
-            function confirmItem(index) {
-                order.items[index].status = 'Thanh cong';
-                history.push({ timestamp: currentTime, user: currentUser, action: `Xác nhận sản phẩm "${order.items[index].name}"` });
-                loadOrderDetails();
-            }
-
-            // Delete Item
-            function deleteItem(index) {
-                const deletedProduct = order.items[index];
-                order.items.splice(index, 1);
-                history.push({ timestamp: currentTime, user: currentUser, action: `Xóa sản phẩm "${deletedProduct.name}"` });
-                loadOrderDetails();
-            }
-
-            // Open Edit Order Modal
-            function openEditOrderModal() {
-                document.getElementById('editCustomer').value = order.customer;
-                document.getElementById('editPhone').value = order.phone;
-                document.getElementById('editAddress').value = order.address;
-                document.getElementById('editNote').value = order.note || '';
-            }
-
-            // Save Order Info
-            function saveOrderInfo() {
-                order.customer = document.getElementById('editCustomer').value;
-                order.phone = document.getElementById('editPhone').value;
-                order.address = document.getElementById('editAddress').value;
-                order.note = document.getElementById('editNote').value;
-                history.push({ timestamp: currentTime, user: currentUser, action: 'Cập nhật thông tin đơn hàng' });
-                loadOrderDetails();
-                document.getElementById('editOrderModal').modal('hide');
-            }
-
-            // Confirm Order
-            function confirmOrder() {
-                const statuses = ['cho-xac-nhan', 'dang-chuan-bi', 'dang-giao', 'hoan-tat'];
-                const currentIndex = statuses.indexOf(order.status);
-                if (currentIndex < statuses.length - 1) {
-                    order.status = statuses[currentIndex + 1];
-                    history.push({ timestamp: currentTime, user: currentUser, action: `Xác nhận đơn hàng: ${order.status}` });
-                    loadOrderDetails();
-                }
-            }
-
-            // Cancel Order
-            function cancelOrder() {
-                order.status = 'da-huy';
-                history.push({ timestamp: currentTime, user: currentUser, action: 'Hủy đơn hàng' });
-                loadOrderDetails();
-            }
-
-            // Load initial data
-            window.onload = () => {
-                loadOrderDetails();
-                document.getElementById('editOrderModal').addEventListener('show.bs.modal', openEditOrderModal);
-            };
-        </script>
-        <!-- Re-add the second script block for manual timeline control -->
-        <script>
-            // Danh sách trạng thái đơn hàng (có thể lấy từ API)
-            const orderStatuses = [
-                { status: "Chờ xác nhận", date: "02/06/2025 14:04" },
-                { status: "Đã xác nhận", date: "02/06/2025 14:10" },
-                { status: "Đang giao hàng", date: "03/06/2025 09:00" },
-                { status: "Đã giao hàng", date: "04/06/2025 15:30" },
-                { status: "Hoàn tất", date: "04/06/2025 16:00" }
-            ];
-
-            let currentStatusIndex = 0;
-
-            // Hàm render trạng thái
-            function renderTimeline() {
-                const timeline = document.getElementById('orderTimeline');
-                timeline.innerHTML = ''; // Xóa timeline hiện tại
-
-                // Render các trạng thái đến trạng thái hiện tại
-                for (let i = 0; i <= currentStatusIndex; i++) {
-                    const status = orderStatuses[i];
-                    const timelineItem = document.createElement('div');
-                    timelineItem.className = `timeline-item ${i <= currentStatusIndex ? 'active' : ''}`;
-                    timelineItem.innerHTML = `
-                            <div class="timeline-step">${i + 1}</div>
-                            <div class="timeline-label">${status.status}</div>
-                            <div class="timeline-date">${status.date}</div>
-                        `;
-                    timeline.appendChild(timelineItem);
-
-                }
-
-                // Điều chỉnh hiển thị nút "Quay lại" và "Bước tiếp theo"
-                const prevBtn = document.getElementById('prevStepBtn');
-                const nextBtn = document.getElementById('nextStepBtn');
-                if (currentStatusIndex <= 0) {
-                    prevBtn.style.display = 'none';
-                } else {
-                    prevBtn.style.display = 'inline-block';
-                }
-                if (currentStatusIndex >= orderStatuses.length - 1) {
-                    nextBtn.style.display = 'none';
-                } else {
-                    nextBtn.style.display = 'inline-block';
-                }
-            }
-
-            // Hàm hiển thị trạng thái tiếp theo
-            function showNextStatus() {
-                if (currentStatusIndex < orderStatuses.length - 1) {
-                    currentStatusIndex++;
-                    renderTimeline();
-                }
-            }
-
-            // Hàm hiển thị trạng thái trước đó
-            function showPrevStatus() {
-                if (currentStatusIndex > 0) {
-                    currentStatusIndex--;
-                    renderTimeline();
-                }
-            }
-
-            // Khởi tạo timeline với trạng thái đầu tiên
-            renderTimeline(0);
-        </script>
+        <script th:src="@{/admin_js/order-utils.js}"></script>
+        <script th:src="@{/admin_js/order-detail.js}"></script>
     </th:block>
 </body>
 

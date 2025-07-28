@@ -1,0 +1,317 @@
+package com.datn.teeshirt.Controller.API.AdminAPI;
+
+import com.datn.teeshirt.Entity.Order;
+import com.datn.teeshirt.Entity.OrderStatus;
+import com.datn.teeshirt.Service.OrderService;
+import com.datn.teeshirt.Controller.ResponseObject;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
+import com.datn.teeshirt.Repository.OrderRepository;
+import com.datn.teeshirt.Repository.OrderStatusRepository;
+import java.util.Optional;
+
+@RestController
+@RequestMapping("/api/admin/orders")
+public class OrderAPI {
+
+    @Autowired
+    private OrderService orderService;
+
+    @Autowired
+    private OrderRepository orderRepository;
+
+    @Autowired
+    private OrderStatusRepository orderStatusRepository;
+
+    @GetMapping
+    public ResponseEntity<ResponseObject> getAllOrders(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size,
+            @RequestParam(required = false) String status,
+            @RequestParam(required = false) String keyword) {
+        
+        try {
+            Pageable pageable = PageRequest.of(page, size);
+            Page<Order> orders;
+            
+            if (keyword != null && !keyword.trim().isEmpty()) {
+                orders = orderService.searchOrders(keyword.trim(), pageable);
+            } else if (status != null && !status.trim().isEmpty()) {
+                orders = orderService.getOrdersByStatus(status.trim(), pageable);
+            } else {
+                orders = orderService.getAllOrders(pageable);
+            }
+            
+            // Convert to DTO to avoid circular reference
+            List<Map<String, Object>> orderResponses = orders.getContent().stream()
+                    .map(order -> {
+                        Map<String, Object> orderResponse = new HashMap<>();
+                        orderResponse.put("orderId", order.getOrderId());
+                        orderResponse.put("status", order.getStatus());
+                        orderResponse.put("orderType", order.getOrderType());
+                        orderResponse.put("totalAmount", order.getTotalAmount());
+                        orderResponse.put("shippingFee", order.getShippingFee());
+                        orderResponse.put("discountAmount", order.getDiscountAmount());
+                        orderResponse.put("finalAmount", order.getFinalAmount());
+                        orderResponse.put("createdAt", order.getCreatedAt());
+                        orderResponse.put("updatedAt", order.getUpdatedAt());
+                        orderResponse.put("note", order.getNote());
+                        orderResponse.put("customerName", order.getCustomer() != null ? order.getCustomer().getName() : null);
+                        orderResponse.put("customerPhone", order.getCustomer() != null ? order.getCustomer().getPhone() : null);
+                        orderResponse.put("customerEmail", order.getCustomer() != null ? order.getCustomer().getEmail() : null);
+                        orderResponse.put("employeeName", order.getEmployee() != null ? order.getEmployee().getFullName() : null);
+                        if (order.getShippingAddress() != null) {
+                            Map<String, Object> shippingAddress = new HashMap<>();
+                            shippingAddress.put("name", order.getShippingAddress().getName());
+                            shippingAddress.put("phone", order.getShippingAddress().getPhone());
+                            shippingAddress.put("specificAddress", order.getShippingAddress().getSpecificAddress());
+                            shippingAddress.put("provinceId", order.getShippingAddress().getProvinceId());
+                            shippingAddress.put("districtId", order.getShippingAddress().getDistrictId());
+                            shippingAddress.put("wardId", order.getShippingAddress().getWardId());
+                            orderResponse.put("shippingAddress", shippingAddress);
+                        } else {
+                            orderResponse.put("shippingAddress", null);
+                        }
+                        return orderResponse;
+                    })
+                    .collect(Collectors.toList());
+            
+            Map<String, Object> response = new HashMap<>();
+            response.put("content", orderResponses);
+            response.put("totalElements", orders.getTotalElements());
+            response.put("totalPages", orders.getTotalPages());
+            response.put("currentPage", orders.getNumber());
+            
+            return ResponseEntity.ok(new ResponseObject("ok", "Lấy danh sách đơn hàng thành công", response));
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(new ResponseObject("error", "Lỗi khi lấy danh sách đơn hàng", e.getMessage()));
+        }
+    }
+
+    @GetMapping("/{orderId}")
+    public ResponseEntity<ResponseObject> getOrderById(@PathVariable Long orderId) {
+        try {
+            Order order = orderService.getOrderById(orderId)
+                    .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy đơn hàng"));
+            
+            // Convert to DTO to avoid circular reference
+            Map<String, Object> orderResponse = new HashMap<>();
+            orderResponse.put("orderId", order.getOrderId());
+            orderResponse.put("status", order.getStatus());
+            orderResponse.put("orderType", order.getOrderType());
+            orderResponse.put("totalAmount", order.getTotalAmount());
+            orderResponse.put("shippingFee", order.getShippingFee());
+            orderResponse.put("discountAmount", order.getDiscountAmount());
+            orderResponse.put("finalAmount", order.getFinalAmount());
+            orderResponse.put("createdAt", order.getCreatedAt());
+            orderResponse.put("updatedAt", order.getUpdatedAt());
+            orderResponse.put("note", order.getNote());
+            orderResponse.put("customerName", order.getCustomer() != null ? order.getCustomer().getName() : null);
+            orderResponse.put("customerPhone", order.getCustomer() != null ? order.getCustomer().getPhone() : null);
+            orderResponse.put("customerEmail", order.getCustomer() != null ? order.getCustomer().getEmail() : null);
+            orderResponse.put("employeeName", order.getEmployee() != null ? order.getEmployee().getFullName() : null);
+            
+            return ResponseEntity.ok(new ResponseObject("ok", "Lấy thông tin đơn hàng thành công", orderResponse));
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(new ResponseObject("error", "Lỗi khi lấy thông tin đơn hàng", e.getMessage()));
+        }
+    }
+
+    @PutMapping("/{orderId}/status")
+    public ResponseEntity<ResponseObject> updateOrderStatus(@PathVariable Long orderId, @RequestBody Map<String, String> body) {
+        try {
+            String status = body.get("status");
+            String note = body.get("note");
+            
+            if (status == null || status.trim().isEmpty()) {
+                return ResponseEntity.badRequest().body(new ResponseObject("error", "Trạng thái không được để trống", null));
+            }
+            
+            orderService.updateOrderStatus(orderId, status.trim(), note, "admin", false);
+            return ResponseEntity.ok(new ResponseObject("ok", "Cập nhật trạng thái thành công", null));
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(new ResponseObject("error", "Cập nhật trạng thái thất bại", e.getMessage()));
+        }
+    }
+
+    @PutMapping("/{orderId}/note")
+    public ResponseEntity<ResponseObject> updateOrderNote(@PathVariable Long orderId, @RequestBody Map<String, String> body) {
+        try {
+            String note = body.get("note");
+            if (note == null || note.trim().isEmpty()) {
+                return ResponseEntity.badRequest().body(new ResponseObject("error", "Ghi chú không được để trống", null));
+            }
+            
+            orderService.updateOrderNote(orderId, note.trim());
+            return ResponseEntity.ok(new ResponseObject("ok", "Cập nhật ghi chú thành công", null));
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(new ResponseObject("error", "Cập nhật ghi chú thất bại: " + e.getMessage(), null));
+        }
+    }
+
+    @GetMapping("/debug/{orderId}")
+    public ResponseEntity<ResponseObject> debugOrder(@PathVariable Long orderId) {
+        try {
+            System.out.println("=== DEBUG: Checking order " + orderId + " ===");
+            
+            // Kiểm tra order có tồn tại không
+            Optional<Order> orderOpt = orderRepository.findById(orderId);
+            if (!orderOpt.isPresent()) {
+                System.out.println("=== DEBUG: Order " + orderId + " not found ===");
+                return ResponseEntity.ok(new ResponseObject("error", "Order not found", null));
+            }
+            
+            Order order = orderOpt.get();
+            System.out.println("=== DEBUG: Order found - ID: " + order.getOrderId() + ", Status: " + order.getStatus() + " ===");
+            
+            // Kiểm tra status history
+            List<OrderStatus> statusHistory = orderStatusRepository.findByOrderOrderIdOrderByCreatedAtDesc(orderId);
+            System.out.println("=== DEBUG: Status history count: " + statusHistory.size() + " ===");
+            
+            // Hiển thị chi tiết từng status
+            for (OrderStatus status : statusHistory) {
+                System.out.println("=== DEBUG: Status - ID: " + status.getOrderStatusId() + 
+                    ", Name: " + status.getStatusName() + 
+                    ", Previous: " + status.getPreviousStatus() + 
+                    ", Created: " + status.getCreatedAt() + " ===");
+            }
+            
+            Map<String, Object> result = new HashMap<>();
+            result.put("orderId", order.getOrderId());
+            result.put("orderStatus", order.getStatus());
+            result.put("statusHistoryCount", statusHistory.size());
+            result.put("statusHistory", statusHistory.stream()
+                .map(status -> {
+                    Map<String, Object> statusMap = new HashMap<>();
+                    statusMap.put("id", status.getOrderStatusId());
+                    statusMap.put("name", status.getStatusName());
+                    statusMap.put("previous", status.getPreviousStatus());
+                    statusMap.put("createdAt", status.getCreatedAt());
+                    return statusMap;
+                })
+                .collect(Collectors.toList()));
+            
+            return ResponseEntity.ok(new ResponseObject("ok", "Debug info", result));
+        } catch (Exception e) {
+            System.out.println("=== DEBUG: Exception: " + e.getMessage() + " ===");
+            e.printStackTrace();
+            return ResponseEntity.ok(new ResponseObject("error", "Debug failed", e.getMessage()));
+        }
+    }
+
+    @GetMapping("/test-data")
+    public ResponseEntity<ResponseObject> testData() {
+        try {
+            System.out.println("=== DEBUG: Testing data ===");
+            
+            // Kiểm tra số lượng orders
+            long orderCount = orderRepository.count();
+            System.out.println("=== DEBUG: Total orders: " + orderCount + " ===");
+            
+            // Kiểm tra số lượng order status
+            long statusCount = orderStatusRepository.count();
+            System.out.println("=== DEBUG: Total order statuses: " + statusCount + " ===");
+            
+            // Lấy tất cả orders
+            List<Order> orders = orderRepository.findAll();
+            List<Map<String, Object>> orderData = orders.stream()
+                    .map(order -> {
+                        Map<String, Object> data = new HashMap<>();
+                        data.put("orderId", order.getOrderId());
+                        data.put("status", order.getStatus());
+                        data.put("createdAt", order.getCreatedAt());
+                        
+                        // Kiểm tra số lượng status history cho order này
+                        List<OrderStatus> statusHistory = orderStatusRepository.findByOrderOrderIdOrderByCreatedAtDesc(order.getOrderId());
+                        data.put("statusHistoryCount", statusHistory.size());
+                        
+                        return data;
+                    })
+                    .collect(Collectors.toList());
+            
+            Map<String, Object> result = new HashMap<>();
+            result.put("orderCount", orderCount);
+            result.put("statusCount", statusCount);
+            result.put("orders", orderData);
+            
+            return ResponseEntity.ok(new ResponseObject("ok", "Test data retrieved", result));
+        } catch (Exception e) {
+            System.out.println("=== DEBUG: Exception in test: " + e.getMessage() + " ===");
+            e.printStackTrace();
+            return ResponseEntity.badRequest().body(new ResponseObject("error", "Test failed", e.getMessage()));
+        }
+    }
+
+    @GetMapping("/{orderId}/status-history")
+    public ResponseEntity<ResponseObject> getOrderStatusHistory(@PathVariable Long orderId) {
+        try {
+            System.out.println("=== DEBUG: Getting status history for orderId: " + orderId + " ===");
+            
+            // Kiểm tra xem order có tồn tại không
+            Order order = orderService.getOrderById(orderId).orElse(null);
+            if (order == null) {
+                System.out.println("=== DEBUG: Order not found ===");
+                return ResponseEntity.badRequest().body(new ResponseObject("error", "Không tìm thấy đơn hàng", null));
+            }
+            System.out.println("=== DEBUG: Order found, status: " + order.getStatus() + " ===");
+            
+            List<OrderStatus> statusHistory = orderService.getOrderStatusHistory(orderId);
+            System.out.println("=== DEBUG: Status history count: " + statusHistory.size() + " ===");
+            
+            // Convert to DTO to avoid circular reference
+            List<Map<String, Object>> statusHistoryDTOs = statusHistory.stream()
+                    .map(status -> {
+                        Map<String, Object> statusDTO = new HashMap<>();
+                        statusDTO.put("orderStatusId", status.getOrderStatusId());
+                        statusDTO.put("statusName", status.getStatusName());
+                        statusDTO.put("previousStatus", status.getPreviousStatus());
+                        statusDTO.put("note", status.getNote());
+                        statusDTO.put("updatedBy", status.getUpdatedBy());
+                        statusDTO.put("isAutomatic", status.getIsAutomatic());
+                        statusDTO.put("createdAt", status.getCreatedAt());
+                        return statusDTO;
+                    })
+                    .collect(Collectors.toList());
+            
+            System.out.println("=== DEBUG: Returning " + statusHistoryDTOs.size() + " status history items ===");
+            return ResponseEntity.ok(new ResponseObject("ok", "Lấy lịch sử trạng thái thành công", statusHistoryDTOs));
+        } catch (Exception e) {
+            System.out.println("=== DEBUG: Exception occurred: " + e.getMessage() + " ===");
+            e.printStackTrace();
+            return ResponseEntity.badRequest().body(new ResponseObject("error", "Lỗi khi lấy lịch sử trạng thái", e.getMessage()));
+        }
+    }
+
+    @GetMapping("/{orderId}/available-statuses")
+    public ResponseEntity<ResponseObject> getAvailableNextStatuses(@PathVariable Long orderId) {
+        try {
+            Order order = orderService.getOrderById(orderId)
+                    .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy đơn hàng"));
+            
+            List<String> availableStatuses = orderService.getAvailableNextStatuses(order.getStatus());
+            return ResponseEntity.ok(new ResponseObject("ok", "Lấy danh sách trạng thái có thể chuyển thành công", availableStatuses));
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(new ResponseObject("error", "Lỗi khi lấy danh sách trạng thái", e.getMessage()));
+        }
+    }
+
+    @DeleteMapping("/{orderId}")
+    public ResponseEntity<ResponseObject> cancelOrder(@PathVariable Long orderId, @RequestBody Map<String, String> body) {
+        try {
+            String reason = body.get("reason");
+            orderService.cancelOrder(orderId, reason != null ? reason : "Hủy bởi admin");
+            return ResponseEntity.ok(new ResponseObject("ok", "Hủy đơn hàng thành công", null));
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(new ResponseObject("error", "Hủy đơn hàng thất bại", e.getMessage()));
+        }
+    }
+}

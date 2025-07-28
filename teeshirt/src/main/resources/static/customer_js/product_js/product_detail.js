@@ -1,36 +1,64 @@
 // Dữ liệu variants từ server 
-const variants = /*[[${variants}]][];
-const basePrice = /*[[${product.basePrice}]]*/ 299000;
+let variants = [];
+let basePrice = 299000;
+let productId = 0;
 
-// Debug: Kiểm tra dữ liệu variants
-console.log('Variants data:', variants);
-console.log('Base price:', basePrice);
+// Lấy dữ liệu từ server khi trang load
+document.addEventListener('DOMContentLoaded', function() {
+    if (window.productData) {
+        variants = window.productData.variants || [];
+        basePrice = window.productData.basePrice || 299000;
+        productId = window.productData.productId || 0;
+    }
+    
+    // Debug: Kiểm tra dữ liệu variants
+    console.log('Variants data:', variants);
+    console.log('Base price:', basePrice);
+    console.log('Product ID:', productId);
+    
+    // Debug: Kiểm tra từng variant có discountPrice không
+    if (variants.length > 0) {
+        console.log('First variant details:', {
+            price: variants[0].price,
+            discountPrice: variants[0].discountPrice,
+            hasDiscount: variants[0].discountPrice && variants[0].discountPrice > 0 && variants[0].discountPrice < variants[0].price
+        });
+    }
+    
+    // Khởi tạo các event listeners
+    initializeEventListeners();
+    autoSelectFirstOptions();
+    initializeWishlistState();
+});
 
 let selectedColorId = null;
 let selectedSizeId = null;
 let currentVariant = null;
 
-// Xử lý chọn màu
-document.querySelectorAll('input[name="selectedColor"]').forEach(colorInput => {
-    colorInput.addEventListener('change', function () {
-        selectedColorId = this.value;
-        console.log('Selected color ID:', selectedColorId);
-        document.querySelectorAll('.color-circle').forEach(circle => circle.classList.remove('active'));
-        this.nextElementSibling.classList.add('active');
-        updateProductInfo();
+// Khởi tạo event listeners
+function initializeEventListeners() {
+    // Xử lý chọn màu
+    document.querySelectorAll('input[name="selectedColor"]').forEach(colorInput => {
+        colorInput.addEventListener('change', function () {
+            selectedColorId = this.value;
+            console.log('Selected color ID:', selectedColorId);
+            document.querySelectorAll('.color-circle').forEach(circle => circle.classList.remove('active'));
+            this.nextElementSibling.classList.add('active');
+            updateProductInfo();
+        });
     });
-});
 
-// Xử lý chọn size
-document.querySelectorAll('.size-option').forEach(sizeDiv => {
-    sizeDiv.addEventListener('click', function () {
-        selectedSizeId = this.dataset.sizeId;
-        console.log('Selected size ID:', selectedSizeId);
-        document.querySelectorAll('.size-option').forEach(div => div.classList.remove('active'));
-        this.classList.add('active');
-        updateProductInfo();
+    // Xử lý chọn size
+    document.querySelectorAll('.size-option').forEach(sizeDiv => {
+        sizeDiv.addEventListener('click', function () {
+            selectedSizeId = this.dataset.sizeId;
+            console.log('Selected size ID:', selectedSizeId);
+            document.querySelectorAll('.size-option').forEach(div => div.classList.remove('active'));
+            this.classList.add('active');
+            updateProductInfo();
+        });
     });
-});
+}
 
 // Cập nhật thông tin sản phẩm theo variant
 function updateProductInfo() {
@@ -39,6 +67,7 @@ function updateProductInfo() {
     console.log('Selected size ID:', selectedSizeId, typeof selectedSizeId);
     console.log('Available variants:', variants);
 
+    const addToCartBtn = document.getElementById('add-to-cart-btn');
     if (selectedColorId && selectedSizeId) {
         currentVariant = variants.find(v => {
             console.log(`Checking variant: colorId=${v.colorId} (${typeof v.colorId}), sizeId=${v.sizeId} (${typeof v.sizeId})`);
@@ -48,20 +77,40 @@ function updateProductInfo() {
         console.log('Found variant:', currentVariant);
 
         if (currentVariant) {
-            // Cập nhật giá
-            document.getElementById('current-price').textContent =
-                new Intl.NumberFormat('vi-VN').format(currentVariant.price || basePrice) + ' VNĐ';
+            // Cập nhật giá - kiểm tra có giảm giá không
+            const priceContainer = document.querySelector('.product-price-container');
+            const hasDiscount = currentVariant.discountPrice && currentVariant.discountPrice > 0 && currentVariant.discountPrice < currentVariant.price;
+            
+            if (hasDiscount) {
+                // Hiển thị giá giảm và giá gốc
+                priceContainer.innerHTML = `
+                    <span class="product-price" id="current-price" style="color: red; font-weight: bold; font-size: 1.5rem;">
+                        ${new Intl.NumberFormat('vi-VN').format(currentVariant.discountPrice)} VNĐ
+                    </span>
+                    <span class="product-original-price text-decoration-line-through ms-2" style="color: #888; font-size: 1.1rem;">
+                        ${new Intl.NumberFormat('vi-VN').format(currentVariant.price)} VNĐ
+                    </span>
+                `;
+            } else {
+                // Chỉ hiển thị giá gốc
+                priceContainer.innerHTML = `
+                    <span class="product-price" id="current-price">
+                        ${new Intl.NumberFormat('vi-VN').format(currentVariant.price || basePrice)} VNĐ
+                    </span>
+                `;
+            }
 
             // Cập nhật tồn kho
             console.log('Updating stock quantity:', currentVariant.quantityInStock);
             document.getElementById('stock-quantity').textContent = currentVariant.quantityInStock || 0;
 
             // Cập nhật trạng thái nút add to cart
-            const addToCartBtn = document.getElementById('add-to-cart-btn');
             if (currentVariant.quantityInStock > 0) {
                 addToCartBtn.innerHTML = '<i class="fas fa-shopping-cart"></i> Thêm vào giỏ hàng';
+                addToCartBtn.disabled = false;
             } else {
                 addToCartBtn.innerHTML = '<i class="fas fa-shopping-cart"></i> Hết hàng';
+                addToCartBtn.disabled = true;
             }
 
             // Cập nhật max quantity input
@@ -69,12 +118,35 @@ function updateProductInfo() {
         } else {
             console.log('No variant found for selected color and size');
             document.getElementById('stock-quantity').textContent = 'Không có sẵn';
+            addToCartBtn.innerHTML = '<i class="fas fa-shopping-cart"></i> Hết hàng';
+            addToCartBtn.disabled = true;
         }
     } else {
-        // Reset về giá gốc
-        document.getElementById('current-price').textContent =
-            new Intl.NumberFormat('vi-VN').format(basePrice) + ' VNĐ';
+        // Reset về giá gốc - kiểm tra variant đầu tiên có giảm giá không
+        const firstVariant = variants.length > 0 ? variants[0] : null;
+        const priceContainer = document.querySelector('.product-price-container');
+        
+        if (firstVariant && firstVariant.discountPrice && firstVariant.discountPrice > 0 && firstVariant.discountPrice < firstVariant.price) {
+            // Hiển thị giá giảm của variant đầu tiên
+            priceContainer.innerHTML = `
+                <span class="product-price" id="current-price" style="color: red; font-weight: bold; font-size: 1.5rem;">
+                    ${new Intl.NumberFormat('vi-VN').format(firstVariant.discountPrice)} VNĐ
+                </span>
+                <span class="product-original-price text-decoration-line-through ms-2" style="color: #888; font-size: 1.1rem;">
+                    ${new Intl.NumberFormat('vi-VN').format(firstVariant.price)} VNĐ
+                </span>
+            `;
+        } else {
+            // Chỉ hiển thị giá gốc
+            priceContainer.innerHTML = `
+                <span class="product-price" id="current-price">
+                    ${new Intl.NumberFormat('vi-VN').format(basePrice)} VNĐ
+                </span>
+            `;
+        }
         document.getElementById('stock-quantity').textContent = '--';
+        addToCartBtn.innerHTML = '<i class="fas fa-shopping-cart"></i> Thêm vào giỏ hàng';
+        addToCartBtn.disabled = true;
         console.log('Not enough selections - color:', selectedColorId, 'size:', selectedSizeId);
     }
 }
@@ -184,7 +256,87 @@ function decreaseQuantity() {
     // Không cho xuống dưới 1
 }
 
-document.addEventListener('DOMContentLoaded', function () {
+// Toggle wishlist (thêm hoặc xóa)
+async function addToWishlist() {
+    if (!productId) {
+        showToast('Không tìm thấy thông tin sản phẩm', 'error');
+        return;
+    }
+    
+    try {
+        const wishlistBtn = document.getElementById('wishlist-btn');
+        const wishlistText = document.getElementById('wishlist-text');
+        
+        // Kiểm tra trạng thái hiện tại
+        const isInWishlist = wishlistBtn.classList.contains('btn-danger');
+        const url = isInWishlist ? `/wishlist/remove/${productId}` : `/wishlist/add/${productId}`;
+        
+        const response = await fetch(url, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            }
+        });
+        
+        const result = await response.text();
+        
+        if (result.startsWith('success:')) {
+            if (isInWishlist) {
+                // Xóa khỏi wishlist
+                wishlistBtn.classList.remove('btn-danger');
+                wishlistBtn.classList.add('btn-success');
+                wishlistText.textContent = 'Yêu thích';
+            } else {
+                // Thêm vào wishlist
+                wishlistBtn.classList.remove('btn-success');
+                wishlistBtn.classList.add('btn-danger');
+                wishlistText.textContent = 'Đã yêu thích';
+            }
+            // Cập nhật số lượng wishlist trên header
+            if (typeof updateWishlistCount === 'function') {
+                updateWishlistCount();
+            }
+        } else {
+            showToast(result.replace('error:', ''), 'error');
+        }
+    } catch (error) {
+        console.error('Error:', error);
+        showToast('Có lỗi xảy ra', 'error');
+    }
+}
+
+// Khởi tạo trạng thái wishlist từ server
+async function initializeWishlistState() {
+    if (!productId) return;
+    
+    try {
+        console.log('Checking wishlist status for product:', productId);
+        const response = await fetch(`/wishlist/check/${productId}`);
+        
+        if (response.ok) {
+            const isInWishlist = await response.text() === 'true';
+            console.log('Product is in wishlist:', isInWishlist);
+            
+            const wishlistBtn = document.getElementById('wishlist-btn');
+            const wishlistText = document.getElementById('wishlist-text');
+            
+            if (isInWishlist) {
+                wishlistBtn.classList.remove('btn-success');
+                wishlistBtn.classList.add('btn-danger');
+                wishlistText.textContent = 'Đã yêu thích';
+            } else {
+                wishlistBtn.classList.remove('btn-danger');
+                wishlistBtn.classList.add('btn-success');
+                wishlistText.textContent = 'Yêu thích';
+            }
+        }
+    } catch (error) {
+        console.log('Error checking wishlist status:', error);
+    }
+}
+
+// Auto-select first options if available và hiển thị giá đúng
+function autoSelectFirstOptions() {
     const firstColor = document.querySelector('input[name="selectedColor"]');
     const firstSize = document.querySelector('.size-option');
 
@@ -205,12 +357,20 @@ document.addEventListener('DOMContentLoaded', function () {
         document.getElementById('stock-quantity').textContent = 'Liên hệ';
         document.getElementById('add-to-cart-btn').innerHTML = '<i class="fas fa-shopping-cart"></i> Liên hệ để đặt hàng';
     }
-});
+}
 
-document.getElementById('add-to-cart-btn').addEventListener('click',  function () {
-    // Lấy dữ liệu từ giao diện
-    console.log('add to cart');
-
+document.getElementById('add-to-cart-btn').addEventListener('click', function () {
+    if (!currentVariant) {
+        showToast('Vui lòng chọn đầy đủ màu sắc và kích thước!', 'error');
+        return;
+    }
+    if (currentVariant.quantityInStock <= 0) {
+        showToast('Sản phẩm đã hết hàng!', 'error');
+        return;
+    }
+    const quantity = parseInt(document.getElementById('quantity-input').value) || 1;
+    if (!isValidQuantity(quantity) || !isStockAvailable(quantity)) return;
+    addToCart(currentVariant.variantId, quantity);
 });
 async function isUserLoggedIn() {
     try {
@@ -219,15 +379,16 @@ async function isUserLoggedIn() {
             return false;
         }
         const data = await res.json()
-        return data;
-        console.log(data);
+        return data.isLoggedIn;
+        console.log(' adth check result: ', data);
         
     } catch (error) {
         console.log('error checking login: ', error);
         return false;
     }
 }
-isUserLoggedIn();
+console.log("isUserLoggedIn: ", isUserLoggedIn());
+
 // Hàm hiển thị toast thông báo
 function showToast(message, type = 'success') {
     let toast = document.getElementById('custom-toast');
@@ -247,20 +408,20 @@ function showToast(message, type = 'success') {
         document.body.appendChild(toast);
     }
     toast.textContent = message;
-    toast.style.background = type === 'success' ? '#28a745' : '#dc3545';
+    toast.style.background = type === 'success' ? '#28a745' : type === 'error' ? '#dc3545' : '#17a2b8';
     toast.style.display = 'block';
     setTimeout(() => {
         toast.style.display = 'none';
     }, 1800);
 }
 
-async function addToCart(variantId, sizeId, colorId, quantity, price, img, name, colorName, sizeName) {
+async function addToCart(variantId, quantity) {
     const loggedIn = await isUserLoggedIn();
     console.log("login: ", loggedIn);
 
     if (loggedIn && loggedIn.isLoggedIn === true) {
         // Đã đăng nhập: gọi API backend
-        await fetch('/api/cart/add', {
+        const res = await fetch('/api/cart/add', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
@@ -268,6 +429,8 @@ async function addToCart(variantId, sizeId, colorId, quantity, price, img, name,
                 quantity: quantity
             })
         });
+        console.log(res);
+        
         // Sau khi thêm, lấy lại giỏ hàng từ DB để đồng bộ localStorage
         const response = await fetch('/api/cart', {
             method: 'GET',
@@ -276,6 +439,9 @@ async function addToCart(variantId, sizeId, colorId, quantity, price, img, name,
         const dbCart = await response.json();
         // dbCart.data là mảng CartItemDTO
         localStorage.setItem('cart', JSON.stringify(dbCart.data || []));
+    } else {
+        showToast('Vui lòng đăng nhập để thêm vào giỏ hàng!', 'error');
+        return;
     }
     updateCartBadge();
     renderCartOffcanvas();

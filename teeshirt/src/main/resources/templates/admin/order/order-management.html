@@ -9,11 +9,6 @@
     <th:block th:fragment="styles">
         <link rel="stylesheet" href="/admin_css/order-management.css">
         <style>
-            .filter-section {
-                max-width: 800px;
-                margin: 0 auto;
-            }
-
             .table-responsive {
                 min-height: 400px;
             }
@@ -53,18 +48,19 @@
                         <select class="form-select" id="filterStatus" onchange="applyFilters()">
                             <option value="">Tất cả</option>
                             <option value="cho-xac-nhan">Chờ xác nhận</option>
-                            <option value="dang-chuan-bi">Đang chuẩn bị hàng</option>
-                            <option value="dang-giao">Đang giao hàng</option>
-                            <option value="hoan-tat">Hoàn tất</option>
-                            <option value="da-huy">Đã hủy</option>
-                            <option value="tra-hang">Trả hàng</option>
+                            <option value="da-xac-nhan">Đã xác nhận</option>
+                            <option value="dang-chuan-bi-hang">Đang chuẩn bị hàng</option>
+                            <option value="dang-giao-hang">Đang giao hàng</option>
+                            <option value="da-giao-hang">Đã giao hàng</option>
+                            <option value="da-huy">Đã huỷ</option>
+                            <option value="hoan-tra">Hoàn trả</option>
                         </select>
                     </div>
                     <div class="col-md-4">
                         <label for="filterSource" class="form-label fw-semibold">Loại đơn</label>
                         <select class="form-select" id="filterSource" onchange="applyFilters()">
                             <option value="">Tất cả</option>
-                            <option value="counter">Tại quầy</option>
+                            <option value="offline">Tại quầy</option>
                             <option value="online">Online</option>
                         </select>
                     </div>
@@ -85,21 +81,6 @@
         <div class="card shadow-sm">
             <div class="card-header d-flex justify-content-between align-items-center">
                 <h5 class="mb-0"><i class="fa-solid fa-table-list me-2"></i>Danh sách đơn hàng</h5>
-                <div class="dropdown">
-                    <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" id="statusDropdown"
-                        data-bs-toggle="dropdown" aria-expanded="false">
-                        Lọc theo trạng thái
-                    </button>
-                    <ul class="dropdown-menu" aria-labelledby="statusDropdown">
-                        <li><a class="dropdown-item" href="#" data-status="all">Tất cả</a></li>
-                        <li><a class="dropdown-item" href="#" data-status="cho-xac-nhan">Chờ xác nhận</a></li>
-                        <li><a class="dropdown-item" href="#" data-status="dang-chuan-bi">Đang chuẩn bị hàng</a></li>
-                        <li><a class="dropdown-item" href="#" data-status="dang-giao">Đang giao hàng</a></li>
-                        <li><a class="dropdown-item" href="#" data-status="hoan-tat">Hoàn tất</a></li>
-                        <li><a class="dropdown-item" href="#" data-status="da-huy">Đã hủy</a></li>
-                        <li><a class="dropdown-item" href="#" data-status="tra-hang">Trả hàng</a></li>
-                    </ul>
-                </div>
             </div>
             <div class="card-body p-0">
                 <div class="table-responsive">
@@ -199,240 +180,8 @@
         <div class="toast-container"></div>
     </main>
     <th:block th:fragment="scripts">
-        <script>
-            // Dữ liệu mẫu
-            let orders = [
-                { id: '#ORD001', customer: 'Nguyễn Văn A', status: 'cho-xac-nhan', createdAt: '2025-05-24T14:00', source: 'online', paymentMethod: 'cash', totalAmount: 300000, items: [{ name: 'Áo thun nam', quantity: 2, price: 150000 }] },
-                { id: '#ORD002', customer: 'Trần Thị B', status: 'hoan-tat', createdAt: '2025-05-24T13:30', source: 'counter', paymentMethod: 'card', totalAmount: 200000, items: [{ name: 'Áo polo', quantity: 1, price: 200000 }] },
-                { id: '#ORD003', customer: 'Lê Văn C', status: 'da-huy', createdAt: '2025-05-23T16:00', source: 'online', paymentMethod: 'mobile', totalAmount: 250000, items: [{ name: 'Áo sơ mi', quantity: 1, price: 250000 }] },
-                { id: '#ORD004', customer: 'Phạm Thị D', status: 'dang-chuan-bi', createdAt: '2025-05-24T15:00', source: 'online', paymentMethod: 'card', totalAmount: 450000, items: [{ name: 'Áo khoác', quantity: 1, price: 450000 }] },
-                { id: '#ORD005', customer: 'Hoàng Văn E', status: 'dang-giao', createdAt: '2025-05-24T12:00', source: 'online', paymentMethod: 'card', totalAmount: 600000, items: [{ name: 'Áo len', quantity: 2, price: 300000 }] },
-                { id: '#ORD006', customer: 'Ngô Thị F', status: 'tra-hang', createdAt: '2025-05-23T09:00', source: 'counter', paymentMethod: 'cash', totalAmount: 350000, items: [{ name: 'Áo thun nữ', quantity: 1, price: 350000 }] },
-                { id: '#ORD007', customer: 'Vũ Văn G', status: 'cho-xac-nhan', createdAt: '2025-05-24T16:30', source: 'online', paymentMethod: 'card', totalAmount: 800000, items: [{ name: 'Áo vest', quantity: 1, price: 800000 }] }
-            ];
-
-            let currentPage = 1;
-            const perPage = 5;
-            let filteredOrders = [...orders]; // Biến toàn cục cho dữ liệu đã lọc
-
-            // Khởi tạo khi tải trang
-            window.onload = function () {
-                applyFilters(); // Tải trước dữ liệu mẫu
-            };
-
-            // Áp dụng bộ lọc
-            function applyFilters() {
-                const date = document.getElementById('filterDate').value;
-                const status = document.getElementById('filterStatus').value;
-                const source = document.getElementById('filterSource').value;
-                const keyword = document.getElementById('searchKeyword').value.toLowerCase();
-
-                filteredOrders = orders.filter(order => {
-                    const createdDate = new Date(order.createdAt).toISOString().split('T')[0];
-                    const matchesDate = !date || createdDate === date;
-                    const matchesStatus = !status || order.status === status;
-                    const matchesSource = !source || order.source === source;
-                    const matchesKeyword = !keyword || order.id.toLowerCase().includes(keyword) || order.customer.toLowerCase().includes(keyword);
-                    return matchesDate && matchesStatus && matchesSource && matchesKeyword;
-                });
-
-                renderPagination();
-                renderOrders();
-            }
-
-            // Đặt lại bộ lọc
-            function resetFilters() {
-                document.getElementById('filterForm').reset();
-                filteredOrders = [...orders];
-                applyFilters();
-            }
-
-            // Render bảng đơn hàng
-            function renderOrders() {
-                const paginatedOrders = paginateOrders(filteredOrders, currentPage, perPage);
-                const tbody = document.getElementById('orderTablex');
-                tbody.innerHTML = '';
-                paginatedOrders.forEach((order, index) => {
-                    const statusVN = { 'cho-xac-nhan': 'Chờ xác nhận', 'dang-chuan-bi': 'Đang chuẩn bị', 'dang-giao': 'Đang giao', 'hoan-tat': 'Hoàn tất', 'da-huy': 'Đã hủy', 'tra-hang': 'Trả hàng' }[order.status] || order.status;
-                    const sourceVN = { 'counter': 'Tại quầy', 'online': 'Online' }[order.source] || order.source;
-                    const row = `
-                    <tr>
-                        <td>${(currentPage - 1) * perPage + index + 1}</td>
-                        <td>${order.id}</td>
-                        <td>${order.customer}</td>
-                        <td>${statusVN}</td>
-                        <td>${new Date(order.createdAt).toLocaleString('vi-VN')}</td>
-                        <td>${sourceVN}</td>
-                        <td>${order.totalAmount.toLocaleString('vi-VN')} VNĐ</td>
-                        <td>
-                            <button class="btn btn-sm btn-info" onclick="openOrderDetail('${order.id}')"><i class="fa-solid fa-eye"></i></button>
-                            <button class="btn btn-sm btn-danger ms-2" onclick="openCancelOrder('${order.id}')"><i class="fa-solid fa-trash"></i></button>
-                        </td>
-                    </tr>
-                `;
-                    tbody.innerHTML += row;
-                });
-            }
-
-            // Phân trang
-            function paginateOrders(orders, page, perPage) {
-                const start = (page - 1) * perPage;
-                const end = start + perPage;
-                return orders.slice(start, end);
-            }
-
-            // Render phân trang
-            function renderPagination() {
-                const totalPages = Math.ceil(filteredOrders.length / perPage);
-                const pagination = document.getElementById('pagination');
-                pagination.innerHTML = '';
-
-                const prev = `<li class="page-item ${currentPage === 1 ? 'disabled' : ''}">
-                <a class="page-link" href="#" onclick="changePage(${currentPage - 1})">Trước</a></li>`;
-                pagination.innerHTML += prev;
-
-                for (let i = 1; i <= totalPages; i++) {
-                    pagination.innerHTML += `<li class="page-item ${currentPage === i ? 'active' : ''}">
-                    <a class="page-link" href="#" onclick="changePage(${i})">${i}</a></li>`;
-                }
-
-                const next = `<li class="page-item ${currentPage === totalPages ? 'disabled' : ''}">
-                <a class="page-link" href="#" onclick="changePage(${currentPage + 1})">Sau</a></li>`;
-                pagination.innerHTML += next;
-            }
-
-            // Thay đổi trang
-            function changePage(page) {
-                currentPage = page;
-                renderOrders();
-                renderPagination();
-            }
-
-            // Lọc theo trạng thái từ dropdown
-            document.getElementById('statusDropdown').addEventListener('click', (e) => {
-                if (e.target.tagName === 'A') {
-                    const status = e.target.getAttribute('data-status');
-                    document.getElementById('filterStatus').value = status;
-                    applyFilters();
-                }
-            });
-
-            // Mở modal chi tiết
-            function openOrderDetail(orderId) {
-                const order = orders.find(o => o.id === orderId);
-                if (!order) return;
-
-                document.getElementById('detailOrderId').textContent = order.id;
-                document.getElementById('detailCustomer').textContent = order.customer;
-                document.getElementById('detailCreatedAt').textContent = new Date(order.createdAt).toLocaleString('vi-VN');
-                document.getElementById('detailSource').textContent = { 'counter': 'Tại quầy', 'online': 'Online' }[order.source] || order.source;
-                document.getElementById('detailPaymentMethod').textContent = order.paymentMethod;
-                document.getElementById('detailTotalAmount').textContent = order.totalAmount.toLocaleString('vi-VN') + ' VNĐ';
-
-                const itemsBody = document.getElementById('orderItems');
-                itemsBody.innerHTML = order.items.map(item => `
-                <tr>
-                    <td>${item.name}</td>
-                    <td>${item.quantity}</td>
-                    <td>${item.price.toLocaleString('vi-VN')} VNĐ</td>
-                    <td>${(item.quantity * item.price).toLocaleString('vi-VN')} VNĐ</td>
-                </tr>
-            `).join('');
-
-                const newStatus = document.getElementById('newStatus');
-                newStatus.innerHTML = '';
-                const statuses = order.source === 'counter' ? ['hoan-tat', 'tra-hang'] : ['cho-xac-nhan', 'dang-chuan-bi', 'dang-giao', 'hoan-tat', 'da-huy', 'tra-hang'];
-                statuses.forEach(status => {
-                    const option = document.createElement('option');
-                    option.value = status;
-                    option.textContent = { 'cho-xac-nhan': 'Chờ xác nhận', 'dang-chuan-bi': 'Đang chuẩn bị', 'dang-giao': 'Đang giao', 'hoan-tat': 'Hoàn tất', 'da-huy': 'Đã hủy', 'tra-hang': 'Trả hàng' }[status] || status;
-                    if (status === order.status) option.selected = true;
-                    newStatus.appendChild(option);
-                });
-
-                new bootstrap.Modal(document.getElementById('orderDetailModal')).show();
-            }
-
-            // Lưu trạng thái
-            async function saveStatus() {
-                const orderId = document.getElementById('detailOrderId').textContent;
-                const newStatus = document.getElementById('newStatus').value;
-                const order = orders.find(o => o.id === orderId);
-
-                if (order.source === 'counter' && !['hoan-tat', 'tra-hang'].includes(newStatus)) {
-                    showToast('Đơn hàng tại quầy chỉ hỗ trợ Hoàn tất hoặc Trả hàng!', 'danger');
-                    return;
-                }
-
-                // Giả lập gọi API
-                const response = await fetch(`/api/orders/${orderId}/status`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ status: newStatus })
-                });
-                if (response.ok) {
-                    order.status = newStatus;
-                    showToast(`Cập nhật trạng thái đơn ${orderId} thành ${newStatus} thành công!`, 'success');
-                    applyFilters();
-                } else {
-                    showToast('Cập nhật thất bại!', 'danger');
-                }
-                document.getElementById('orderDetailModal').modal('hide');
-            }
-
-            // Mở modal hủy
-            function openCancelOrder(orderId) {
-                document.getElementById('cancelOrderId').textContent = orderId;
-                new bootstrap.Modal(document.getElementById('cancelOrderModal')).show();
-            }
-
-            // Xác nhận hủy
-            async function confirmCancel() {
-                const orderId = document.getElementById('cancelOrderId').textContent;
-                const reason = document.getElementById('cancelReason').value;
-                if (!reason) {
-                    showToast('Vui lòng nhập lý do hủy!', 'warning');
-                    return;
-                }
-
-                // Giả lập gọi API
-                const response = await fetch(`/api/orders/${orderId}/cancel`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ status: 'da-huy', note: reason })
-                });
-                if (response.ok) {
-                    const order = orders.find(o => o.id === orderId);
-                    order.status = 'da-huy';
-                    order.note = reason;
-                    showToast(`Đơn hàng ${orderId} đã được hủy!`, 'success');
-                    applyFilters();
-                } else {
-                    showToast('Hủy đơn thất bại!', 'danger');
-                }
-                document.getElementById('cancelOrderModal').modal('hide');
-            }
-
-            // Hiển thị toast
-            function showToast(message, type = 'success') {
-                const toastContainer = document.querySelector('.toast-container');
-                const toast = document.createElement('div');
-                toast.className = `toast align-items-center text-white bg-${type} border-0`;
-                toast.setAttribute('role', 'alert');
-                toast.setAttribute('aria-live', 'assertive');
-                toast.setAttribute('aria-atomic', 'true');
-                toast.innerHTML = `
-                <div class="d-flex">
-                    <div class="toast-body">${message}</div>
-                    <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
-                </div>
-            `;
-                toastContainer.appendChild(toast);
-                const bsToast = new bootstrap.Toast(toast);
-                bsToast.show();
-                setTimeout(() => bsToast.hide(), 3000);
-            }
-        </script>
+        <script src="/admin_js/order-utils.js"></script>
+        <script src="/admin_js/order-management.js"></script>
     </th:block>
 </body>
 
