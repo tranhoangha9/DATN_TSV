@@ -195,6 +195,7 @@ public class CouponService {
         // 5. Return result
         Map<String, Object> data = new HashMap<>();
         data.put("discountAmount", discount);
+        data.put("code", coupon.getCode());
         data.put("couponId", coupon.getCouponId());
         data.put("type", type);
         result.put("success", true);

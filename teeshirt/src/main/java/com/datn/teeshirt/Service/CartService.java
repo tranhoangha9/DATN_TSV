@@ -61,6 +61,7 @@ public class CartService {
                         .quantity(item.getQuantity())
                         .price(price)
                         .imageUrl(imageUrl)
+                        .sku(variant.getSku()) // Thêm SKU
                         .build());
             }
         }

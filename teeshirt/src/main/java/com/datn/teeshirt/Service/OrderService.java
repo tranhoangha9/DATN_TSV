@@ -151,6 +151,17 @@ public class OrderService {
             for (OrderItemDTO itemDTO : orderDTO.getItems()) {
                 ProductVariant variant = productVariantRepository.findById(itemDTO.getProductVariantId())
                         .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy biến thể sản phẩm: " + itemDTO.getProductVariantId()));
+
+                // Kiểm tra tồn kho
+                if (variant.getQuantityInStock() < itemDTO.getQuantity()) {
+                    throw new IllegalArgumentException("Sản phẩm " + variant.getProduct().getName() + " không đủ tồn kho");
+                }
+
+                // trừ tồn kho
+                variant.setQuantityInStock(variant.getQuantityInStock() - itemDTO.getQuantity());
+                productVariantRepository.save(variant);
+
+                // tạo orderItem
                 OrderItem orderItem = OrderItem.builder()
                         .order(savedOrder)
                         .variant(variant)

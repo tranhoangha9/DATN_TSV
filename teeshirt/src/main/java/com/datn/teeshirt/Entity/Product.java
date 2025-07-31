@@ -2,7 +2,9 @@ package com.datn.teeshirt.Entity;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Collectors;
 
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
@@ -76,4 +78,14 @@ public class Product {
     @UpdateTimestamp
     @Column(name = "updated_at")
     private LocalDateTime updatedAt;
+    
+    // Helper method để lấy danh sách categories
+    public List<Category> getCategories() {
+        if (productCategories == null) {
+            return new ArrayList<>();
+        }
+        return productCategories.stream()
+                .map(ProductCategory::getCategory)
+                .collect(Collectors.toList());
+    }
 }

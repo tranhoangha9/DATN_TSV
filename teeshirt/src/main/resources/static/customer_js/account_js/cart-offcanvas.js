@@ -1,26 +1,42 @@
 // Lấy tổng số lượng sản phẩm trong giỏ hàng
 const fetchCartItems = async () => {
-    const res = await fetch('/api/cart', { method: 'GET' });
+    try {
+        const res = await fetch('/api/cart', { method: 'GET' });
 
-    if (res.status === 401) {
-        console.warn("Người dùng chưa đăng nhập");
-        showCartNotLoggedIn();
+        if (res.status === 401) {
+            console.warn("Người dùng chưa đăng nhập");
+            showCartNotLoggedIn();
+            return [];
+        }
+
+        if (!res.ok) {
+            console.error('Cart API error:', res.status);
+            return [];
+        }
+
+        const data = await res.json();
+        return data.status === 'ok' ? data.data : [];
+    } catch (error) {
+        console.error('Error fetching cart items:', error);
         return [];
     }
-
-    const data = await res.json();
-    return data.status === 'ok' ? data.data : []
 }
+
 async function updateCartBadge() {
-    const cartItems = await fetchCartItems();
-    localStorage.setItem("cart", JSON.stringify(cartItems));
-    const cartItemQuantity = cartItems.length;
-    const badge = document.getElementById('cart-badge');
-    if (badge) {
-        badge.textContent = cartItemQuantity;
-        badge.style.display = cartItemQuantity > 0 ? 'inline-block' : 'none';
+    try {
+        const cartItems = await fetchCartItems();
+        localStorage.setItem("cart", JSON.stringify(cartItems));
+        const cartItemQuantity = cartItems.length;
+        const badge = document.getElementById('cart-badge');
+        if (badge) {
+            badge.textContent = cartItemQuantity;
+            badge.style.display = cartItemQuantity > 0 ? 'inline-block' : 'none';
+        }
+    } catch (error) {
+        console.error('Error updating cart badge:', error);
     }
 }
+
 function showCartNotLoggedIn() {
     const body = document.getElementById('cart-offcanvas-body');
     if (body) {
@@ -62,7 +78,10 @@ async function renderCartOffcanvas() {
             <img src="${item.img || '/images/product-03.jpg'}" style="width:50px;height:50px;object-fit:cover;" class="me-2 rounded">
             <div class="flex-grow-1">
                 <div><strong>${item.productName || ''}</strong></div>
-                <div class="small text-muted">Màu: ${item.color || item.colorId} | Size: ${item.size || item.sizeId}</div>
+                <div class="small text-muted">
+                    <span class="badge bg-secondary me-1">${item.sku || 'N/A'}</span>
+                    Màu: ${item.color || item.colorId} | Size: ${item.size || item.sizeId}
+                </div>
                 <div>SL: ${item.quantity} x <span class="text-danger">${item.price}₫</span></div>
             </div>
             <button class="btn btn-sm btn-danger ms-2" type="button" onclick='removeCartItem(${item.variantId})'>&times;</button>
@@ -108,8 +127,11 @@ async function isUserLoggedIn() {
         return false;
     }
 }
+
 // Tự động render lại khi mở offcanvas
-const offcanvasCart = document.getElementById('offcanvasCart');
-if (offcanvasCart) {
-    offcanvasCart.addEventListener('show.bs.offcanvas', renderCartOffcanvas);
-} 
+document.addEventListener('DOMContentLoaded', () => {
+    const offcanvasCart = document.getElementById('offcanvasCart');
+    if (offcanvasCart) {
+        offcanvasCart.addEventListener('show.bs.offcanvas', renderCartOffcanvas);
+    }
+}); 

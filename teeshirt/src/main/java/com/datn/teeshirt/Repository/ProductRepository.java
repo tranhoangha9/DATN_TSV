@@ -93,4 +93,17 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
         // Java
         @Query("SELECT p FROM Product p WHERE p.status = true AND p.productId != :currentProductId")
         List<Product> findAllActiveExcludingCurrent(@Param("currentProductId") Long currentProductId);
+
+        // ========== FRONTEND REPOSITORY METHODS ==========
+        
+        // Lấy sản phẩm mới nhất theo thời gian tạo
+        @Query("SELECT p FROM Product p WHERE p.status = true ORDER BY p.createdAt DESC")
+        List<Product> findTopByOrderByCreatedAtDesc(Pageable pageable);
+        
+        // Lấy sản phẩm theo danh mục
+        @Query("SELECT DISTINCT p FROM Product p " +
+               "JOIN p.productCategories pc " +
+               "WHERE pc.category.categoryId = :categoryId " +
+               "AND p.status = true")
+        List<Product> findByCategoryId(@Param("categoryId") Long categoryId, Pageable pageable);
 }

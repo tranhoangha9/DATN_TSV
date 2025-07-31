@@ -35,6 +35,9 @@ public interface ProductVariantRepository extends JpaRepository<ProductVariant, 
     // Kiểm tra biến thể đã tồn tại
     boolean existsByProductAndColorAndSizeAndDeletedAtIsNull(Product product, Color color, Size size);
 
+    // Lấy biến thể theo product, color, size
+    Optional<ProductVariant> findByProductAndColorAndSizeAndDeletedAtIsNull(Product product, Color color, Size size);
+
     boolean existsByProduct_ProductIdAndColor_ColorIdAndSize_SizeIdAndDeletedAtIsNull(Long productId, Long colorId, Long sizeId);
 
     boolean existsByBarcodeAndDeletedAtIsNull(String barcode);
@@ -42,4 +45,7 @@ public interface ProductVariantRepository extends JpaRepository<ProductVariant, 
     Optional<ProductVariant> findByBarcodeAndDeletedAtIsNull(String barcode);
 
     boolean existsBySkuAndDeletedAtIsNull(String sku);
+    
+    // Method cho frontend
+    boolean existsByBarcode(String barcode);
 }

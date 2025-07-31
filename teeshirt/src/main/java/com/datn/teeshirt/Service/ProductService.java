@@ -8,6 +8,7 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.stream.Collectors;
 import java.util.Comparator;
 
@@ -41,6 +42,7 @@ import com.datn.teeshirt.Repository.ProductRepository;
 import com.datn.teeshirt.Repository.ProductVariantRepository;
 import com.datn.teeshirt.Repository.PromotionProductRepository;
 import com.datn.teeshirt.Repository.SizeRepository;
+import com.datn.teeshirt.DTO.FrontendProductDTO;
 
 @Service
 public class ProductService {
@@ -769,7 +771,7 @@ public class ProductService {
                     variant.setProduct(product);
                     variant.setName(product.getName() + " - " + color.getName() + " - " + size.getName());
                     variant.setSku(generateSKU(product, color, size));
-                    variant.setBarcode(generateBarcode());
+                                            variant.setBarcode(generateBarcodeWithInfo(product.getProductId(), color.getColorId(), size.getSizeId()));
                     variant.setPrice(product.getBasePrice());
                     variant.setQuantityInStock(0);
                     variant.setIsActive(true);
@@ -799,38 +801,110 @@ public class ProductService {
                 com.datn.teeshirt.Entity.Size size = sizeRepository.findById(sizeId).orElse(null);
                 
                 if (color != null && size != null) {
-                    // Kiểm tra lại trùng lặp ở backend (để đảm bảo an toàn)
+                    // Kiểm tra biến thể đã tồn tại
                     boolean exists = productVariantRepository.existsByProduct_ProductIdAndColor_ColorIdAndSize_SizeIdAndDeletedAtIsNull(
                         productId, colorId, sizeId);
                     
                     if (!exists) {
+                        // Tạo biến thể mới
                         ProductVariant variant = new ProductVariant();
                         variant.setProduct(product);
                         variant.setName(product.getName() + " - " + color.getName() + " - " + size.getName());
+                        
+                        // Tự động tạo SKU nếu không được cung cấp từ frontend
+                        if (combination.get("sku") != null && !combination.get("sku").toString().isEmpty()) {
+                            // Nếu frontend đã tạo SKU, kiểm tra trùng lặp
+                            String frontendSku = combination.get("sku").toString();
+                            if (productVariantRepository.existsBySkuAndDeletedAtIsNull(frontendSku)) {
+                                // Nếu trùng lặp, tạo SKU mới với timestamp
+                                variant.setSku(generateUniqueSKU(product, color, size));
+                                System.out.println("SKU trùng lặp: " + frontendSku + " -> Tạo mới: " + variant.getSku());
+                            } else {
+                                variant.setSku(frontendSku);
+                            }
+                        } else {
+                            // Tự động tạo SKU
                         variant.setSku(generateSKU(product, color, size));
-                        variant.setBarcode(generateBarcode());
+                        }
+                        
+                        // Tự động tạo barcode nếu không được cung cấp từ frontend
+                        if (combination.get("barcode") != null && !combination.get("barcode").toString().isEmpty()) {
+                            // Nếu frontend đã tạo barcode, kiểm tra trùng lặp
+                            String frontendBarcode = combination.get("barcode").toString();
+                            if (productVariantRepository.existsByBarcodeAndDeletedAtIsNull(frontendBarcode)) {
+                                // Nếu trùng lặp, tạo barcode mới với timestamp
+                                variant.setBarcode(generateExtendedBarcode(product.getProductId(), color.getColorId(), size.getSizeId()));
+                                System.out.println("Barcode trùng lặp: " + frontendBarcode + " -> Tạo mới: " + variant.getBarcode());
+                            } else {
+                                variant.setBarcode(frontendBarcode);
+                            }
+                        } else {
+                            // Tự động tạo barcode
+                            variant.setBarcode(generateBarcodeWithInfo(product.getProductId(), color.getColorId(), size.getSizeId()));
+                        }
+                        
+                        // Sử dụng giá từ frontend nếu có, không thì dùng giá cơ bản của sản phẩm
+                        if (combination.get("price") != null) {
+                            try {
+                                BigDecimal price = new BigDecimal(combination.get("price").toString());
+                                variant.setPrice(price);
+                            } catch (Exception e) {
                         variant.setPrice(product.getBasePrice());
+                            }
+                        } else {
+                            variant.setPrice(product.getBasePrice());
+                        }
+                        
+                        // Sử dụng số lượng từ frontend nếu có, không thì mặc định 0
+                        if (combination.get("stock") != null) {
+                            try {
+                                Integer stock = Integer.valueOf(combination.get("stock").toString());
+                                variant.setQuantityInStock(stock);
+                            } catch (Exception e) {
                         variant.setQuantityInStock(0);
+                            }
+                        } else {
+                            variant.setQuantityInStock(0);
+                        }
+                        
                         variant.setIsActive(true);
                         variant.setColor(color);
                         variant.setSize(size);
+                        
                         ProductVariant saved = productVariantRepository.save(variant);
-                        generatedVariants.add(toProductVariantDTO(saved));
+                        ProductVariantDTO savedDTO = toProductVariantDTO(saved);
+                        savedDTO.setExists(false); // Đánh dấu là biến thể mới
+                        generatedVariants.add(savedDTO);
+                        
+                    } else {
+                        // Biến thể đã tồn tại - trả về thông tin biến thể hiện tại
+                        Optional<ProductVariant> existingVariantOpt = productVariantRepository.findByProductAndColorAndSizeAndDeletedAtIsNull(
+                            product, color, size);
+                        
+                        if (existingVariantOpt.isPresent()) {
+                            ProductVariant existingVariant = existingVariantOpt.get();
+                            ProductVariantDTO existingDTO = toProductVariantDTO(existingVariant);
+                            existingDTO.setExists(true); // Đánh dấu là biến thể đã tồn tại
+                            generatedVariants.add(existingDTO);
+                        }
                     }
                 }
             } catch (Exception e) {
-                // Log lỗi nhưng tiếp tục với các combinations khác
-                System.err.println("Lỗi khi tạo biến thể cho combination: " + combination + " - " + e.getMessage());
+                System.err.println("Lỗi khi tạo biến thể: " + e.getMessage());
             }
         }
+        
         return generatedVariants;
     }
 
     private String generateSKU(Product product, com.datn.teeshirt.Entity.Color color,
             com.datn.teeshirt.Entity.Size size) {
-        String baseSKU = String.format("%s-%s-%s", product.getProductId(),
-                color.getName().substring(0, Math.min(3, color.getName().length())),
-                size.getName().substring(0, Math.min(3, size.getName().length()))).toUpperCase();
+        // Cấu trúc: TSV-ProductID-ColorID-SizeID
+        // Ví dụ: TSV-001-001-002 (Product 1, Color 1, Size 2)
+        String baseSKU = String.format("TSV-%03d-%03d-%03d", 
+                product.getProductId(),
+                color.getColorId(),
+                size.getSizeId());
         
         // Kiểm tra trùng lặp và thêm suffix nếu cần
         String sku = baseSKU;
@@ -838,6 +912,82 @@ public class ProductService {
         while (productVariantRepository.existsBySkuAndDeletedAtIsNull(sku)) {
             sku = baseSKU + "-" + counter;
             counter++;
+        }
+        return sku;
+    }
+
+    // Tạo SKU với thông tin chi tiết (dễ đọc hơn)
+    private String generateReadableSKU(Product product, com.datn.teeshirt.Entity.Color color,
+            com.datn.teeshirt.Entity.Size size) {
+        // Cấu trúc: TSV-ProductID-ColorName-SizeName
+        // Ví dụ: TSV-001-RED-M (Product 1, Color Red, Size M)
+        String colorName = convertVietnameseToLatin(color.getName()).substring(0, Math.min(3, color.getName().length())).toUpperCase();
+        String sizeName = size.getName().toUpperCase();
+        
+        String baseSKU = String.format("TSV-%03d-%s-%s", 
+                product.getProductId(),
+                colorName,
+                sizeName);
+        
+        // Kiểm tra trùng lặp và thêm suffix nếu cần
+        String sku = baseSKU;
+        int counter = 1;
+        while (productVariantRepository.existsBySkuAndDeletedAtIsNull(sku)) {
+            sku = baseSKU + "-" + counter;
+            counter++;
+        }
+        return sku;
+    }
+    
+    // Hàm chuyển đổi tiếng Việt sang Latin
+    private String convertVietnameseToLatin(String text) {
+        if (text == null || text.isEmpty()) return "";
+        
+        // Map các ký tự tiếng Việt sang Latin
+        text = text.replaceAll("[àáảãạăằắẳẵặâầấẩẫậ]", "a");
+        text = text.replaceAll("[èéẻẽẹêềếểễệ]", "e");
+        text = text.replaceAll("[ìíỉĩị]", "i");
+        text = text.replaceAll("[òóỏõọôồốổỗộơờớởỡợ]", "o");
+        text = text.replaceAll("[ùúủũụưừứửữự]", "u");
+        text = text.replaceAll("[ỳýỷỹỵ]", "y");
+        text = text.replaceAll("[đ]", "d");
+        
+        // Chữ hoa
+        text = text.replaceAll("[ÀÁẢÃẠĂẰẮẲẴẶÂẦẤẨẪẬ]", "A");
+        text = text.replaceAll("[ÈÉẺẼẸÊỀẾỂỄỆ]", "E");
+        text = text.replaceAll("[ÌÍỈĨỊ]", "I");
+        text = text.replaceAll("[ÒÓỎÕỌÔỒỐỔỖỘƠỜỚỞỠỢ]", "O");
+        text = text.replaceAll("[ÙÚỦŨỤƯỪỨỬỮỰ]", "U");
+        text = text.replaceAll("[ỲÝỶỸỴ]", "Y");
+        text = text.replaceAll("[Đ]", "D");
+        
+        return text;
+    }
+
+    // Tạo SKU với timestamp (đảm bảo unique tuyệt đối)
+    private String generateUniqueSKU(Product product, com.datn.teeshirt.Entity.Color color,
+            com.datn.teeshirt.Entity.Size size) {
+        // Cấu trúc: TSV-ProductID-ColorID-SizeID-Timestamp
+        // Ví dụ: TSV-001-001-002-1703123456
+        String timestamp = String.valueOf(System.currentTimeMillis()).substring(8); // Lấy 6 số cuối
+        
+        String baseSKU = String.format("TSV-%03d-%03d-%03d-%s", 
+                product.getProductId(),
+                color.getColorId(),
+                size.getSizeId(),
+                timestamp);
+        
+        // Kiểm tra trùng lặp và thêm random nếu cần
+        String sku = baseSKU;
+        int counter = 1;
+        while (productVariantRepository.existsBySkuAndDeletedAtIsNull(sku)) {
+            String random = String.format("%03d", (int) (Math.random() * 1000));
+            sku = baseSKU + "-" + random;
+            counter++;
+            if (counter > 10) { // Tránh vòng lặp vô hạn
+                sku = baseSKU + "-" + System.currentTimeMillis();
+                break;
+            }
         }
         return sku;
     }
@@ -904,7 +1054,49 @@ public class ProductService {
     private String generateBarcode() {
         String barcode;
         do {
-            barcode = "BC" + System.currentTimeMillis() + (int) (Math.random() * 1000);
+            // Cấu trúc: TSV + ProductID + ColorID + SizeID + Timestamp + Random
+            // Ví dụ: TSV001001001170312345678901234
+            String timestamp = String.valueOf(System.currentTimeMillis());
+            String random = String.format("%03d", (int) (Math.random() * 1000));
+            barcode = "TSV" + timestamp.substring(timestamp.length() - 9) + random;
+        } while (productVariantRepository.existsByBarcodeAndDeletedAtIsNull(barcode));
+        return barcode;
+    }
+
+    // Tạo barcode với thông tin sản phẩm cụ thể
+    private String generateBarcodeWithInfo(Long productId, Long colorId, Long sizeId) {
+        String barcode;
+        do {
+            // Xử lý ProductID vượt quá 999
+            String productStr;
+            if (productId <= 999) {
+                productStr = String.format("%03d", productId);
+            } else {
+                // Sử dụng hash của ProductID để tạo mã 3 chữ số
+                int hash = Math.abs(productId.hashCode()) % 1000;
+                productStr = String.format("%03d", hash);
+            }
+            
+            String colorStr = String.format("%03d", colorId);
+            String sizeStr = String.format("%03d", sizeId);
+            String timestamp = String.valueOf(System.currentTimeMillis()).substring(8); // Lấy 6 số cuối
+            String random = String.format("%03d", (int) (Math.random() * 1000));
+            barcode = "TSV" + productStr + colorStr + sizeStr + timestamp + random;
+        } while (productVariantRepository.existsByBarcodeAndDeletedAtIsNull(barcode));
+        return barcode;
+    }
+
+    // Tạo barcode với cấu trúc mở rộng (cho ProductID lớn)
+    private String generateExtendedBarcode(Long productId, Long colorId, Long sizeId) {
+        String barcode;
+        do {
+            // Cấu trúc mở rộng: TSV + ProductID(6) + ColorID(3) + SizeID(3) + Timestamp(6) + Random(3)
+            String productStr = String.format("%06d", productId); // 6 chữ số cho ProductID
+            String colorStr = String.format("%03d", colorId);
+            String sizeStr = String.format("%03d", sizeId);
+            String timestamp = String.valueOf(System.currentTimeMillis()).substring(8);
+            String random = String.format("%03d", (int) (Math.random() * 1000));
+            barcode = "TSV" + productStr + colorStr + sizeStr + timestamp + random;
         } while (productVariantRepository.existsByBarcodeAndDeletedAtIsNull(barcode));
         return barcode;
     }
@@ -1019,5 +1211,130 @@ public class ProductService {
                 .limit(size)
                 .map(this::toProductDTO)
                 .collect(Collectors.toList());
+    }
+
+    /**
+     * Kiểm tra SKU đã tồn tại chưa
+     */
+    public boolean checkSkuExists(String sku) {
+        return productVariantRepository.existsBySkuAndDeletedAtIsNull(sku);
+    }
+
+    /**
+     * Kiểm tra Barcode đã tồn tại chưa
+     */
+    public boolean checkBarcodeExists(String barcode) {
+        return productVariantRepository.existsByBarcode(barcode);
+    }
+
+    // ========== FRONTEND SERVICE METHODS ==========
+    
+    // Lấy sản phẩm mới nhất (new arrivals)
+    public List<FrontendProductDTO> getNewArrivals(int limit) {
+        List<Product> products = productRepository.findTopByOrderByCreatedAtDesc(PageRequest.of(0, limit));
+        return products.stream()
+                .map(this::toFrontendProductDTO)
+                .filter(dto -> dto != null)
+                .collect(Collectors.toList());
+    }
+    
+    // Lấy sản phẩm phổ biến (trending)
+    public List<FrontendProductDTO> getTrendingProducts(int limit) {
+        // Có thể dựa trên số lượng bán, rating, hoặc view count
+        List<Product> products = productRepository.findTopByOrderByCreatedAtDesc(PageRequest.of(0, limit));
+        return products.stream()
+                .map(this::toFrontendProductDTO)
+                .filter(dto -> dto != null)
+                .collect(Collectors.toList());
+    }
+    
+    // Lấy sản phẩm cho trang chủ
+    public List<FrontendProductDTO> getHomeProducts(int limit) {
+        List<Product> products = productRepository.findTopByOrderByCreatedAtDesc(PageRequest.of(0, limit));
+        return products.stream()
+                .map(this::toFrontendProductDTO)
+                .filter(dto -> dto != null)
+                .collect(Collectors.toList());
+    }
+    
+    // Lấy sản phẩm theo danh mục
+    public List<FrontendProductDTO> getProductsByCategory(Long categoryId, int limit) {
+        List<Product> products = productRepository.findByCategoryId(categoryId, PageRequest.of(0, limit));
+        return products.stream()
+                .map(this::toFrontendProductDTO)
+                .filter(dto -> dto != null)
+                .collect(Collectors.toList());
+    }
+    
+    // Lấy sản phẩm giảm giá
+    public List<FrontendProductDTO> getSaleProducts(int limit) {
+        List<Product> products = productRepository.findDiscountedProducts(PageRequest.of(0, limit));
+        return products.stream()
+                .map(this::toFrontendProductDTO)
+                .filter(dto -> dto != null)
+                .collect(Collectors.toList());
+    }
+    
+    // Convert Product to FrontendProductDTO
+    private FrontendProductDTO toFrontendProductDTO(Product product) {
+        // Kiểm tra product có variants không
+        if (product.getVariants() == null || product.getVariants().isEmpty()) {
+            return null;
+        }
+        
+        // Lấy variant đầu tiên active để lấy giá
+        ProductVariant firstVariant = product.getVariants().stream()
+                .filter(v -> v != null && v.getIsActive() != null && v.getIsActive())
+                .findFirst()
+                .orElse(null);
+        
+        if (firstVariant == null) {
+            return null;
+        }
+        
+        // Lấy ảnh của sản phẩm
+        List<String> images = new ArrayList<>();
+        if (product.getImages() != null) {
+            images = product.getImages().stream()
+                    .filter(img -> img != null && img.getImageUrl() != null)
+                    .map(ProductImage::getImageUrl)
+                    .collect(Collectors.toList());
+        }
+        
+        // Tạo badges
+        List<String> badges = new ArrayList<>();
+        if (product.getCreatedAt() != null && product.getCreatedAt().isAfter(LocalDateTime.now().minusDays(30))) {
+            badges.add("new");
+        }
+        
+        // Xử lý giá và discount
+        BigDecimal originalPrice = firstVariant.getPrice();
+        BigDecimal finalPrice = firstVariant.getPrice();
+        
+        if (firstVariant.getDiscountPrice() != null && firstVariant.getDiscountPrice().compareTo(BigDecimal.ZERO) > 0) {
+            finalPrice = firstVariant.getDiscountPrice();
+            badges.add("sale");
+        }
+        
+        FrontendProductDTO dto = FrontendProductDTO.builder()
+                .id(product.getProductId())
+                .name(product.getName())
+                .price(finalPrice)
+                .originalPrice(originalPrice)
+                .images(images)
+                .badges(badges)
+                .inStock(firstVariant.getQuantityInStock() != null && firstVariant.getQuantityInStock() > 0)
+                .category(product.getProductCategories() != null ? 
+                    product.getProductCategories().stream()
+                        .filter(pc -> pc != null && pc.getCategory() != null)
+                        .map(pc -> pc.getCategory().getName())
+                        .findFirst()
+                        .orElse("") : "")
+                .build();
+        
+        dto.generateSlug();
+        dto.calculateDiscountPercentage();
+        
+        return dto;
     }
 }

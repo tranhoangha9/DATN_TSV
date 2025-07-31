@@ -23,6 +23,7 @@ import com.datn.teeshirt.Controller.ResponseObject;
 import com.datn.teeshirt.DTO.ProductDTO;
 import com.datn.teeshirt.DTO.ProductImageDTO;
 import com.datn.teeshirt.DTO.ProductVariantDTO;
+import com.datn.teeshirt.DTO.FrontendProductDTO;
 import com.datn.teeshirt.Service.ProductService;
 
 @RestController
@@ -267,5 +268,68 @@ public class ProductRestController {
     public ResponseEntity<List<ProductDTO>> getAllProductsWithVariantsForAdmin() {
         List<ProductDTO> products = productService.findAll2(); // đã bao gồm variants
         return ResponseEntity.ok(products);
+    }
+
+    // ========== FRONTEND API ENDPOINTS ==========
+    
+    // Lấy sản phẩm cho trang chủ (new arrivals, trending, etc.)
+    @GetMapping("/home")
+    public ResponseEntity<ResponseObject> getHomeProducts(
+            @RequestParam(value = "category", required = false) String category,
+            @RequestParam(value = "limit", defaultValue = "8") int limit) {
+        try {
+            List<FrontendProductDTO> products;
+            
+            if ("new-arrivals".equals(category)) {
+                products = productService.getNewArrivals(limit);
+            } else if ("trending".equals(category)) {
+                products = productService.getTrendingProducts(limit);
+            } else {
+                products = productService.getHomeProducts(limit);
+            }
+            
+            if (products == null || products.isEmpty()) {
+                return ResponseEntity.ok(new ResponseObject("false", "Không tìm thấy sản phẩm", null));
+            }
+            
+            return ResponseEntity.ok(new ResponseObject("ok", "Lấy sản phẩm thành công", products));
+        } catch (Exception e) {
+            return ResponseEntity.ok(new ResponseObject("error", "Lỗi: " + e.getMessage(), null));
+        }
+    }
+    
+    // Lấy sản phẩm theo danh mục
+    @GetMapping("/category/{categoryId}")
+    public ResponseEntity<ResponseObject> getProductsByCategory(
+            @PathVariable Long categoryId,
+            @RequestParam(value = "limit", defaultValue = "12") int limit) {
+        try {
+            List<FrontendProductDTO> products = productService.getProductsByCategory(categoryId, limit);
+            
+            if (products == null || products.isEmpty()) {
+                return ResponseEntity.ok(new ResponseObject("false", "Không tìm thấy sản phẩm", null));
+            }
+            
+            return ResponseEntity.ok(new ResponseObject("ok", "Lấy sản phẩm theo danh mục thành công", products));
+        } catch (Exception e) {
+            return ResponseEntity.ok(new ResponseObject("error", "Lỗi: " + e.getMessage(), null));
+        }
+    }
+    
+    // Lấy sản phẩm giảm giá
+    @GetMapping("/sale")
+    public ResponseEntity<ResponseObject> getSaleProducts(
+            @RequestParam(value = "limit", defaultValue = "8") int limit) {
+        try {
+            List<FrontendProductDTO> products = productService.getSaleProducts(limit);
+            
+            if (products == null || products.isEmpty()) {
+                return ResponseEntity.ok(new ResponseObject("false", "Không tìm thấy sản phẩm giảm giá", null));
+            }
+            
+            return ResponseEntity.ok(new ResponseObject("ok", "Lấy sản phẩm giảm giá thành công", products));
+        } catch (Exception e) {
+            return ResponseEntity.ok(new ResponseObject("error", "Lỗi: " + e.getMessage(), null));
+        }
     }
 }

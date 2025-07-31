@@ -1,38 +1,54 @@
 
 const initApp = () => {
-    window.addEventListener('scroll', function () {
-        const btnBackToTop = document.getElementById('back-to-top');
-        if (window.scrollY > 500) {
-            btnBackToTop.style.display = 'block';
-        } else {
-            btnBackToTop.style.display = 'none';
-        }
-    });
-    document.getElementById('back-to-top').addEventListener('click', function () {
-        window.scrollTo({
-            top: 0,
-            behavior: 'smooth'
+    // Back to top button
+    const btnBackToTop = document.getElementById('back-to-top');
+    if (btnBackToTop) {
+        window.addEventListener('scroll', function () {
+            if (window.scrollY > 500) {
+                btnBackToTop.style.display = 'block';
+            } else {
+                btnBackToTop.style.display = 'none';
+            }
         });
-    });
-    window.addEventListener('scroll', function () {
-        const header = document.getElementById('main-header');
-        if (window.scrollY > 50) {
-            header.classList.add('scrolled');
-            header.classList.remove('transparent-header');
-        } else {
-            header.classList.remove('scrolled');
-            header.classList.add('transparent-header');
-        }
-    });
+        
+        btnBackToTop.addEventListener('click', function () {
+            window.scrollTo({
+                top: 0,
+                behavior: 'smooth'
+            });
+        });
+    }
 
+    // Header scroll effect
+    const header = document.getElementById('main-header');
+    if (header) {
+        window.addEventListener('scroll', function () {
+            if (window.scrollY > 50) {
+                header.classList.add('scrolled');
+                header.classList.remove('transparent-header');
+            } else {
+                header.classList.remove('scrolled');
+                header.classList.add('transparent-header');
+            }
+        });
+    }
+
+    // Search functionality
     const button = document.getElementById("btn-search-product");
-    button.addEventListener("click", getData);
+    if (button) {
+        button.addEventListener("click", getData);
+    }
 
     const inputSearch = document.getElementById("filter");
-    inputSearch.addEventListener("input", debouce(getData, 1500));
+    if (inputSearch) {
+        inputSearch.addEventListener("input", debouce(getData, 1500));
+    }
 
+    // Cart functionality
     const btnShowCartItem = document.getElementById('btn-show-cart-item');
-    btnShowCartItem.addEventListener('click', getCartItemFormUser);
+    if (btnShowCartItem) {
+        btnShowCartItem.addEventListener('click', getCartItemFormUser);
+    }
 }
 async function getData() {
     const products = document.querySelector('.product-search-list')
@@ -119,7 +135,10 @@ function renderCartOffcanvas(cart) {
             <img src="${item.img || '/images/product-03.jpg'}" style="width:50px;height:50px;object-fit:cover;" class="me-2 rounded">
             <div class="flex-grow-1">
                 <div><strong>${item.name || ''}</strong></div>
-                <div class="small text-muted">Màu: ${item.color || ''} | Size: ${item.size || ''}</div>
+                <div class="small text-muted">
+                    <span class="badge bg-secondary me-1">${item.sku || 'N/A'}</span>
+                    Màu: ${item.color || ''} | Size: ${item.size || ''}
+                </div>
                 <div>SL: ${item.quantity} x <span class="text-danger">${item.price}₫</span></div>
             </div>
             <button class="btn btn-sm btn-danger ms-2" onclick='removeCartItem(${item.variantId})'>&times;</button>

@@ -260,6 +260,75 @@
             .form-input input {
                 width: 100%;
             }
+
+            .variant-img-preview {
+                width: 50px;
+                height: 50px;
+                object-fit: cover;
+                border-radius: 5px;
+                border: 1px solid #dee2e6;
+            }
+
+            /* Progress bar styles */
+            #upload-progress-container {
+                background: #f8f9fa;
+                border-radius: 8px;
+                padding: 15px;
+                margin-bottom: 15px;
+            }
+
+            .progress {
+                background-color: #e9ecef;
+                border-radius: 10px;
+                overflow: hidden;
+            }
+
+            .progress-bar {
+                background: linear-gradient(45deg, #007bff, #0056b3);
+                transition: width 0.3s ease;
+            }
+
+            /* Template styles */
+            .template-container {
+                background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+                border: 1px solid #dee2e6;
+                border-radius: 8px;
+                transition: all 0.3s ease;
+            }
+
+            .template-container:hover {
+                border-color: #007bff;
+                box-shadow: 0 2px 8px rgba(0, 123, 255, 0.15);
+            }
+
+            /* Success message animation */
+            .alert-success {
+                animation: slideInRight 0.5s ease-out;
+            }
+
+            @keyframes slideInRight {
+                from {
+                    transform: translateX(100%);
+                    opacity: 0;
+                }
+                to {
+                    transform: translateX(0);
+                    opacity: 1;
+                }
+            }
+
+            /* Loading spinner */
+            .spinner-border-sm {
+                width: 1rem;
+                height: 1rem;
+            }
+
+            /* Keyboard shortcut hints */
+            .shortcut-hint {
+                font-size: 0.75rem;
+                color: #6c757d;
+                font-style: italic;
+            }
         </style>
     </th:block>
 </head>
@@ -417,8 +486,10 @@
                                                     aria-labelledby="v-pills-variants-tab">
                                                     <div class="mb-3 d-flex align-items-center">
                                                         <button class="btn btn-primary me-3" type="button"
-                                                            onclick="generateVariants()">Tạo biến thể</button>
-                                                        <button class="btn btn-primary me-3" id="btn-add-variant" type="button">
+                                                            data-bs-toggle="modal"
+                                                            data-bs-target="#autoVariantModal">Tạo biến thể</button>
+                                                        <button class="btn btn-primary me-3" id="btn-add-variant"
+                                                            type="button">
                                                             Thêm thủ công</button>
                                                         <select class="form-select me-2" style="max-width: 200px;"
                                                             id="bulk-action-select">
@@ -588,7 +659,8 @@
                                     <div class="upload-content">
                                         <i class="fas fa-cloud-upload-alt text-muted fs-3 mb-2"></i>
                                         <p class="mb-1 text-muted fw-medium">Kéo thả hoặc nhấp để tải ảnh lên</p>
-                                        <small class="text-muted">Hỗ trợ: JPG, PNG, GIF (Tối đa 5MB/ảnh, tối đa 5 ảnh)</small>
+                                        <small class="text-muted">Hỗ trợ: JPG, PNG, GIF (Tối đa 5MB/ảnh, tối đa 5
+                                            ảnh)</small>
                                     </div>
                                 </div>
                                 <!-- Hiển thị số lượng ảnh còn lại -->
@@ -925,103 +997,203 @@
                 </div>
             </div>
         </div>
-    </main>
-    <script th:inline="javascript">
-        /*<![CDATA[*/
-        var existingVariants = /*[[${product.variants}]]*/[];
-        existingVariants = existingVariants.map(v => ({ colorId: v.colorId, sizeId: v.sizeId }));
-        /*]]>*/
-    </script>
-    <th:block th:fragment="scripts">
-        <!-- TinyMCE -->
-        <script
-            src="https://cdn.tiny.cloud/1/et9y6eu5ib5fny3s9tq79yff3wkv7jvtmjb30kmw42aouimt/tinymce/7/tinymce.min.js">   </script>
-        <script src="/admin_js/product-detail.js"></script>
-        <script>
-            // Khởi tạo TinyMCE cho các textarea
-            document.addEventListener('DOMContentLoaded', function () {
-                // Cấu hình TinyMCE cho mô tả chi tiết
-                tinymce.init({
-                    selector: '#product-description-editor',
-                    height: 600,
-                    plugins: [
-                        'anchor', 'autolink', 'charmap', 'codesample', 'emoticons', 'image', 'link', 'lists', 'media', 'searchreplace', 'table', 'visualblocks', 'wordcount'
-                    ],
-                    toolbar: 'undo redo | blocks fontfamily fontsize | bold italic underline strikethrough | link image media table mergetags | addcomment showcomments | spellcheckdialog a11ycheck typography | align lineheight | checklist numlist bullist indent outdent | emoticons charmap | removeformat',
-                    tinycomments_mode: 'embedded',
-                    tinycomments_author: 'Author name',
-                    mergetags_list: [
-                        { value: 'First.Name', title: 'First Name' },
-                        { value: 'Email', title: 'Email' },
-                    ],
-                    ai_request: (request, respondWith) => respondWith.string(() => Promise.reject("See docs to implement AI Assistant")),
-                    // Load dữ liệu từ Thymeleaf
-                    setup: function (editor) {
-                        editor.on('init', function () {
-                            // Dữ liệu đã được load tự động từ th:value
-                        });
+        <!-- Modal tạo biến thể tự động -->
+        <div class="modal fade" id="autoVariantModal" tabindex="-1" aria-labelledby="autoVariantModalLabel"
+            aria-hidden="true">
+            <div class="modal-dialog modal-xl">
+                <div class="modal-content rounded-3 shadow-lg">
+                    <div class="modal-header bg-primary text-white">
+                        <h5 class="modal-title fw-bold" id="autoVariantModalLabel">
+                            <i class="fas fa-magic me-2"></i>Tạo biến thể hàng loạt
+                        </h5>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"
+                            aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body p-4 bg-light">
+                        <!-- Bước 1: Chọn thuộc tính -->
+                        <div class="row mb-4">
+                            <div class="col-md-4">
+                                <label class="form-label fw-medium">Chọn màu sắc</label>
+                                <div id="colorCheckboxGroup" class="d-flex flex-wrap gap-2">
+                                    <!-- JS sẽ render check-box -->
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label fw-medium">Chọn kích cỡ</label>
+                                <div id="sizeCheckboxGroup" class="d-flex flex-wrap gap-2">
+                                    <!-- JS sẽ render check-box -->
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label fw-medium">Giá mặc định</label>
+                                <input type="number" class="form-control" id="defaultPrice" min="0" value="100000" />
+                                <label class="form-label fw-medium mt-2">Số lượng mặc định</label>
+                                <input type="number" class="form-control" id="defaultStock" min="0" value="10" />
+                            </div>
+                        </div>
+                        <button class="btn btn-success mb-3" id="generateVariantsBtn"><i
+                                class="fas fa-cogs me-2"></i>Sinh biến thể</button>
+                        <button class="btn btn-info mb-3 ms-2" onclick="testImageUpload()" type="button">
+                            <i class="fas fa-bug me-2"></i>Test Upload
+                        </button>
+                        <!-- Bước 2: Bảng biến thể -->
+                        <div id="variantTableContainer" style="display:none;">
+                            <label class="form-label fw-bold">Danh sách biến thể sẽ tạo</label>
+                            
+                            <!-- Hiển thị lỗi tổng hợp -->
+                            <div id="modal-variant-error" class="alert alert-danger mt-2" style="display: none;">
+                                <!-- Lỗi sẽ được hiển thị ở đây -->
+                            </div>
+                            
+                            <div class="table-responsive">
+                                <table class="table table-bordered align-middle text-center">
+                                    <thead class="table-light">
+                                        <tr>
+                                            <th>Màu</th>
+                                            <th>Size</th>
+                                            <th>Giá</th>
+                                            <th>Số lượng</th>
+                                            <th>Ảnh</th>
+                                            <th>SKU</th>
+                                            <th>Barcode</th>
+                                            <th>Xóa</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="variantTableBody">
+                                        <!-- JS render -->
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer bg-light border-top">
+                        <!-- Progress Bar -->
+                        <div id="upload-progress-container" class="w-100 mb-3" style="display: none;">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <span class="text-muted small">Đang xử lý...</span>
+                                <span id="progress-text" class="text-muted small">0%</span>
+                            </div>
+                            <div class="progress" style="height: 8px;">
+                                <div id="upload-progress" class="progress-bar progress-bar-striped progress-bar-animated" 
+                                     role="progressbar" style="width: 0%"></div>
+                            </div>
+                        </div>
+                        
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                            <i class="fas fa-times me-2"></i>Đóng
+                        </button>
+                        <button type="button" class="btn btn-primary" id="saveAllVariantsBtn">
+                            <i class="fas fa-save me-2"></i>Lưu tất cả
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <th:block th:fragment="scripts">
+            <!-- TinyMCE -->
+            <script
+                src="https://cdn.tiny.cloud/1/et9y6eu5ib5fny3s9tq79yff3wkv7jvtmjb30kmw42aouimt/tinymce/7/tinymce.min.js">   </script>
+            
+            <!-- Utility Files -->
+            <script src="/admin_js/product_js/utils.js"></script>
+            <script src="/admin_js/product_js/validation.js"></script>
+            <script src="/admin_js/product_js/image-upload.js"></script>
+            <script src="/admin_js/product_js/modal-handlers.js"></script>
+            <script src="/admin_js/product_js/product-form.js"></script>
+            <script src="/admin_js/product_js/category-tree.js"></script>
+            
+            <!-- Main Files -->
+            <script src="/admin_js/product_js/product-detail.js"></script>
+            <script src="/admin_js/product_js/variant-combination.js"></script>
+            <script src="/admin_js/product_js/variant-table.js"></script>
+            <script src="/admin_js/product_js/variant-generation.js"></script>
+            <script>
+                // Khởi tạo TinyMCE cho các textarea
+                document.addEventListener('DOMContentLoaded', function () {
+                    // Cấu hình TinyMCE cho mô tả chi tiết
+                    tinymce.init({
+                        selector: '#product-description-editor',
+                        height: 600,
+                        plugins: [
+                            'anchor', 'autolink', 'charmap', 'codesample', 'emoticons', 'image', 'link', 'lists', 'media', 'searchreplace', 'table', 'visualblocks', 'wordcount'
+                        ],
+                        toolbar: 'undo redo | blocks fontfamily fontsize | bold italic underline strikethrough | link image media table mergetags | addcomment showcomments | spellcheckdialog a11ycheck typography | align lineheight | checklist numlist bullist indent outdent | emoticons charmap | removeformat',
+                        tinycomments_mode: 'embedded',
+                        tinycomments_author: 'Author name',
+                        mergetags_list: [
+                            { value: 'First.Name', title: 'First Name' },
+                            { value: 'Email', title: 'Email' },
+                        ],
+                        ai_request: (request, respondWith) => respondWith.string(() => Promise.reject("See docs to implement AI Assistant")),
+                        // Load dữ liệu từ Thymeleaf
+                        setup: function (editor) {
+                            editor.on('init', function () {
+                                // Dữ liệu đã được load tự động từ th:value
+                            });
+                        }
+                    });
+
+                    // Cấu hình TinyMCE cho mô tả ngắn
+                    tinymce.init({
+                        selector: '#product-short-description-editor',
+                        height: 300,
+                        plugins: [
+                            'anchor', 'autolink', 'charmap', 'codesample', 'emoticons', 'image', 'link', 'lists', 'media', 'searchreplace', 'table', 'visualblocks', 'wordcount'
+                        ],
+                        toolbar: 'undo redo | blocks fontfamily fontsize | bold italic underline strikethrough | link image media table mergetags | addcomment showcomments | spellcheckdialog a11ycheck typography | align lineheight | checklist numlist bullist indent outdent | emoticons charmap | removeformat',
+                        tinycomments_mode: 'embedded',
+                        tinycomments_author: 'Author name',
+                        mergetags_list: [
+                            { value: 'First.Name', title: 'First Name' },
+                            { value: 'Email', title: 'Email' },
+                        ],
+                        setup: function (editor) {
+                            editor.on('init', function () {
+                                // Dữ liệu đã được load tự động từ th:value
+                            });
+                        }
+                    });
+
+                    // Xử lý checkbox danh mục
+                    const categoryCheckboxes = document.querySelectorAll('.category-checkbox');
+                    const categoryCountSpan = document.getElementById('category-count');
+
+                    function updateCategoryCount() {
+                        const checkedCount = document.querySelectorAll('.category-checkbox:checked').length;
+                        if (categoryCountSpan) {
+                            categoryCountSpan.textContent = checkedCount;
+                        }
                     }
+
+                    categoryCheckboxes.forEach(checkbox => {
+                        checkbox.addEventListener('change', updateCategoryCount);
+                    });
+
+                    // Khởi tạo số lượng danh mục
+                    updateCategoryCount();
                 });
 
-                // Cấu hình TinyMCE cho mô tả ngắn
-                tinymce.init({
-                    selector: '#product-short-description-editor',
-                    height: 300,
-                    plugins: [
-                        'anchor', 'autolink', 'charmap', 'codesample', 'emoticons', 'image', 'link', 'lists', 'media', 'searchreplace', 'table', 'visualblocks', 'wordcount'
-                    ],
-                    toolbar: 'undo redo | blocks fontfamily fontsize | bold italic underline strikethrough | link image media table mergetags | addcomment showcomments | spellcheckdialog a11ycheck typography | align lineheight | checklist numlist bullist indent outdent | emoticons charmap | removeformat',
-                    tinycomments_mode: 'embedded',
-                    tinycomments_author: 'Author name',
-                    mergetags_list: [
-                        { value: 'First.Name', title: 'First Name' },
-                        { value: 'Email', title: 'Email' },
-                    ],
-                    setup: function (editor) {
-                        editor.on('init', function () {
-                            // Dữ liệu đã được load tự động từ th:value
-                        });
-                    }
-                });
+                // Function để toggle hiển thị danh mục con
+                function toggleChildren(element, childrenId) {
+                    const childrenElement = document.getElementById(childrenId);
+                    const icon = element.querySelector('i');
 
-                // Xử lý checkbox danh mục
-                const categoryCheckboxes = document.querySelectorAll('.category-checkbox');
-                const categoryCountSpan = document.getElementById('category-count');
-
-                function updateCategoryCount() {
-                    const checkedCount = document.querySelectorAll('.category-checkbox:checked').length;
-                    if (categoryCountSpan) {
-                        categoryCountSpan.textContent = checkedCount;
+                    if (childrenElement.style.display === 'none') {
+                        childrenElement.style.display = 'block';
+                        element.classList.remove('collapsed');
+                        icon.classList.remove('fa-chevron-right');
+                        icon.classList.add('fa-chevron-down');
+                    } else {
+                        childrenElement.style.display = 'none';
+                        element.classList.add('collapsed');
+                        icon.classList.remove('fa-chevron-down');
+                        icon.classList.add('fa-chevron-right');
                     }
                 }
+            </script>
+        </th:block>
 
-                categoryCheckboxes.forEach(checkbox => {
-                    checkbox.addEventListener('change', updateCategoryCount);
-                });
-
-                // Khởi tạo số lượng danh mục
-                updateCategoryCount();
-            });
-
-            // Function để toggle hiển thị danh mục con
-            function toggleChildren(element, childrenId) {
-                const childrenElement = document.getElementById(childrenId);
-                const icon = element.querySelector('i');
-
-                if (childrenElement.style.display === 'none') {
-                    childrenElement.style.display = 'block';
-                    element.classList.remove('collapsed');
-                    icon.classList.remove('fa-chevron-right');
-                    icon.classList.add('fa-chevron-down');
-                } else {
-                    childrenElement.style.display = 'none';
-                    element.classList.add('collapsed');
-                    icon.classList.remove('fa-chevron-down');
-                    icon.classList.add('fa-chevron-right');
-                }
-            }
-        </script>
-    </th:block>
 </body>
 
 </html>
