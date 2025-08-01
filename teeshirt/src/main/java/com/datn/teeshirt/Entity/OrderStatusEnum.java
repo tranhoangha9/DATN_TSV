@@ -1,6 +1,7 @@
 package com.datn.teeshirt.Entity;
 
 public enum OrderStatusEnum {
+    PENDING_PAYMENT("pending_payment", "Chờ thanh toán", "Đơn hàng đã được tạo, chờ thanh toán"),
     PENDING("pending", "Chờ xác nhận", "Đơn hàng đã được tạo, chờ xác nhận"),
     CONFIRMED("confirmed", "Đã xác nhận", "Đơn hàng đã được xác nhận"),
     PROCESSING("processing", "Đang chuẩn bị hàng", "Đơn hàng đang được chuẩn bị"),
@@ -50,6 +51,8 @@ public enum OrderStatusEnum {
         }
         // Chỉ cho phép chuyển tiếp đúng thứ tự
         switch (currentStatus) {
+            case PENDING_PAYMENT:
+                return newStatus == PENDING || newStatus == CANCELLED;
             case PENDING:
                 return newStatus == CONFIRMED || newStatus == CANCELLED;
             case CONFIRMED:
@@ -70,6 +73,8 @@ public enum OrderStatusEnum {
             return null;
         }
         switch (currentStatus) {
+            case PENDING_PAYMENT:
+                return PENDING;
             case PENDING:
                 return CONFIRMED;
             case CONFIRMED:
@@ -90,6 +95,6 @@ public enum OrderStatusEnum {
     }
 
     public static boolean canBeCancelled(OrderStatusEnum status) {
-        return status == PENDING || status == CONFIRMED || status == PROCESSING || status == SHIPPING;
+        return status == PENDING_PAYMENT || status == PENDING || status == CONFIRMED || status == PROCESSING || status == SHIPPING;
     }
 } 

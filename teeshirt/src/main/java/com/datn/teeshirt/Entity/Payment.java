@@ -70,7 +70,7 @@ public class Payment {
     private LocalDateTime updatedAt;
 
     public enum PaymentType {
-        COD, VNPAY;
+        COD, VNPAY, BANK_TRANSFER;
 
         @JsonValue
         public String getValue() {
@@ -82,7 +82,7 @@ public class Payment {
             try {
                 return PaymentType.valueOf(value.toUpperCase());
             } catch (IllegalArgumentException e) {
-                throw new IllegalArgumentException("Payment type không hợp lệ: " + value + ". Các giá trị hợp lệ: COD, VNPAY");
+                throw new IllegalArgumentException("Payment type không hợp lệ: " + value + ". Các giá trị hợp lệ: COD, VNPAY, BANK_TRANSFER");
             }
         }
     }

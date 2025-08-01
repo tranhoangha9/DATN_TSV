@@ -19,6 +19,9 @@ public class CustomerAddressService {
     @Autowired
     private CustomerAddressRepository customerAddressRepository;
 
+    @Autowired
+    private AddressService addressService;
+
     public List<CustomerAddress> findByCustomerId(Long customerId) {
         return customerAddressRepository.findByCustomerCustomerId(customerId);
     }
@@ -28,13 +31,12 @@ public class CustomerAddressService {
     }
 
     public CustomerAddress addAddress(Customer customer, String name, String phone, String provinceId,
-            String districtId, String wardId, String specificAddress) {
+            String wardId, String specificAddress) {
         CustomerAddress address = CustomerAddress.builder()
                 .customer(customer)
                 .name(name)
                 .phone(phone)
                 .provinceId(provinceId)
-                .districtId(districtId)
                 .wardId(wardId)
                 .specificAddress(specificAddress)
                 .build();
@@ -53,13 +55,18 @@ public class CustomerAddressService {
     // Chuyển từ Entity sang DTO
     public CustomerAddressDTO toDTO(CustomerAddress address) {
         if (address == null) return null;
+        String fullAddress = addressService.buildFullAddress(
+            address.getSpecificAddress(),
+            address.getProvinceId(),
+            address.getWardId()
+        );
         return CustomerAddressDTO.builder()
                 .addressId(address.getAddressId())
                 .customerId(address.getCustomer() != null ? address.getCustomer().getCustomerId() : null)
                 .provinceId(address.getProvinceId())
-                .districtId(address.getDistrictId())
                 .wardId(address.getWardId())
                 .specificAddress(address.getSpecificAddress())
+                .fullAddress(fullAddress)
                 .phone(address.getPhone())
                 .name(address.getName())
                 .isDefault(address.getIsDefault())
@@ -74,7 +81,6 @@ public class CustomerAddressService {
                 .addressId(dto.getAddressId())
                 .customer(customer)
                 .provinceId(dto.getProvinceId())
-                .districtId(dto.getDistrictId())
                 .wardId(dto.getWardId())
                 .specificAddress(dto.getSpecificAddress())
                 .phone(dto.getPhone())

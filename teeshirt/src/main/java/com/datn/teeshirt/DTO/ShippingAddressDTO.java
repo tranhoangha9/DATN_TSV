@@ -2,10 +2,8 @@ package com.datn.teeshirt.DTO;
 
 public class ShippingAddressDTO {
     private String provinceId;
-    private String districtId;
     private String wardId;
     private String provinceName;
-    private String districtName;
     private String wardName;
     private String specificAddress;
     private String phone;
@@ -14,14 +12,10 @@ public class ShippingAddressDTO {
     // Getter & Setter
     public String getProvinceId() { return provinceId; }
     public void setProvinceId(String provinceId) { this.provinceId = provinceId; }
-    public String getDistrictId() { return districtId; }
-    public void setDistrictId(String districtId) { this.districtId = districtId; }
     public String getWardId() { return wardId; }
     public void setWardId(String wardId) { this.wardId = wardId; }
     public String getProvinceName() { return provinceName; }
     public void setProvinceName(String provinceName) { this.provinceName = provinceName; }
-    public String getDistrictName() { return districtName; }
-    public void setDistrictName(String districtName) { this.districtName = districtName; }
     public String getWardName() { return wardName; }
     public void setWardName(String wardName) { this.wardName = wardName; }
     public String getSpecificAddress() { return specificAddress; }

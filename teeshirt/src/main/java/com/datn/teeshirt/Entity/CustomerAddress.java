@@ -13,6 +13,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import jakarta.persistence.Transient;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -37,9 +38,6 @@ public class CustomerAddress {
     @Column(name = "province_id", nullable = false, length = 10)
     private String provinceId;
 
-    @Column(name = "district_id", nullable = false, length = 10)
-    private String districtId;
-
     @Column(name = "ward_id", nullable = false, length = 10)
     private String wardId;
 
@@ -58,4 +56,7 @@ public class CustomerAddress {
     @CreationTimestamp
     @Column(name = "created_at", updatable = false)
     private LocalDateTime createdAt;
+
+    @Transient
+    private String fullAddress;
 } 

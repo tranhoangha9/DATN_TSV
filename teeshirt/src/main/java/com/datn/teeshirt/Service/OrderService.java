@@ -1,21 +1,41 @@
 package com.datn.teeshirt.Service;
 
-import com.datn.teeshirt.Entity.*;
-import com.datn.teeshirt.Repository.*;
-import com.datn.teeshirt.DTO.*;
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.stream.Collectors;
+
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.math.BigDecimal;
-import java.time.LocalDateTime;
-import java.util.List;
-import java.util.Optional;
-import java.util.stream.Collectors;
-import java.util.Map;
-import java.util.HashMap;
+import com.datn.teeshirt.DTO.OrderCreateRequestDTO;
+import com.datn.teeshirt.DTO.OrderDetailDTO;
+import com.datn.teeshirt.DTO.OrderItemDTO;
+import com.datn.teeshirt.DTO.OrderItemDetailDTO;
+import com.datn.teeshirt.DTO.PaymentDTO;
+import com.datn.teeshirt.DTO.ShippingAddressDTO;
+import com.datn.teeshirt.Entity.Customer;
+import com.datn.teeshirt.Entity.Order;
+import com.datn.teeshirt.Entity.OrderItem;
+import com.datn.teeshirt.Entity.OrderStatus;
+import com.datn.teeshirt.Entity.OrderStatusEnum;
+import com.datn.teeshirt.Entity.Payment;
+import com.datn.teeshirt.Entity.ProductVariant;
+import com.datn.teeshirt.Entity.ShippingAddress;
+import com.datn.teeshirt.Repository.CouponRepository;
+import com.datn.teeshirt.Repository.EmployeeRepository;
+import com.datn.teeshirt.Repository.OrderItemRepository;
+import com.datn.teeshirt.Repository.OrderRepository;
+import com.datn.teeshirt.Repository.OrderStatusRepository;
+import com.datn.teeshirt.Repository.PaymentRepository;
+import com.datn.teeshirt.Repository.ProductVariantRepository;
+import com.datn.teeshirt.Repository.ShippingAddressRepository;
 
 @Service
 public class OrderService {
@@ -40,6 +60,12 @@ public class OrderService {
 
     @Autowired
     private PaymentRepository paymentRepository;
+
+    @Autowired
+    private EmployeeRepository employeeRepository;
+
+    @Autowired
+    private AddressService addressService;
 
     public Page<Order> getAllOrders(Pageable pageable) {
         return orderRepository.findAll(pageable);
@@ -72,7 +98,7 @@ public class OrderService {
         }
         
         // Đặt trạng thái mặc định
-        order.setStatus("pending");
+        order.setStatus("pending_payment");
         order.setCreatedAt(LocalDateTime.now());
         order.setUpdatedAt(LocalDateTime.now());
         
@@ -81,7 +107,7 @@ public class OrderService {
         // Tạo bản ghi trạng thái đầu tiên
         OrderStatus initialStatus = OrderStatus.builder()
                 .order(savedOrder)
-                .statusName("pending")
+                .statusName("pending_payment")
                 .previousStatus(null)
                 .updatedBy("system")
                 .note("Đơn hàng được tạo")
@@ -100,12 +126,11 @@ public class OrderService {
         if (orderDTO.getItems() == null || orderDTO.getItems().isEmpty()) {
             throw new IllegalArgumentException("Đơn hàng phải có ít nhất một sản phẩm");
         }
-        if (orderDTO.getShippingAddress() == null) {
-            throw new IllegalArgumentException("Thông tin địa chỉ giao hàng không được để trống");
-        }
         if (orderDTO.getPayment() == null) {
             throw new IllegalArgumentException("Thông tin thanh toán không được để trống");
         }
+        // Customer có thể null cho counter-sale
+        // ShippingAddress chỉ bắt buộc khi có yêu cầu giao hàng (customer != null hoặc có shippingAddress)
 
         // Tính toán finalAmount nếu chưa có
         BigDecimal finalAmount = orderDTO.getFinalAmount();
@@ -127,7 +152,8 @@ public class OrderService {
             finalAmount = calculateFinalAmount(totalAmount, shippingFee, discountAmount);
         }
 
-        // Tạo Order
+        // Tạo Order với timestamp unique
+        LocalDateTime now = LocalDateTime.now();
         Order order = Order.builder()
                 .customer(customer)
                 .totalAmount(finalAmount.add(orderDTO.getDiscountAmount() != null ? orderDTO.getDiscountAmount() : BigDecimal.ZERO))
@@ -136,12 +162,18 @@ public class OrderService {
                 .finalAmount(finalAmount)
                 .orderType(orderDTO.getOrderType())
                 .note(orderDTO.getNote())
-                .status("pending") // luôn là pending
-                .createdAt(LocalDateTime.now())
-                .updatedAt(LocalDateTime.now())
+                .status("pending_payment") // Sử dụng đúng giá trị theo database constraint
+                .createdAt(now)
+                .updatedAt(now)
                 .build();
-        // Set coupon if provided
-        if (orderDTO.getCouponId() != null) {
+        
+        // Set employee nếu có (cho counter-sale)
+        if (orderDTO.getEmployeeId() != null) {
+            order.setEmployee(employeeRepository.findById(orderDTO.getEmployeeId()).orElse(null));
+        }
+        
+        // Set coupon if provided (chỉ khi có couponId)
+        if (orderDTO.getCouponId() != null && orderDTO.getCouponId() > 0) {
             order.setCoupon(couponRepository.findById(orderDTO.getCouponId()).orElse(null));
         }
         // Save order first
@@ -178,7 +210,6 @@ public class OrderService {
             ShippingAddress shippingAddress = ShippingAddress.builder()
                     .order(savedOrder)
                     .provinceId(addressDTO.getProvinceId())
-                    .districtId(addressDTO.getDistrictId())
                     .wardId(addressDTO.getWardId())
                     .specificAddress(addressDTO.getSpecificAddress())
                     .phone(addressDTO.getPhone())
@@ -190,38 +221,22 @@ public class OrderService {
         // Create Payment
         if (orderDTO.getPayment() != null) {
             PaymentDTO paymentDTO = orderDTO.getPayment();
-            // Nếu là COD thì paymentStatus = pending, nếu là VNPAY thì chỉ tạo payment khi đã thanh toán thành công
-            if (Payment.PaymentType.COD == paymentDTO.getPaymentType()) {
-                Payment payment = Payment.builder()
-                        .order(savedOrder)
-                        .paymentType(Payment.PaymentType.COD)
-                        .amount(paymentDTO.getAmount())
-                        .paymentStatus("pending")
-                        .paymentDate(null)
-                        .transactionId(null)
-                        .paymentDetails(paymentDTO.getPaymentDetails())
-                        .build();
-                paymentRepository.save(payment);
-            } else if (Payment.PaymentType.VNPAY == paymentDTO.getPaymentType()) {
-                // Chỉ tạo payment nếu đã thanh toán thành công
-                if ("completed".equalsIgnoreCase(paymentDTO.getPaymentStatus())) {
-                    Payment payment = Payment.builder()
-                            .order(savedOrder)
-                            .paymentType(Payment.PaymentType.VNPAY)
-                            .amount(paymentDTO.getAmount())
-                            .paymentStatus("completed")
-                            .paymentDate(paymentDTO.getPaymentDate())
-                            .transactionId(paymentDTO.getTransactionId())
-                            .paymentDetails(paymentDTO.getPaymentDetails())
-                            .build();
-                    paymentRepository.save(payment);
-                }
-            }
+            // Tạo payment cho cả COD và VNPAY với status pending
+            Payment payment = Payment.builder()
+                    .order(savedOrder)
+                    .paymentType(paymentDTO.getPaymentType())
+                    .amount(paymentDTO.getAmount())
+                    .paymentStatus("pending") // Luôn là pending khi tạo đơn hàng
+                    .paymentDate(null)
+                    .transactionId(null)
+                    .paymentDetails(paymentDTO.getPaymentDetails())
+                    .build();
+            paymentRepository.save(payment);
         }
         // Tạo bản ghi trạng thái đầu tiên
         OrderStatus initialStatus = OrderStatus.builder()
                 .order(savedOrder)
-                .statusName("pending")
+                .statusName("pending_payment")
                 .previousStatus(null)
                 .updatedBy("system")
                 .note("Đơn hàng được tạo")
@@ -384,8 +399,11 @@ public class OrderService {
             dto.setShippingName(order.getShippingAddress().getName());
             dto.setShippingPhone(order.getShippingAddress().getPhone());
             // Tạo địa chỉ đầy đủ từ các thành phần
-            String fullAddress = order.getShippingAddress().getSpecificAddress();
-            // Có thể thêm province, district, ward nếu cần
+            String fullAddress = addressService.buildFullAddress(
+                order.getShippingAddress().getSpecificAddress(),
+                order.getShippingAddress().getProvinceId(),
+                order.getShippingAddress().getWardId()
+            );
             dto.setShippingAddress(fullAddress);
         }
         

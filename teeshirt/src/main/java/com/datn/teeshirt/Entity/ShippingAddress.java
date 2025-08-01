@@ -38,9 +38,6 @@ public class ShippingAddress {
     @Column(name = "province_id", nullable = false, length = 10)
     private String provinceId;
 
-    @Column(name = "district_id", nullable = false, length = 10)
-    private String districtId;
-
     @Column(name = "ward_id", nullable = false, length = 10)
     private String wardId;
 

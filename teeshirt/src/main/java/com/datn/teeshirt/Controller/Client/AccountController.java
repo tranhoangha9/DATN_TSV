@@ -30,13 +30,14 @@ import org.springframework.web.multipart.MultipartFile;
 import com.datn.teeshirt.Controller.ResponseObject;
 import com.datn.teeshirt.DTO.CustomerAddressDTO;
 import com.datn.teeshirt.DTO.CustomerDTO;
-import com.datn.teeshirt.DTO.ReturnRequestDTO;
 import com.datn.teeshirt.DTO.OrderDetailDTO;
+import com.datn.teeshirt.DTO.ReturnRequestDTO;
 import com.datn.teeshirt.Entity.Customer;
 import com.datn.teeshirt.Entity.CustomerAddress;
 import com.datn.teeshirt.Entity.Order;
 import com.datn.teeshirt.Entity.OrderStatus;
 import com.datn.teeshirt.Security.CustomUserDetailsService;
+import com.datn.teeshirt.Service.AddressService;
 import com.datn.teeshirt.Service.CustomerAddressService;
 import com.datn.teeshirt.Service.CustomerService;
 import com.datn.teeshirt.Service.OrderService;
@@ -61,12 +62,26 @@ public class AccountController {
     @Autowired
     private ReturnRequestService returnRequestService;
 
+    @Autowired
+    private AddressService addressService;
+
     @GetMapping
     public String accountPage(Model model) {
         Customer currentCustomer = customUserDetailsService.getCustomerInfo();
         if (currentCustomer != null) {
             // Load customer addresses
             List<CustomerAddress> addresses = customerAddressService.findByCustomerId(currentCustomer.getCustomerId());
+            
+            // Populate full address for each address
+            for (CustomerAddress address : addresses) {
+                String fullAddress = addressService.buildFullAddress(
+                    address.getSpecificAddress(),
+                    address.getProvinceId(),
+                    address.getWardId()
+                );
+                address.setFullAddress(fullAddress);
+            }
+            
             currentCustomer.setAddresses(addresses);
 
             model.addAttribute("customer", currentCustomer);
@@ -181,7 +196,6 @@ public class AccountController {
         address.setName(dto.getName());
         address.setPhone(dto.getPhone());
         address.setProvinceId(dto.getProvinceId());
-        address.setDistrictId(dto.getDistrictId());
         address.setWardId(dto.getWardId());
         address.setSpecificAddress(dto.getSpecificAddress());
         customerAddressService.save(address);

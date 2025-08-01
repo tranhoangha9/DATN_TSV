@@ -1,22 +1,30 @@
 package com.datn.teeshirt.Controller.API.AdminAPI;
 
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
 import com.datn.teeshirt.Controller.ResponseObject;
 import com.datn.teeshirt.DTO.OrderCreateRequestDTO;
 import com.datn.teeshirt.DTO.OrderDetailDTO;
 import com.datn.teeshirt.Entity.Order;
 import com.datn.teeshirt.Service.OrderService;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Pageable;
-import org.springframework.format.annotation.DateTimeFormat;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.stream.Collectors;
-import java.time.LocalDateTime;
-import java.math.BigDecimal;
 
 @RestController
 @RequestMapping("/api/counter-sale/orders")
@@ -27,9 +35,8 @@ public class OrderController {
     @PostMapping
     public ResponseEntity<ResponseObject> createOrder(@RequestBody OrderCreateRequestDTO orderDTO) {
         try {
-            // Convert DTO to Entity
-            Order order = convertToOrder(orderDTO);
-            Order createdOrder = orderService.createOrder(order);
+            // Sử dụng createOrderFromDTO với customer null cho counter-sale
+            Order createdOrder = orderService.createOrderFromDTO(orderDTO, null);
             // Trả về DTO đơn giản
             OrderDetailDTO dto = orderService.convertToOrderDetailDTO(createdOrder);
             return ResponseEntity.ok(new ResponseObject("ok", "Tạo đơn hàng thành công", dto));
