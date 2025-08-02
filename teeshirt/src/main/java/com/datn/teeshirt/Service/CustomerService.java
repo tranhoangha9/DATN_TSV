@@ -42,12 +42,17 @@ public class CustomerService {
         customerRepository.deleteById(id);
     }
 
-    // Tìm kiếm khách hàng theo tên hoặc SĐT
+    // Tìm kiếm khách hàng theo tên, số điện thoại hoặc email
     public List<CustomerDTO> searchCustomers(String query) {
         List<Customer> customers = customerRepository.findAll();
+        String lowerQuery = query.toLowerCase();
         return customers.stream()
-            .filter(c -> c.getName().toLowerCase().contains(query.toLowerCase()))
-            .map(this::toDTO) // Changed to toDTO as per original file
+            .filter(c -> 
+                (c.getName() != null && c.getName().toLowerCase().contains(lowerQuery)) ||
+                (c.getPhone() != null && c.getPhone().toLowerCase().contains(lowerQuery)) ||
+                (c.getEmail() != null && c.getEmail().toLowerCase().contains(lowerQuery))
+            )
+            .map(this::toDTO)
             .collect(Collectors.toList());
     }
 
@@ -56,13 +61,13 @@ public class CustomerService {
         Customer customer = new Customer();
         customer.setName(customerDTO.getName());
         customer.setEmail(customerDTO.getEmail());
-        //customer.setPhoneNumber(customerDTO.getPhoneNumber());
+        customer.setPhone(customerDTO.getPhoneNumber());
         customer.setAvatarUrl(customerDTO.getAvatarUrl());
         customer.setPassword(customerDTO.getPassword()); // Nên mã hóa nếu là đăng ký thực tế
         customer.setCreatedAt(java.time.LocalDateTime.now());
         customer.setUpdatedAt(java.time.LocalDateTime.now());
         Customer saved = customerRepository.save(customer);
-        return toDTO(saved); // Changed to toDTO as per original file
+        return toDTO(saved);
     }
 
     // Chuyển từ Entity sang DTO

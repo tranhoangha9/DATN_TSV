@@ -108,22 +108,33 @@
                   <label class="form-check-label" for="selectCustomer">Chọn khách hàng</label>
                 </div>
               </div>
-              <!-- Phần tìm kiếm khách hàng tối ưu -->
+              <!-- Phần chọn khách hàng -->
               <div id="customerSearchBox" class="mt-2" style="display: none">
-                <input type="text" class="form-control mb-2" id="customerSearchInput"
-                  placeholder="Tìm tên, SĐT, email..." oninput="autoCompleteCustomer()" autocomplete="off" />
-                <div id="customerAutoCompleteList" class="list-group" style="max-height: 180px; overflow-y: auto"></div>
-                <button class="btn btn-link p-0 mt-1" onclick="showAddCustomerModal()">+ Thêm mới khách hàng</button>
+                <div class="d-flex gap-2 mb-2">
+                  <button class="btn btn-outline-primary btn-sm" onclick="openSelectCustomerModal()">
+                    <i class="fas fa-search me-1"></i>Chọn khách hàng
+                  </button>
+                  <button class="btn btn-outline-success btn-sm" onclick="showAddCustomerModal()">
+                    <i class="fas fa-plus me-1"></i>Thêm mới
+                  </button>
+                </div>
+                <!--<div class="text-muted small">
+                  <i class="fas fa-info-circle me-1"></i>Modal chọn khách hàng sẽ tự động mở khi bạn tick vào "Chọn khách hàng"
+                </div>-->
+                <div id="customerAutoCompleteList" class="list-group" style="max-height: 180px; overflow-y: auto; display: none;"></div>
               </div>
               <!-- Hiển thị thông tin khách hàng đã chọn -->
               <div id="customerInfoBox" style="display:none;" class="mt-2"></div>
             </div>
-            <!-- Bán giao hàng -->
-            <div class="mb-3">
-              <div class="form-check">
-                <input class="form-check-input" type="checkbox" id="isDelivery" onchange="toggleDeliveryForm()" />
-                <label class="form-check-label" for="isDelivery">Bán giao hàng</label>
-              </div>
+                         <!-- Bán giao hàng -->
+             <div class="mb-3">
+               <div class="form-check">
+                 <input class="form-check-input" type="checkbox" id="isDelivery" onchange="toggleDeliveryForm()" />
+                 <label class="form-check-label" for="isDelivery">Bán giao hàng</label>
+               </div>
+                               <!--<div class="text-muted small mt-1">
+                  <i class="fas fa-info-circle me-1"></i>Khi bật giao hàng, hệ thống sẽ lấy địa chỉ từ sổ địa chỉ của khách hàng. Nếu chưa có địa chỉ, sẽ hiển thị form nhập mới.
+                </div>-->
               <div class="delivery-form mt-2" id="deliveryForm">
                 <!-- Chọn địa chỉ đã lưu của khách hàng -->
                 <div class="mb-2" id="addressSelectBox" style="display:none;">
@@ -253,6 +264,73 @@
         </div>
       </div>
     </div>
+    <!-- Modal chọn khách hàng -->
+    <div class="modal fade" id="selectCustomerModal" tabindex="-1">
+      <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h5 class="modal-title">
+              <i class="fas fa-users me-2"></i>Chọn khách hàng
+            </h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+          </div>
+          <div class="modal-body">
+            <!-- Tìm kiếm khách hàng -->
+            <div class="mb-3">
+              <div class="input-group">
+                <input type="text" class="form-control" id="customerSearchModal" 
+                       placeholder="Tìm kiếm theo tên, số điện thoại, email..." 
+                       oninput="searchCustomersInModal()">
+                <button class="btn btn-outline-secondary" type="button" onclick="loadAllCustomers()">
+                  <i class="fas fa-search"></i>
+                </button>
+              </div>
+            </div>
+            
+            <!-- Danh sách khách hàng -->
+            <div class="table-responsive" style="max-height: 400px; overflow-y: auto;">
+              <table class="table table-hover">
+                <thead class="table-light sticky-top">
+                  <tr>
+                    <th>ID</th>
+                    <th>Họ tên</th>
+                    <th>Số điện thoại</th>
+                    <th>Email</th>
+                    <th>Thao tác</th>
+                  </tr>
+                </thead>
+                <tbody id="customerListTable">
+                  <!-- Danh sách khách hàng sẽ được render ở đây -->
+                </tbody>
+              </table>
+            </div>
+            
+            <!-- Thông báo không có dữ liệu -->
+            <div id="noCustomerMessage" class="text-center text-muted py-4" style="display: none;">
+              <i class="fas fa-users fa-3x mb-3"></i>
+              <p>Không tìm thấy khách hàng nào</p>
+            </div>
+            
+            <!-- Loading -->
+            <div id="customerLoading" class="text-center py-4" style="display: none;">
+              <div class="spinner-border text-primary" role="status">
+                <span class="visually-hidden">Đang tải...</span>
+              </div>
+              <p class="mt-2">Đang tải danh sách khách hàng...</p>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+              <i class="fas fa-times me-1"></i>Đóng
+            </button>
+            <button type="button" class="btn btn-primary" onclick="showAddCustomerModal()">
+              <i class="fas fa-plus me-1"></i>Thêm khách hàng mới
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+    
     <!-- Modal thêm mới khách hàng -->
     <div class="modal fade" id="addCustomerModal" tabindex="-1">
       <div class="modal-dialog">
