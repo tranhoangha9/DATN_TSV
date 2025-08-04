@@ -98,7 +98,7 @@ public class OrderService {
         }
         
         // Đặt trạng thái mặc định
-        order.setStatus("pending_payment");
+        order.setStatus("pending");
         order.setCreatedAt(LocalDateTime.now());
         order.setUpdatedAt(LocalDateTime.now());
         
@@ -107,7 +107,7 @@ public class OrderService {
         // Tạo bản ghi trạng thái đầu tiên
         OrderStatus initialStatus = OrderStatus.builder()
                 .order(savedOrder)
-                .statusName("pending_payment")
+                .statusName("pending")
                 .previousStatus(null)
                 .updatedBy("system")
                 .note("Đơn hàng được tạo")
@@ -162,7 +162,7 @@ public class OrderService {
                 .finalAmount(finalAmount)
                 .orderType(orderDTO.getOrderType())
                 .note(orderDTO.getNote())
-                .status("pending_payment") // Sử dụng đúng giá trị theo database constraint
+                .status("pending") 
                 .createdAt(now)
                 .updatedAt(now)
                 .build();
@@ -236,7 +236,7 @@ public class OrderService {
         // Tạo bản ghi trạng thái đầu tiên
         OrderStatus initialStatus = OrderStatus.builder()
                 .order(savedOrder)
-                .statusName("pending_payment")
+                .statusName("pending")
                 .previousStatus(null)
                 .updatedBy("system")
                 .note("Đơn hàng được tạo")

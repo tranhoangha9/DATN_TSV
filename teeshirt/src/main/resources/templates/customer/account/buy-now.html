@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="vi" th:replace="~{/customer/layout/layout::view(title=~{::title}, content=~{::main}, styles=~{::styles}, scripts=~{::scripts})}">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mua Ngay | Tee Shirt Vibe</title>
+</head>
+
+<body>
+  <main class="container mt-5" style="padding-top: 100px">
+    <div class="row g-3">
+      <div class="col-12">
+        <h4 class="mb-4 fw-bold text-uppercase">THÔNG TIN SẢN PHẨM</h4>
+        <div class="card">
+          <div class="card-body">
+            <div class="row">
+              <div class="col-md-3">
+                <img id="productImage" src="" alt="Product Image" class="img-fluid rounded" style="width: 200px; height: 200px; object-fit: cover;">
+              </div>
+              <div class="col-md-9">
+                <h5 id="productName" class="card-title"></h5>
+                <p class="text-muted">Mã SP: <span id="productSku" class="badge bg-secondary"></span></p>
+                <div class="row mb-3">
+                  <div class="col-md-6">
+                    <strong>Size:</strong> <span id="productSize"></span>
+                  </div>
+                  <div class="col-md-6">
+                    <strong>Màu:</strong> <span id="productColor"></span>
+                  </div>
+                </div>
+                <div class="row mb-3">
+                  <div class="col-md-6">
+                    <strong>Đơn giá:</strong> <span id="productPrice" class="text-danger fw-bold"></span>
+                  </div>
+                  <div class="col-md-6">
+                    <strong>Số lượng:</strong>
+                    <div class="d-flex align-items-center mt-2">
+                      <button class="btn btn-outline-secondary btn-sm" onclick="changeQuantity(-1)">-</button>
+                      <input type="text" id="quantityInput" class="form-control mx-2 text-center" value="1" style="width: 60px" readonly />
+                      <button class="btn btn-outline-secondary btn-sm" onclick="changeQuantity(1)">+</button>
+                    </div>
+                    <small class="text-muted">Tồn kho: <span id="stockQuantity"></span></small>
+                  </div>
+                </div>
+                <div class="row">
+                  <div class="col-12">
+                    <strong>Tổng tiền:</strong> <span id="totalPrice" class="text-danger fw-bold fs-5"></span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="row g-3 mt-4">
+      <div class="col-12">
+        <h4 class="mb-4 fw-bold text-uppercase">THÔNG TIN ĐƠN HÀNG</h4>
+        <div class="d-flex justify-content-between mb-2">
+          <span class="fw-bold">Tạm tính:</span>
+          <span class="fw-bold" id="subtotal">0 VND</span>
+        </div>
+        <div class="d-flex justify-content-between mb-2">
+          <span class="fw-bold">Phí vận chuyển:</span>
+          <span class="fw-bold" id="shippingFee">30,000 VND</span>
+        </div>
+        <div class="d-flex justify-content-between mb-3">
+          <span class="fw-bold">Tổng cộng:</span>
+          <span class="fw-bold text-danger" id="finalAmount">0 VND</span>
+        </div>
+        
+        <div class="mb-3">
+          <span class="fw-bold">Địa chỉ giao hàng:</span><br />
+          <select class="form-select mb-2" id="select-address-form-customer">
+            <option value="">Chọn địa chỉ giao hàng</option>
+          </select>
+          <button class="btn btn-secondary btn-sm" onclick="showAddAddressForm()">
+            Thêm địa chỉ +
+          </button>
+          <div id="addAddressForm" style="display: none; margin-top: 10px">
+            <div class="row g-2">
+              <div class="col-md-4 mb-2">
+                <input type="text" id="addressName" class="form-control" placeholder="Họ tên người nhận" />
+              </div>
+              <div class="col-md-4 mb-2">
+                <input type="text" id="addressPhone" class="form-control" placeholder="Số điện thoại" />
+              </div>
+              <div class="col-md-4 mb-2">
+                <input type="text" id="specificAddress" class="form-control" placeholder="Địa chỉ chi tiết" />
+              </div>
+              <div class="col-md-4 mb-2">
+                <select id="provinceSelect" class="form-select" onchange="fetchDistricts()">
+                  <option value="">Chọn tỉnh/thành</option>
+                </select>
+              </div>
+              <div class="col-md-4 mb-2">
+                <select id="districtSelect" class="form-select" onchange="fetchWards()">
+                  <option value="">Chọn quận/huyện</option>
+                </select>
+              </div>
+              <div class="col-md-4 mb-2">
+                <select id="wardSelect" class="form-select">
+                  <option value="">Chọn phường/xã</option>
+                </select>
+              </div>
+              <div class="col-12 mt-2">
+                <button class="btn btn-primary btn-sm" onclick="saveTempAddress()">
+                  Lưu địa chỉ
+                </button>
+                <button class="btn btn-secondary btn-sm" onclick="hideAddAddressForm()">
+                  Hủy
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="mb-3">
+          <span class="fw-bold">Phương thức thanh toán:</span><br />
+          <div class="form-check form-check-inline">
+            <input class="form-check-input" type="radio" name="paymentMethod" id="bankTransfer" checked />
+            <label class="form-check-label fw-bold" for="bankTransfer">Thanh toán VNPAY</label>
+          </div>
+          <div class="form-check form-check-inline">
+            <input class="form-check-input" type="radio" name="paymentMethod" id="cash" />
+            <label class="form-check-label fw-bold" for="cash">Thanh toán khi nhận hàng</label>
+          </div>
+        </div>
+        
+        <div class="form-check mb-3">
+          <input class="form-check-input" type="checkbox" id="agreeTerms" onclick="toggleCheckoutButton()" />
+          <label class="form-check-label" for="agreeTerms">
+            Tôi đồng ý với <a href="#" class="text-primary">điều khoản</a> của cửa hàng
+          </label>
+        </div>
+        
+        <button id="checkoutBtn" class="btn w-100" style="height: 50px; font-size: 1.2rem; border-radius: 30px; background-color: grey; color: white; border: none;" disabled onclick="handleCheckout()">
+          ĐẶT HÀNG
+        </button>
+      </div>
+    </div>
+  </main>
+
+  <th:block th:fragment="scripts">
+    <script src="/customer_js/account_js/buy-now.js"></script>
+  </th:block>
+</body>
+
+</html> 

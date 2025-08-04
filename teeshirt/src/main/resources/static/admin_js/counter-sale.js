@@ -45,13 +45,10 @@ function switchOrder(idx) {
   if (!cart._initialized) {
     document.getElementById("customerPayment").value = "";
     document.getElementById("changeAmount").textContent = "0đ";
-    document.getElementById("isDelivery").checked = false;
     document.getElementById("retailCustomer").checked = true;
     document.getElementById("customerList").value = "";
-    document.getElementById("deliveryAddress").value = "";
     document.getElementById("paymentMethod").selectedIndex = 0;
     toggleCustomerSelection();
-    toggleDeliveryForm();
     cart._initialized = true;
   }
 }
@@ -305,46 +302,9 @@ async function completeTransaction() {
     paymentStatus: "completed",
   };
 
-  // Xử lý địa chỉ giao hàng
-  let shippingAddress = null;
-  let shippingAddressId = null;
-  if (document.getElementById("isDelivery").checked) {
-    const selectVal = document.getElementById("customerAddressSelect")
-      ? document.getElementById("customerAddressSelect").value
-      : null;
-    if (selectVal) {
-      // Địa chỉ đã lưu
-      shippingAddressId = selectVal;
-    } else {
-      // Nhập mới
-      shippingAddress = {
-        name: document.getElementById("shippingName").value,
-        phone: document.getElementById("shippingPhone").value,
-        specificAddress: document.getElementById("addressDetail").value,
-        provinceId: document.getElementById("provinceSelect").value,
-        wardId: document.getElementById("wardSelect").value,
-      };
-      if (
-        !shippingAddress.name ||
-        !shippingAddress.phone ||
-        !shippingAddress.specificAddress ||
-        !shippingAddress.provinceId ||
-        !shippingAddress.wardId
-      ) {
-        showToast(
-          "Vui lòng nhập đầy đủ thông tin địa chỉ giao hàng!",
-          "danger"
-        );
-        return;
-      }
-    }
-  }
-
   const orderData = {
     customerId: selectedCustomer ? selectedCustomer.customerId : null,
     employeeId: currentEmployeeId,
-    shippingAddressId: shippingAddressId,
-    shippingAddress: shippingAddress,
     items,
     payment,
     finalAmount: finalAmount,
@@ -856,65 +816,7 @@ function selectCustomer(id) {
       </li>
   `;
 }
-function toggleDeliveryForm() {
-  const isDelivery = document.getElementById("isDelivery").checked;
-  const deliveryForm = document.getElementById("deliveryForm");
-  deliveryForm.style.display = isDelivery ? "block" : "none";
 
-  if (!isDelivery) {
-    // Ẩn tất cả form địa chỉ khi tắt giao hàng
-    document.getElementById("addressSelectBox").style.display = "none";
-    document.getElementById("provinceWardBox").style.display = "none";
-    // Clear các trường địa chỉ
-    document.getElementById("shippingName").value = "";
-    document.getElementById("shippingPhone").value = "";
-    document.getElementById("addressDetail").value = "";
-    document.getElementById("provinceSelect").value = "";
-    document.getElementById("wardSelect").value = "";
-  } else {
-    // Khi bật giao hàng
-    if (selectedCustomer && selectedCustomer.customerId) {
-      // Nếu đã chọn khách hàng thì load địa chỉ của khách hàng đó
-      loadCustomerAddresses(selectedCustomer.customerId);
-    } else {
-      // Nếu chưa chọn khách hàng thì hiển thị form nhập địa chỉ mới
-      document.getElementById("addressSelectBox").style.display = "none";
-      document.getElementById("provinceWardBox").style.display = "block";
-      fetchProvinces();
-    }
-  }
-}
-
-// --- Bổ sung các hàm lấy tỉnh/thành, phường/xã ---
-function fetchProvinces() {
-  // Wait for address data to be loaded
-  if (Object.keys(provincesData).length === 0) {
-    setTimeout(() => fetchProvinces(), 100);
-    return;
-  }
-
-  const select = document.getElementById("provinceSelect");
-  if (!select) return;
-
-  populateProvinceSelect(select);
-  document.getElementById("wardSelect").innerHTML =
-    '<option value="">Chọn phường/xã</option>';
-}
-
-function fetchWards() {
-  // Wait for address data to be loaded
-  if (Object.keys(wardsData).length === 0) {
-    setTimeout(() => fetchWards(), 100);
-    return;
-  }
-
-  const provinceCode = document.getElementById("provinceSelect").value;
-  const select = document.getElementById("wardSelect");
-
-  if (!select) return;
-
-  populateWardSelect(select, provinceCode);
-}
 
 function renderCart() {
   let cart = carts[activeOrder];
@@ -1362,8 +1264,7 @@ function selectCustomerUI(cus) {
       </div>
     </div>
   `;
-  // Load địa chỉ của khách hàng nếu có
-  loadCustomerAddresses(cus.customerId);
+
 
   showToast(`Đã chọn khách hàng: ${cus.name}`, "success");
 }
@@ -1380,134 +1281,13 @@ function changeCustomer() {
   document.getElementById("wardSelect").value = "";
   customerAddresses = [];
 
-  // Ẩn form giao hàng nếu đang hiển thị
-  const isDelivery = document.getElementById("isDelivery").checked;
-  if (isDelivery) {
-    document.getElementById("deliveryForm").style.display = "none";
-    document.getElementById("isDelivery").checked = false;
-  }
+
 
   // Tự động mở modal để chọn lại khách hàng
   openSelectCustomerModal();
 }
 
-function renderCustomerAddresses() {
-  const addressSelectBox = document.getElementById("addressSelectBox");
-  const addressSelect = document.getElementById("customerAddressSelect");
-  const provinceWardBox = document.getElementById("provinceWardBox");
 
-  if (customerAddresses && customerAddresses.length > 0) {
-    // Có địa chỉ đã lưu: Chỉ hiển thị dropdown chọn địa chỉ
-    addressSelectBox.style.display = "block";
-    provinceWardBox.style.display = "none"; // Ẩn form nhập địa chỉ
-
-    // Tạo options cho dropdown với thông tin chi tiết hơn
-    const addressOptions = customerAddresses
-      .map((addr) => {
-        const isDefault = addr.isDefault ? " (Mặc định)" : "";
-        // Sử dụng địa chỉ đầy đủ nếu có, nếu không thì dùng specificAddress
-        const displayAddress = addr.fullAddress || addr.specificAddress;
-        return `<option value="${addr.shippingAddressId}">${displayAddress}${isDefault}</option>`;
-      })
-      .join("");
-
-    addressSelect.innerHTML =
-      addressOptions + '<option value="">Nhập địa chỉ mới</option>';
-
-    // Tự động chọn địa chỉ mặc định hoặc địa chỉ đầu tiên
-    const defaultAddress =
-      customerAddresses.find((addr) => addr.isDefault) || customerAddresses[0];
-    const defaultIndex = customerAddresses.indexOf(defaultAddress);
-    addressSelect.selectedIndex = defaultIndex;
-
-    // Tự động điền thông tin địa chỉ được chọn
-    fillAddressForm(defaultAddress);
-
-    showToast(
-      `Đã tải ${customerAddresses.length} địa chỉ của khách hàng`,
-      "success"
-    );
-  } else {
-    // Không có địa chỉ đã lưu: Hiển thị form nhập địa chỉ đầy đủ
-    addressSelectBox.style.display = "none";
-    provinceWardBox.style.display = "block";
-
-    // Điền thông tin khách hàng vào form
-    if (selectedCustomer) {
-      document.getElementById("shippingName").value =
-        selectedCustomer.name || "";
-      document.getElementById("shippingPhone").value =
-        selectedCustomer.phoneNumber || "";
-    }
-
-    // Load tỉnh/thành
-    fetchProvinces();
-
-    showToast(
-      "Khách hàng chưa có địa chỉ đã lưu, vui lòng nhập địa chỉ mới",
-      "info"
-    );
-  }
-}
-
-// Hàm điền thông tin địa chỉ vào form
-function fillAddressForm(address) {
-  document.getElementById("shippingName").value =
-    address.name || selectedCustomer?.name || "";
-  document.getElementById("shippingPhone").value =
-    address.phone || selectedCustomer?.phoneNumber || "";
-  document.getElementById("addressDetail").value =
-    address.specificAddress || "";
-
-  // Điền tỉnh thành và phường xã (chỉ để lưu trữ, không hiển thị form)
-  const provinceSelect = document.getElementById("provinceSelect");
-  if (address.provinceId) {
-    provinceSelect.value = address.provinceId;
-
-    // Load phường/xã
-    fetchWards();
-
-    // Điền phường xã sau khi load xong
-    setTimeout(() => {
-      const wardSelect = document.getElementById("wardSelect");
-      if (address.wardId) {
-        wardSelect.value = address.wardId;
-      }
-    }, 300);
-  }
-}
-
-function onSelectCustomerAddress() {
-  const val = document.getElementById("customerAddressSelect").value;
-  const provinceWardBox = document.getElementById("provinceWardBox");
-
-  if (val) {
-    // Chọn địa chỉ đã lưu
-    const addr = customerAddresses.find((a) => a.shippingAddressId == val);
-    if (addr) {
-      fillAddressForm(addr);
-      // Hiển thị địa chỉ đầy đủ trong toast
-      const displayAddress = addr.fullAddress || addr.specificAddress;
-      showToast(`Đã chọn địa chỉ: ${displayAddress}`, "success");
-    }
-    // Ẩn form nhập địa chỉ khi chọn địa chỉ đã lưu
-    provinceWardBox.style.display = "none";
-  } else {
-    // Nhập địa chỉ mới
-    document.getElementById("shippingName").value =
-      selectedCustomer?.name || "";
-    document.getElementById("shippingPhone").value =
-      selectedCustomer?.phoneNumber || "";
-    document.getElementById("addressDetail").value = "";
-    document.getElementById("provinceSelect").value = "";
-    document.getElementById("wardSelect").value = "";
-    // Hiển thị form nhập địa chỉ đầy đủ
-    provinceWardBox.style.display = "block";
-    fetchProvinces();
-
-    showToast("Đã chuyển sang nhập địa chỉ mới", "info");
-  }
-}
 
 function toggleCustomerSelection() {
   const isSelect = document.getElementById("selectCustomer").checked;
@@ -1529,11 +1309,7 @@ function toggleCustomerSelection() {
     openSelectCustomerModal();
   } else {
     // Khi chuyển về "Khách lẻ", ẩn form giao hàng nếu đang hiển thị
-    const isDelivery = document.getElementById("isDelivery").checked;
-    if (isDelivery) {
-      document.getElementById("deliveryForm").style.display = "none";
-      document.getElementById("isDelivery").checked = false;
-    }
+
   }
 }
 
@@ -1919,32 +1695,9 @@ function selectCustomerFromModal(
   // Ẩn phần tìm kiếm
   document.getElementById("customerSearchBox").style.display = "none";
 
-  // Load địa chỉ của khách hàng nếu có
-  loadCustomerAddresses(customerId);
+
 
   showToast(`Đã chọn khách hàng: ${customerName}`, "success");
 }
 
-// Load địa chỉ của khách hàng
-async function loadCustomerAddresses(customerId) {
-  try {
-    const response = await fetch(
-      `/api/counter-sale/customers/${customerId}/addresses`
-    );
-    const data = await response.json();
 
-    if (data && Array.isArray(data)) {
-      customerAddresses = data;
-      renderCustomerAddresses();
-    } else {
-      // Không có địa chỉ, hiển thị form nhập mới
-      customerAddresses = [];
-      renderCustomerAddresses();
-    }
-  } catch (error) {
-    console.error("Lỗi khi tải địa chỉ khách hàng:", error);
-    // Trong trường hợp lỗi, hiển thị form nhập mới
-    customerAddresses = [];
-    renderCustomerAddresses();
-  }
-}

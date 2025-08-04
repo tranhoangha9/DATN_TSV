@@ -126,44 +126,7 @@
               <!-- Hiển thị thông tin khách hàng đã chọn -->
               <div id="customerInfoBox" style="display:none;" class="mt-2"></div>
             </div>
-                         <!-- Bán giao hàng -->
-             <div class="mb-3">
-               <div class="form-check">
-                 <input class="form-check-input" type="checkbox" id="isDelivery" onchange="toggleDeliveryForm()" />
-                 <label class="form-check-label" for="isDelivery">Bán giao hàng</label>
-               </div>
-                               <!--<div class="text-muted small mt-1">
-                  <i class="fas fa-info-circle me-1"></i>Khi bật giao hàng, hệ thống sẽ lấy địa chỉ từ sổ địa chỉ của khách hàng. Nếu chưa có địa chỉ, sẽ hiển thị form nhập mới.
-                </div>-->
-              <div class="delivery-form mt-2" id="deliveryForm">
-                <!-- Chọn địa chỉ đã lưu của khách hàng -->
-                <div class="mb-2" id="addressSelectBox" style="display:none;">
-                  <label class="form-label fw-semibold">Chọn địa chỉ đã lưu:</label>
-                  <select class="form-select" id="customerAddressSelect" onchange="onSelectCustomerAddress()">
-                    <!-- Option địa chỉ sẽ render động -->
-                  </select>
-                </div>
-                <!-- Bổ sung form nhập địa chỉ mới -->
-                <div class="mb-2" id="provinceWardBox" style="display:none;">
-                  <input id="shippingName" class="form-control mb-2" placeholder="Tên người nhận" />
-                  <input id="shippingPhone" class="form-control mb-2" placeholder="Số điện thoại người nhận" />
-                  <div class="row g-2">
-                    <div class="col-md-6 mb-2">
-                      <select id="provinceSelect" class="form-select" onchange="fetchWards()">
-                        <option value="">Chọn tỉnh/thành</option>
-                      </select>
-                    </div>
-                    <div class="col-md-6 mb-2">
-                      <select id="wardSelect" class="form-select">
-                        <option value="">Chọn phường/xã</option>
-                      </select>
-                    </div>
-                  </div>
-                  <input id="addressDetail" class="form-control mb-2" placeholder="Số nhà, tên đường..." />
-                </div>
-                <!-- XÓA textarea cũ nhập địa chỉ giao hàng -->
-              </div>
-            </div>
+
             <!-- Thanh toán -->
             <div class="mb-3">
               <label class="form-label fw-semibold">Phương thức thanh toán:</label>

@@ -57,7 +57,7 @@ public class Order {
 
     @Default
     @Column(name = "status", nullable = false, length = 50)
-    private String status = "pending_payment";
+    private String status = "pending";
 
     @Column(name = "note", length = 500)
     private String note;
