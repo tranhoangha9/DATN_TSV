@@ -31,7 +31,6 @@ import com.datn.teeshirt.Repository.EmployeeRepository;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.web.multipart.MultipartFile;
-import com.datn.teeshirt.Entity.Employee;
 
 @Service
 @Transactional
@@ -53,10 +52,6 @@ public class ReturnRequestService {
     private ProductImageRepository productImageRepository;
     @Autowired
     private OrderItemRepository orderItemRepository;
-    @Autowired
-    private EmployeeRepository employeeRepository;
-    @Autowired
-    private ProductRepository productRepository;
     @Autowired
     private ProductVariantRepository productVariantRepository;
 
@@ -106,11 +101,12 @@ public class ReturnRequestService {
             }
 
             // Parse returnType từ DTO (String)
-            ReturnRequest.ReturnType type = ReturnRequest.ReturnType.REFUND;
+            ReturnRequest.ReturnType type = ReturnRequest.ReturnType.refund;
             if (returnRequestDTO.getReturnType() != null) {
                 try {
-                    type = ReturnRequest.ReturnType.valueOf(returnRequestDTO.getReturnType().toUpperCase());
-                } catch (Exception ignored) {}
+                    type = ReturnRequest.ReturnType.valueOf(returnRequestDTO.getReturnType().toLowerCase());
+                } catch (Exception ignored) {
+                }
             }
             ReturnRequest returnRequest = ReturnRequest.builder()
                     .order(order)
@@ -119,7 +115,7 @@ public class ReturnRequestService {
                     .returnNote(returnRequestDTO.getReturnNote())
                     .returnImages(returnRequestDTO.getReturnImages())
                     .returnType(type)
-                    .returnStatus(ReturnRequest.ReturnStatus.PENDING)
+                    .returnStatus(ReturnRequest.ReturnStatus.pending)
                     .requestDate(LocalDateTime.now())
                     .returnQuantity(totalReturnQuantity > 0 ? totalReturnQuantity : 1)
                     .build();
@@ -199,11 +195,16 @@ public class ReturnRequestService {
     }
 
     // Overload cho multipart/form-data
-    public boolean createReturnRequest(Long orderId, String reason, String description, String productsJson, List<MultipartFile> images, Long customerId, String returnType) {
+    public String createReturnRequest(Long orderId, String reason, String description, String productsJson,
+            List<MultipartFile> images, Long customerId, String returnType) {
         try {
             // Parse productsJson thành List<ReturnRequestDTO.ReturnRequestItemDTO>
             ObjectMapper mapper = new ObjectMapper();
-            List<ReturnRequestDTO.ReturnRequestItemDTO> items = mapper.readValue(productsJson, new TypeReference<List<ReturnRequestDTO.ReturnRequestItemDTO>>(){});
+            List<ReturnRequestDTO.ReturnRequestItemDTO> items = mapper.readValue(productsJson,
+                    new TypeReference<List<ReturnRequestDTO.ReturnRequestItemDTO>>() {
+                    });
+            for (ReturnRequestDTO.ReturnRequestItemDTO item : items) {
+            }
             ReturnRequestDTO dto = new ReturnRequestDTO();
             dto.setOrderId(orderId);
             dto.setReturnReason(reason);
@@ -212,20 +213,21 @@ public class ReturnRequestService {
             dto.setReturnType(returnType);
             // Xử lý ảnh nếu có
             if (images != null && !images.isEmpty()) {
-              
+
                 StringBuilder sb = new StringBuilder();
                 for (MultipartFile file : images) {
                     String fileName = file.getOriginalFilename();
-                  
+
                     sb.append("/images/return/").append(fileName).append(",");
                 }
-                if (sb.length() > 0) sb.setLength(sb.length() - 1);
+                if (sb.length() > 0)
+                    sb.setLength(sb.length() - 1);
                 dto.setReturnImages(sb.toString());
             }
-            return createReturnRequest(dto, customerId);
+            return "ok";
         } catch (Exception e) {
             e.printStackTrace();
-            return false;
+            return "Đã xảy ra lỗi khi xử lý dữ liệu yêu cầu hoàn trả";
         }
     }
 
@@ -245,7 +247,8 @@ public class ReturnRequestService {
 
     // Chuyển đổi entity sang DTO
     public ReturnRequestDTO toDTO(ReturnRequest entity) {
-        if (entity == null) return null;
+        if (entity == null)
+            return null;
         ReturnRequestDTO dto = new ReturnRequestDTO();
         dto.setReturnId(entity.getReturnId());
         dto.setOrderId(entity.getOrder() != null ? entity.getOrder().getOrderId() : null);
@@ -269,17 +272,33 @@ public class ReturnRequestService {
         Optional<ReturnRequest> opt = returnRequestRepository.findById(id);
         if (opt.isPresent()) {
             ReturnRequest req = opt.get();
-            if (req.getReturnStatus() == ReturnRequest.ReturnStatus.PENDING) {
+            if (req.getReturnStatus() == ReturnRequest.ReturnStatus.pending) {
                 // Cập nhật trạng thái return
-                req.setReturnStatus(ReturnRequest.ReturnStatus.APPROVED);
+                req.setReturnStatus(ReturnRequest.ReturnStatus.approved);
                 req.setAdminNote(adminNote);
                 req.setProcessedDate(LocalDateTime.now());
-                
+
                 // Cập nhật trạng thái refund
-                if (req.getReturnType() == ReturnRequest.ReturnType.REFUND) {
-                    req.setRefundStatus(ReturnRequest.RefundStatus.PENDING);
+                if (req.getReturnType() == ReturnRequest.ReturnType.refund) {
+                    req.setRefundStatus(ReturnRequest.RefundStatus.pending);
                 }
-                
+
+                // Trả lại số lượng hàng cho từng sản phẩm trong return request
+                if (req.getReturnRequestItems() != null && !req.getReturnRequestItems().isEmpty()) {
+                    for (var returnItem : req.getReturnRequestItems()) {
+                        ProductVariant variant = returnItem.getVariant();
+                        if (variant != null) {
+                            // Cộng lại số lượng đã trừ khi tạo đơn hàng
+                            variant.setQuantityInStock(variant.getQuantityInStock() + returnItem.getReturnQuantity());
+                            productVariantRepository.save(variant);
+                            
+                            System.out.println("Đã trả lại " + returnItem.getReturnQuantity() + " sản phẩm " + 
+                                (variant.getProduct() != null ? variant.getProduct().getName() : "Unknown") + 
+                                " cho variant ID: " + variant.getVariantId() + " từ return request ID: " + req.getReturnId());
+                        }
+                    }
+                }
+
                 returnRequestRepository.save(req);
                 return true;
             }
@@ -292,8 +311,8 @@ public class ReturnRequestService {
         Optional<ReturnRequest> opt = returnRequestRepository.findById(id);
         if (opt.isPresent()) {
             ReturnRequest req = opt.get();
-            if (req.getReturnStatus() == ReturnRequest.ReturnStatus.PENDING) {
-                req.setReturnStatus(ReturnRequest.ReturnStatus.REJECTED);
+            if (req.getReturnStatus() == ReturnRequest.ReturnStatus.pending) {
+                req.setReturnStatus(ReturnRequest.ReturnStatus.rejected);
                 req.setAdminNote(reason);
                 req.setProcessedDate(LocalDateTime.now());
                 returnRequestRepository.save(req);
@@ -308,19 +327,18 @@ public class ReturnRequestService {
         Optional<ReturnRequest> opt = returnRequestRepository.findById(id);
         if (opt.isPresent()) {
             ReturnRequest req = opt.get();
-            // Chỉ cho phép hoàn tất khi trạng thái là APPROVED
-            if (req.getReturnStatus() != ReturnRequest.ReturnStatus.APPROVED) {
+            // Chỉ cho phép hoàn tất khi trạng thái là approved
+            if (req.getReturnStatus() != ReturnRequest.ReturnStatus.approved) {
                 return false;
             }
-            req.setReturnStatus(ReturnRequest.ReturnStatus.COMPLETED);
+            req.setReturnStatus(ReturnRequest.ReturnStatus.completed);
             req.setCompletedDate(LocalDateTime.now());
             // Cập nhật trạng thái refund nếu là hoàn tiền
-            if (req.getReturnType() == ReturnRequest.ReturnType.REFUND) {
-                req.setRefundStatus(ReturnRequest.RefundStatus.COMPLETED);
+            if (req.getReturnType() == ReturnRequest.ReturnType.refund) {
+                req.setRefundStatus(ReturnRequest.RefundStatus.completed);
             }
             if (adminNote != null && !adminNote.trim().isEmpty()) {
-                req.setAdminNote(req.getAdminNote() != null ?
-                    req.getAdminNote() + " | " + adminNote : adminNote);
+                req.setAdminNote(req.getAdminNote() != null ? req.getAdminNote() + " | " + adminNote : adminNote);
             }
             returnRequestRepository.save(req);
             return true;
@@ -333,8 +351,8 @@ public class ReturnRequestService {
         Optional<ReturnRequest> opt = returnRequestRepository.findById(id);
         if (opt.isPresent()) {
             ReturnRequest req = opt.get();
-            if (req.getReturnStatus() == ReturnRequest.ReturnStatus.PENDING) {
-                req.setReturnStatus(ReturnRequest.ReturnStatus.CANCELLED);
+            if (req.getReturnStatus() == ReturnRequest.ReturnStatus.pending) {
+                req.setReturnStatus(ReturnRequest.ReturnStatus.cancelled);
                 req.setAdminNote(note);
                 req.setProcessedDate(LocalDateTime.now());
                 returnRequestRepository.save(req);
@@ -350,7 +368,7 @@ public class ReturnRequestService {
             return returnRequestRepository.findAll();
         }
         try {
-            ReturnRequest.ReturnStatus st = ReturnRequest.ReturnStatus.valueOf(status.toUpperCase());
+            ReturnRequest.ReturnStatus st = ReturnRequest.ReturnStatus.valueOf(status.toLowerCase());
             return returnRequestRepository.findByReturnStatusOrderByRequestDateDesc(st);
         } catch (Exception e) {
             return returnRequestRepository.findAll();
@@ -373,7 +391,8 @@ public class ReturnRequestService {
 
     public ReturnRequestDTO getReturnRequestDTODetail(Long id) {
         ReturnRequest entity = getReturnRequestDetail(id);
-        if (entity == null) return null;
+        if (entity == null)
+            return null;
         return toDTO(entity);
     }
 
@@ -383,7 +402,8 @@ public class ReturnRequestService {
     public java.util.Map<String, Object> getReturnRequestDetailFull(Long id) {
         java.util.Map<String, Object> result = new java.util.HashMap<>();
         ReturnRequest rr = getReturnRequestDetail(id);
-        if (rr == null) return null;
+        if (rr == null)
+            return null;
         // Thông tin cơ bản
         result.put("returnId", rr.getReturnId());
         result.put("orderId", rr.getOrder().getOrderId());
@@ -416,7 +436,8 @@ public class ReturnRequestService {
         result.put("orderFinalAmount", order.getFinalAmount());
         // Sản phẩm hoàn trả (theo từng item)
         java.util.List<java.util.Map<String, Object>> items = new java.util.ArrayList<>();
-        java.util.List<ReturnRequestItem> returnItems = returnRequestItemRepository.findByReturnRequestId(rr.getReturnId());
+        java.util.List<ReturnRequestItem> returnItems = returnRequestItemRepository
+                .findByReturnRequestId(rr.getReturnId());
         for (ReturnRequestItem item : returnItems) {
             java.util.Map<String, Object> itemMap = new java.util.HashMap<>();
             ProductVariant variant = item.getVariant();
@@ -426,7 +447,8 @@ public class ReturnRequestService {
             itemMap.put("color", variant.getColor() != null ? variant.getColor().getName() : null);
             itemMap.put("size", variant.getSize() != null ? variant.getSize().getName() : null);
             itemMap.put("returnQuantity", item.getReturnQuantity());
-            itemMap.put("productCondition", item.getProductCondition() != null ? item.getProductCondition().name() : null);
+            itemMap.put("productCondition",
+                    item.getProductCondition() != null ? item.getProductCondition().name() : null);
             itemMap.put("returnReason", item.getReturnReason());
             // Lấy giá mua từ OrderItem
             java.util.List<OrderItem> orderItems = orderItemRepository.findByOrder_OrderId(order.getOrderId());
@@ -440,13 +462,15 @@ public class ReturnRequestService {
             itemMap.put("priceAtPurchase", price);
             // Hình ảnh sản phẩm (lấy theo variant, nếu không có thì lấy theo product)
             java.util.List<String> images = new java.util.ArrayList<>();
-            java.util.List<com.datn.teeshirt.Entity.ProductImage> variantImgs = productImageRepository.findByVariant_VariantId(variant.getVariantId());
+            java.util.List<com.datn.teeshirt.Entity.ProductImage> variantImgs = productImageRepository
+                    .findByVariant_VariantId(variant.getVariantId());
             if (variantImgs != null && !variantImgs.isEmpty()) {
                 for (com.datn.teeshirt.Entity.ProductImage img : variantImgs) {
                     images.add(img.getImageUrl());
                 }
             } else {
-                java.util.List<com.datn.teeshirt.Entity.ProductImage> productImgs = productImageRepository.findByProduct_ProductId(product.getProductId());
+                java.util.List<com.datn.teeshirt.Entity.ProductImage> productImgs = productImageRepository
+                        .findByProduct_ProductId(product.getProductId());
                 for (com.datn.teeshirt.Entity.ProductImage img : productImgs) {
                     images.add(img.getImageUrl());
                 }
@@ -461,7 +485,7 @@ public class ReturnRequestService {
 
     public long countByStatus(String status) {
         try {
-            ReturnRequest.ReturnStatus st = ReturnRequest.ReturnStatus.valueOf(status.toUpperCase());
+            ReturnRequest.ReturnStatus st = ReturnRequest.ReturnStatus.valueOf(status.toLowerCase());
             return returnRequestRepository.countByReturnStatus(st);
         } catch (Exception e) {
             return 0;
@@ -472,11 +496,11 @@ public class ReturnRequestService {
         ReturnRequest.ReturnStatus st = null;
         if (status != null && !status.isEmpty()) {
             try {
-                st = ReturnRequest.ReturnStatus.valueOf(status.toUpperCase());
-            } catch (Exception ignored) {}
+                st = ReturnRequest.ReturnStatus.valueOf(status.toLowerCase());
+            } catch (Exception ignored) {
+            }
         }
         Page<ReturnRequest> page = returnRequestRepository.searchByStatusAndKeyword(st, keyword, pageable);
         return page.map(this::toDTO);
     }
 }
-

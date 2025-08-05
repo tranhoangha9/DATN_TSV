@@ -71,6 +71,6 @@ public class Promotion {
     private LocalDateTime updatedAt;
 
     public enum PromotionType {
-        PERCENTAGE, FIXED
+        PERCENTAGE
     }
 } 

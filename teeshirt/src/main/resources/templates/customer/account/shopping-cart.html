@@ -297,6 +297,10 @@
                   id="couponMessage"
                   style="color: red; font-size: 0.95em; margin-top: 4px"
                 ></div>
+                <div
+                  id="couponDetails"
+                  style="color: #28a745; font-size: 0.9em; margin-top: 8px; display: none;"
+                ></div>
               </div>
               <div class="mb-3">
                 <label class="form-label">Mã giảm giá sẵn có:</label>
@@ -653,12 +657,22 @@
 
           // Cập nhật thông tin giảm giá
           if (selectedDiscount) {
-            console.log(selectedDiscount);
-            document.getElementById(
-              "selectedDiscount"
-            ).textContent = `Đã chọn: ${
-              selectedDiscount.code
-            } (-${discountAmount.toLocaleString()} VNĐ)`;
+            let discountText = `Đã chọn: ${selectedDiscount.code} (-${discountAmount.toLocaleString()} VNĐ)`;
+            
+            // Thêm thông tin về validation nếu có
+            if (window.lastCouponValidation) {
+              const validation = window.lastCouponValidation;
+              if (validation.maxDiscountAmount) {
+                const isMaxApplied = validation.isMaxDiscountApplied;
+                if (isMaxApplied) {
+                  discountText += ` [Giảm tối đa: ${validation.maxDiscountAmount.toLocaleString()} VNĐ]`;
+                } else {
+                  discountText += ` [Giảm tối đa: ${validation.maxDiscountAmount.toLocaleString()} VNĐ - Chưa đạt]`;
+                }
+              }
+            }
+            
+            document.getElementById("selectedDiscount").textContent = discountText;
           } else {
             document.getElementById("selectedDiscount").textContent = "";
           }
@@ -668,6 +682,88 @@
             document.getElementById("discountModal")
           );
           modal.show();
+          
+          // Thêm event listener cho input coupon để preview real-time
+          const couponInput = document.getElementById("couponCode");
+          couponInput.addEventListener("input", debounce(async function() {
+            const code = this.value.trim();
+            if (code.length >= 3) { // Chỉ kiểm tra khi có ít nhất 3 ký tự
+              await previewCouponValidation(code);
+            } else {
+              document.getElementById("couponDetails").style.display = "none";
+              document.getElementById("couponMessage").textContent = "";
+            }
+          }, 500)); // Debounce 500ms
+        }
+        
+        // Debounce function để tránh gọi API quá nhiều
+        function debounce(func, wait) {
+          let timeout;
+          return function executedFunction(...args) {
+            const later = () => {
+              clearTimeout(timeout);
+              func(...args);
+            };
+            clearTimeout(timeout);
+            timeout = setTimeout(later, wait);
+          };
+        }
+        
+        async function previewCouponValidation(code) {
+          try {
+            const selectedCartItems = getSelectedItems();
+            if (selectedCartItems.length === 0) {
+              return; // Không preview nếu chưa chọn sản phẩm
+            }
+            
+            const subtotal = selectedCartItems.reduce(
+              (sum, item) => sum + item.price * item.quantity,
+              0
+            );
+            
+            const response = await fetch(
+              `/api/cart/coupons/validate?code=${code}&totalAmount=${subtotal}`,
+              {
+                method: "GET",
+              }
+            );
+            const data = await response.json();
+            
+            if (data.status === "ok") {
+              // Hiển thị thông tin preview
+              let detailsText = `✅ Mã giảm giá hợp lệ!\n`;
+              detailsText += `📋 Mô tả: ${data.data.description || 'Không có mô tả'}\n`;
+              detailsText += `💰 Giảm giá: ${data.data.percentage}%\n`;
+              
+              if (data.data.maxDiscountAmount) {
+                const maxDiscount = data.data.maxDiscountAmount;
+                const calculatedDiscount = data.data.calculatedDiscount;
+                const isMaxApplied = data.data.isMaxDiscountApplied;
+                
+                detailsText += `🎯 Giảm tối đa: ${maxDiscount.toLocaleString()} VNĐ\n`;
+                detailsText += `📊 Giảm tính toán: ${calculatedDiscount.toLocaleString()} VNĐ\n`;
+                
+                if (isMaxApplied) {
+                  detailsText += `⚠️ Đã áp dụng giảm giá tối đa!\n`;
+                } else {
+                  detailsText += `💡 Chưa đạt giảm giá tối đa\n`;
+                }
+              }
+              
+              detailsText += `💸 Tiết kiệm thực tế: ${data.data.discountAmount.toLocaleString()} VNĐ`;
+              
+              document.getElementById("couponDetails").innerHTML = detailsText.replace(/\n/g, '<br>');
+              document.getElementById("couponDetails").style.display = "block";
+              document.getElementById("couponMessage").textContent = "";
+            } else {
+              document.getElementById("couponMessage").textContent =
+                data.message || "Mã giảm giá không hợp lệ";
+              document.getElementById("couponDetails").style.display = "none";
+            }
+          } catch (error) {
+            // Không hiển thị lỗi cho preview
+            document.getElementById("couponDetails").style.display = "none";
+          }
         }
         function closeDiscountModal() {
           const modal = bootstrap.Modal.getInstance(
@@ -686,6 +782,13 @@
             alert("Vui lòng chọn ít nhất một sản phẩm để áp dụng mã giảm giá");
             return;
           }
+          
+          // Hiển thị thông tin preview trước khi áp dụng
+          await previewCouponDetails(code);
+        }
+        
+        async function previewCouponDetails(code) {
+          // Áp dụng mã giảm giá trực tiếp vì đã có preview real-time
           await selectDiscount(code);
         }
         async function selectDiscount(code) {
@@ -702,7 +805,6 @@
               }
             );
             const data = await response.json();
-            console.log(data);
 
             if (data.status === "ok") {
               selectedDiscount = {
@@ -711,12 +813,34 @@
                 description: data.data.description,
               };
               discountAmount = data.data.discountAmount;
-              document.getElementById(
-                "selectedDiscount"
-              ).textContent = `Đã chọn: ${
-                selectedDiscount.code
-              } (-${discountAmount.toLocaleString()} VNĐ)`;
+              
+              // Lưu thông tin validation để sử dụng trong updateSummary
+              window.lastCouponValidation = {
+                maxDiscountAmount: data.data.maxDiscountAmount,
+                calculatedDiscount: data.data.calculatedDiscount,
+                isMaxDiscountApplied: data.data.isMaxDiscountApplied,
+                percentage: data.data.percentage
+              };
+              
+              // Tạo thông báo chi tiết về giảm giá
+              let discountText = `Đã chọn: ${selectedDiscount.code} (-${discountAmount.toLocaleString()} VNĐ)`;
+              
+              // Thêm thông tin về giảm giá tối đa nếu có
+              if (data.data.maxDiscountAmount) {
+                const maxDiscount = data.data.maxDiscountAmount;
+                const calculatedDiscount = data.data.calculatedDiscount;
+                const isMaxApplied = data.data.isMaxDiscountApplied;
+                
+                if (isMaxApplied) {
+                  discountText += ` [Giảm tối đa: ${maxDiscount.toLocaleString()} VNĐ]`;
+                } else {
+                  discountText += ` [Giảm tối đa: ${maxDiscount.toLocaleString()} VNĐ - Chưa đạt]`;
+                }
+              }
+              
+              document.getElementById("selectedDiscount").textContent = discountText;
               document.getElementById("couponMessage").textContent = "";
+              document.getElementById("couponDetails").style.display = "none";
               closeDiscountModal();
               updateSummary();
               // Clear input
@@ -724,6 +848,7 @@
             } else {
               document.getElementById("couponMessage").textContent =
                 data.message || "Mã giảm giá không hợp lệ";
+              document.getElementById("couponDetails").style.display = "none";
             }
           } catch (error) {
             alert("Có lỗi xảy ra khi áp dụng mã giảm giá");
@@ -820,7 +945,7 @@
             tempOption.value = "temp";
             select.appendChild(tempOption);
           }
-          tempOption.textContent = `${specificAddress}, ${wardText}, ${provinceText} (${name} - ${phone}) [Địa chỉ tạm]`;
+          tempOption.textContent = `📍 ${specificAddress}, ${wardText}, ${provinceText} (${name} - ${phone}) [Địa chỉ tạm]`;
           select.value = "temp";
           hideAddAddressForm();
         }
@@ -1131,6 +1256,7 @@
                 // Reset mã giảm giá
                 selectedDiscount = null;
                 discountAmount = 0;
+                window.lastCouponValidation = null;
                 document.getElementById("selectedDiscount").textContent = "";
 
                 // Hiển thị thông báo thành công
@@ -1246,31 +1372,84 @@
                 customerAddresses = addresses;
 
                 let defaultAddressId = null;
-                addresses.forEach((addr) => {
+                let hasDefaultAddress = false;
+                
+                // Sắp xếp địa chỉ: địa chỉ mặc định lên đầu, sau đó là các địa chỉ khác
+                const sortedAddresses = addresses.sort((a, b) => {
+                  if (a.isDefault && !b.isDefault) return -1;
+                  if (!a.isDefault && b.isDefault) return 1;
+                  return 0;
+                });
+
+                sortedAddresses.forEach((addr) => {
                   const option = document.createElement("option");
                   option.value = addr.addressId;
-                  option.textContent =
-                    addr.fullAddress + ` (${addr.name} - ${addr.phone})`;
+                  
+                  // Thêm dấu hiệu cho địa chỉ mặc định
+                  let displayText = addr.fullAddress + ` (${addr.name} - ${addr.phone})`;
                   if (addr.isDefault) {
+                    displayText = "🏠 " + displayText + " [Mặc định]";
                     defaultAddressId = addr.addressId;
+                    hasDefaultAddress = true;
                   }
+                  
+                  option.textContent = displayText;
                   select.appendChild(option);
                 });
 
-                // Nếu có địa chỉ mặc định, set selected
-                if (defaultAddressId) {
+                // Tự động chọn địa chỉ mặc định nếu có
+                if (hasDefaultAddress && defaultAddressId) {
                   select.value = defaultAddressId;
+                } else if (addresses.length > 0) {
+                  // Nếu không có địa chỉ mặc định, chọn địa chỉ đầu tiên
+                  select.value = addresses[0].addressId;
                 }
+                
+                // Xóa thông báo hướng dẫn nếu có
+                const addressContainer = select.closest('div');
+                const noticeElement = addressContainer.querySelector('.address-notice');
+                if (noticeElement) {
+                  noticeElement.remove();
+                }
+                
+                // Hiển thị thông tin số lượng địa chỉ
+                let infoElement = addressContainer.querySelector('.address-info');
+                if (!infoElement) {
+                  infoElement = document.createElement('small');
+                  infoElement.className = 'address-info text-success';
+                  infoElement.style.fontSize = '0.875rem';
+                  addressContainer.appendChild(infoElement);
+                }
+                const defaultCount = addresses.filter(addr => addr.isDefault).length;
+                infoElement.textContent = `📋 Có ${addresses.length} địa chỉ${defaultCount > 0 ? ` (${defaultCount} địa chỉ mặc định)` : ''}`;
               } else {
-                // Nếu không có địa chỉ, có thể hiển thị thông báo hoặc option mặc định
+                // Nếu không có địa chỉ, hiển thị thông báo và hướng dẫn
                 const select = document.getElementById(
                   "select-address-form-customer"
                 );
                 select.innerHTML =
-                  '<option value="">Chưa có địa chỉ nào</option>';
+                  '<option value="">Chưa có địa chỉ nào - Vui lòng thêm địa chỉ</option>';
+                
+                // Hiển thị thông báo nhỏ bên dưới select
+                const addressContainer = select.closest('div');
+                let noticeElement = addressContainer.querySelector('.address-notice');
+                if (!noticeElement) {
+                  noticeElement = document.createElement('small');
+                  noticeElement.className = 'address-notice text-muted';
+                  noticeElement.style.fontSize = '0.875rem';
+                  addressContainer.appendChild(noticeElement);
+                }
+                noticeElement.textContent = '💡 Bạn có thể thêm địa chỉ mới bằng cách nhấn nút "Thêm địa chỉ +" bên dưới';
+                
+                // Xóa thông tin địa chỉ nếu có
+                const infoElement = addressContainer.querySelector('.address-info');
+                if (infoElement) {
+                  infoElement.remove();
+                }
               }
             })
-            .catch(() => {
+            .catch((error) => {
+              console.error("Error loading addresses:", error);
               const select = document.getElementById(
                 "select-address-form-customer"
               );

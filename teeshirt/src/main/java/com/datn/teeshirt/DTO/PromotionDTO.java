@@ -19,5 +19,4 @@ public class PromotionDTO {
     private List<Long> productIds;
     private List<Long> variantIds;
     private List<Long> categoryIds;
-    private String applyType;
 }

@@ -1,6 +1,7 @@
 package com.datn.teeshirt.Service;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.List;
@@ -13,6 +14,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.client.RestTemplate;
 
 import com.datn.teeshirt.DTO.OrderCreateRequestDTO;
 import com.datn.teeshirt.DTO.OrderDetailDTO;
@@ -39,7 +41,11 @@ import com.datn.teeshirt.Repository.ShippingAddressRepository;
 
 @Service
 public class OrderService {
-
+    
+    // Cache để tránh gọi API nhiều lần
+    private final Map<String, String> provinceCache = new HashMap<>();
+    private final Map<String, String> districtCache = new HashMap<>();
+    private final Map<String, String> wardCache = new HashMap<>();
     @Autowired
     private OrderRepository orderRepository;
 
@@ -68,15 +74,35 @@ public class OrderService {
     private AddressService addressService;
 
     public Page<Order> getAllOrders(Pageable pageable) {
-        return orderRepository.findAll(pageable);
+        return orderRepository.findAllOrderByCreatedAtDesc(pageable);
     }
 
     public Page<Order> getOrdersByStatus(String status, Pageable pageable) {
-        return orderRepository.findByStatus(status, pageable);
+        return orderRepository.findByStatusOrderByCreatedAtDesc(status, pageable);
+    }
+
+    public Page<Order> getOrdersByOrderType(String orderType, Pageable pageable) {
+        return orderRepository.findByOrderTypeOrderByCreatedAtDesc(orderType, pageable);
+    }
+
+    public Page<Order> getOrdersByCreatedDate(LocalDate createdDate, Pageable pageable) {
+        return orderRepository.findByCreatedDateOrderByCreatedAtDesc(createdDate, pageable);
     }
 
     public Page<Order> searchOrders(String keyword, Pageable pageable) {
-        return orderRepository.searchOrders(keyword, pageable);
+        // Kiểm tra xem keyword có phải là số hoặc có format ORD# không
+        Long orderId = null;
+        try {
+            // Loại bỏ các ký tự không phải số từ keyword
+            String numericPart = keyword.replaceAll("[^0-9]", "");
+            if (!numericPart.isEmpty()) {
+                orderId = Long.parseLong(numericPart);
+            }
+        } catch (NumberFormatException e) {
+            // Nếu không parse được, set orderId = null
+        }
+        
+        return orderRepository.searchOrders(keyword, orderId, pageable);
     }
 
     public Optional<Order> getOrderById(Long orderId) {
@@ -97,8 +123,12 @@ public class OrderService {
             order.setFinalAmount(calculateFinalAmount(totalAmount, shippingFee, discountAmount));
         }
         
-        // Đặt trạng thái mặc định
-        order.setStatus("pending");
+        // Đặt trạng thái mặc định dựa trên loại đơn hàng
+        String defaultStatus = "pending";
+        if ("offline".equals(order.getOrderType())) {
+            defaultStatus = "delivered"; // Đơn hàng offline được coi như đã giao xong
+        }
+        order.setStatus(defaultStatus);
         order.setCreatedAt(LocalDateTime.now());
         order.setUpdatedAt(LocalDateTime.now());
         
@@ -107,7 +137,7 @@ public class OrderService {
         // Tạo bản ghi trạng thái đầu tiên
         OrderStatus initialStatus = OrderStatus.builder()
                 .order(savedOrder)
-                .statusName("pending")
+                .statusName(defaultStatus)
                 .previousStatus(null)
                 .updatedBy("system")
                 .note("Đơn hàng được tạo")
@@ -125,7 +155,7 @@ public class OrderService {
         // Validation
         if (orderDTO.getItems() == null || orderDTO.getItems().isEmpty()) {
             throw new IllegalArgumentException("Đơn hàng phải có ít nhất một sản phẩm");
-        }
+        }      
         if (orderDTO.getPayment() == null) {
             throw new IllegalArgumentException("Thông tin thanh toán không được để trống");
         }
@@ -154,15 +184,21 @@ public class OrderService {
 
         // Tạo Order với timestamp unique
         LocalDateTime now = LocalDateTime.now();
-        Order order = Order.builder()
-                .customer(customer)
+        
+        // Đặt trạng thái mặc định dựa trên loại đơn hàng
+        String defaultStatus = "pending";
+        if ("offline".equals(orderDTO.getOrderType())) {
+            defaultStatus = "delivered"; // Đơn hàng offline được coi như đã giao xong
+        }
+        Order order = Order.builder()                
+        		.customer(customer)
                 .totalAmount(finalAmount.add(orderDTO.getDiscountAmount() != null ? orderDTO.getDiscountAmount() : BigDecimal.ZERO))
                 .shippingFee(orderDTO.getShippingFee() != null ? orderDTO.getShippingFee() : BigDecimal.ZERO)
                 .discountAmount(orderDTO.getDiscountAmount() != null ? orderDTO.getDiscountAmount() : BigDecimal.ZERO)
                 .finalAmount(finalAmount)
                 .orderType(orderDTO.getOrderType())
                 .note(orderDTO.getNote())
-                .status("pending") 
+                .status(defaultStatus) 
                 .createdAt(now)
                 .updatedAt(now)
                 .build();
@@ -220,14 +256,26 @@ public class OrderService {
         }
         // Create Payment
         if (orderDTO.getPayment() != null) {
-            PaymentDTO paymentDTO = orderDTO.getPayment();
-            // Tạo payment cho cả COD và VNPAY với status pending
+			PaymentDTO paymentDTO = orderDTO.getPayment();
+            
+            // Xác định payment type và status dựa trên loại đơn hàng
+            Payment.PaymentType paymentType = paymentDTO.getPaymentType();
+            String paymentStatus = "pending";
+            LocalDateTime paymentDate = null;
+            
+            // Nếu là đơn hàng offline (tại quầy), luôn sử dụng COD và completed
+            if ("offline".equals(orderDTO.getOrderType())) {
+                paymentType = Payment.PaymentType.COD;
+                paymentStatus = "completed";
+                paymentDate = LocalDateTime.now();
+            }
+            
             Payment payment = Payment.builder()
                     .order(savedOrder)
-                    .paymentType(paymentDTO.getPaymentType())
+                    .paymentType(paymentType)
                     .amount(paymentDTO.getAmount())
-                    .paymentStatus("pending") // Luôn là pending khi tạo đơn hàng
-                    .paymentDate(null)
+                    .paymentStatus(paymentStatus)
+                    .paymentDate(paymentDate)
                     .transactionId(null)
                     .paymentDetails(paymentDTO.getPaymentDetails())
                     .build();
@@ -236,7 +284,7 @@ public class OrderService {
         // Tạo bản ghi trạng thái đầu tiên
         OrderStatus initialStatus = OrderStatus.builder()
                 .order(savedOrder)
-                .statusName("pending")
+                .statusName(defaultStatus)
                 .previousStatus(null)
                 .updatedBy("system")
                 .note("Đơn hàng được tạo")
@@ -262,10 +310,17 @@ public class OrderService {
         }
         // Lưu trạng thái cũ trước khi cập nhật
         String previousStatus = order.getStatus();
+        
+        // Nếu chuyển sang cancelled hoặc returned, trả lại số lượng hàng
+        if ("cancelled".equals(newStatus) || "returned".equals(newStatus)) {
+            returnInventoryToStock(order, "Chuyển sang trạng thái: " + newStatus);
+        }
+        
         // Cập nhật trạng thái đơn hàng
         order.setStatus(newStatus);
         order.setUpdatedAt(LocalDateTime.now());
         orderRepository.save(order);
+        
         // Nếu chuyển sang delivered và là COD thì cập nhật payment sang completed
         if ("delivered".equals(newStatus)) {
             java.util.List<Payment> payments = paymentRepository.findByOrder_OrderId(orderId);
@@ -278,6 +333,7 @@ public class OrderService {
                 }
             }
         }
+        
         // Tạo bản ghi lịch sử trạng thái
         OrderStatus status = OrderStatus.builder()
                 .order(order)
@@ -302,13 +358,32 @@ public class OrderService {
         Order order = orderRepository.findById(orderId)
                 .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy đơn hàng"));
         
-        order.setNote(note);
+        // Thêm "(admin)" vào ghi chú nếu chưa có
+        String finalNote = note;
+        if (note != null && !note.trim().isEmpty() && !note.contains("(admin)")) {
+            finalNote = "(admin) " + note;
+        }
+        
+        order.setNote(finalNote);
         order.setUpdatedAt(LocalDateTime.now());
         orderRepository.save(order);
     }
 
     @Transactional
     public void cancelOrder(Long orderId, String reason) {
+        // Kiểm tra xem đơn hàng có thể hủy không
+        Order order = orderRepository.findById(orderId)
+                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy đơn hàng"));
+        
+        OrderStatusEnum currentStatus = getOrderStatusEnum(order.getStatus());
+        if (currentStatus == null || !OrderStatusEnum.canBeCancelled(currentStatus)) {
+            throw new IllegalArgumentException("Không thể hủy đơn hàng ở trạng thái '" + 
+                (currentStatus != null ? currentStatus.getDisplayName() : order.getStatus()) + "'");
+        }
+        
+        // Trả lại số lượng hàng
+        returnInventoryToStock(order, "Hủy đơn hàng");
+        
         updateOrderStatus(orderId, "cancelled", reason, "admin", false);
     }
 
@@ -361,6 +436,26 @@ public class OrderService {
         return statusEnum != null && OrderStatusEnum.canBeCancelled(statusEnum);
     }
 
+    /**
+     * Trả lại số lượng hàng cho đơn hàng
+     */
+    private void returnInventoryToStock(Order order, String reason) {
+        if (order.getOrderItems() != null && !order.getOrderItems().isEmpty()) {
+            for (OrderItem orderItem : order.getOrderItems()) {
+                ProductVariant variant = orderItem.getVariant();
+                if (variant != null) {
+                    // Cộng lại số lượng đã trừ khi tạo đơn hàng
+                    variant.setQuantityInStock(variant.getQuantityInStock() + orderItem.getQuantity());
+                    productVariantRepository.save(variant);
+                    
+                    System.out.println("Đã trả lại " + orderItem.getQuantity() + " sản phẩm " + 
+                        (variant.getProduct() != null ? variant.getProduct().getName() : "Unknown") + 
+                        " cho variant ID: " + variant.getVariantId() + " - Lý do: " + reason);
+                }
+            }
+        }
+    }
+
     // Các method khác cho việc tính toán giá
     public BigDecimal calculateTotalAmount(List<OrderItem> items) {
         return items.stream()
@@ -398,13 +493,29 @@ public class OrderService {
         if (order.getShippingAddress() != null) {
             dto.setShippingName(order.getShippingAddress().getName());
             dto.setShippingPhone(order.getShippingAddress().getPhone());
+            
             // Tạo địa chỉ đầy đủ từ các thành phần
-            String fullAddress = addressService.buildFullAddress(
-                order.getShippingAddress().getSpecificAddress(),
-                order.getShippingAddress().getProvinceId(),
-                order.getShippingAddress().getWardId()
-            );
-            dto.setShippingAddress(fullAddress);
+            StringBuilder fullAddress = new StringBuilder();
+            fullAddress.append(order.getShippingAddress().getSpecificAddress());
+            
+            // Thêm thông tin tỉnh/thành phố, quận/huyện, phường/xã
+            try {
+                // Lấy tên phường/xã
+                String wardName = getWardNameById(order.getShippingAddress().getWardId());
+                if (wardName != null && !wardName.equals("Không xác định")) {
+                    fullAddress.append(", ").append(wardName);
+                }             
+                // Lấy tên tỉnh/thành phố
+                String provinceName = getProvinceNameById(order.getShippingAddress().getProvinceId());
+                if (provinceName != null && !provinceName.equals("Không xác định")) {
+                    fullAddress.append(", ").append(provinceName);
+                }
+            } catch (Exception e) {
+                // Nếu có lỗi khi lấy tên địa chỉ, chỉ hiển thị địa chỉ cụ thể
+                System.err.println("Lỗi khi lấy tên địa chỉ: " + e.getMessage());
+            }
+            
+            dto.setShippingAddress(fullAddress.toString());
         }
         
         // Payment info
@@ -413,8 +524,11 @@ public class OrderService {
             dto.setPaymentType(payment.getPaymentType().name());
             dto.setPaymentStatus(payment.getPaymentStatus());
             dto.setPaymentAmount(payment.getAmount());
-            
-
+        } else {
+            // Nếu không có payment record, set null để frontend xử lý
+            dto.setPaymentType(null);
+            dto.setPaymentStatus(null);
+            dto.setPaymentAmount(null);
         }
         
         // Order items
@@ -498,5 +612,68 @@ public class OrderService {
         }
         
         return dto;
+    }
+
+    // Method to get ward name by ID using API
+    private String getWardNameById(String wardId) {
+        if (wardId == null || wardId.trim().isEmpty()) {
+            return "Không xác định";
+        }
+        if (wardCache.containsKey(wardId)) {
+            return wardCache.get(wardId);
+        }
+        try {
+            RestTemplate restTemplate = new RestTemplate();
+            String url = "https://provinces.open-api.vn/api/w/" + wardId;
+            Map<String, Object> response = restTemplate.getForObject(url, Map.class);
+            String name = response != null && response.containsKey("name") ? (String) response.get("name") : "Không xác định";
+            wardCache.put(wardId, name);
+            return name;
+        } catch (Exception e) {
+            wardCache.put(wardId, "Không xác định");
+            return "Không xác định";
+        }
+    }
+
+    // Method to get district name by ID using API
+    private String getDistrictNameById(String districtId) {
+        if (districtId == null || districtId.trim().isEmpty()) {
+            return "Không xác định";
+        }
+        if (districtCache.containsKey(districtId)) {
+            return districtCache.get(districtId);
+        }
+        try {
+            RestTemplate restTemplate = new RestTemplate();
+            String url = "https://provinces.open-api.vn/api/d/" + districtId;
+            Map<String, Object> response = restTemplate.getForObject(url, Map.class);
+            String name = response != null && response.containsKey("name") ? (String) response.get("name") : "Không xác định";
+            districtCache.put(districtId, name);
+            return name;
+        } catch (Exception e) {
+            districtCache.put(districtId, "Không xác định");
+            return "Không xác định";
+        }
+    }
+
+    // Method to get province name by ID using API
+    private String getProvinceNameById(String provinceId) {
+        if (provinceId == null || provinceId.trim().isEmpty()) {
+            return "Không xác định";
+        }
+        if (provinceCache.containsKey(provinceId)) {
+            return provinceCache.get(provinceId);
+        }
+        try {
+            RestTemplate restTemplate = new RestTemplate();
+            String url = "https://provinces.open-api.vn/api/p/" + provinceId;
+            Map<String, Object> response = restTemplate.getForObject(url, Map.class);
+            String name = response != null && response.containsKey("name") ? (String) response.get("name") : "Không xác định";
+            provinceCache.put(provinceId, name);
+            return name;
+        } catch (Exception e) {
+            provinceCache.put(provinceId, "Không xác định");
+            return "Không xác định";
+        }
     }
 }

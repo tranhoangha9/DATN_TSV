@@ -203,7 +203,6 @@ function confirmVariant(productId, name, price, category, image) {
   }
   renderCart();
   document.getElementById("variantModal").remove();
-  showToast("Đã thêm vào giỏ hàng!");
 }
 
 // Cập nhật hàm updateVariantStock
@@ -335,11 +334,20 @@ async function completeTransaction() {
       carts[activeOrder] = {};
       renderCart();
 
-      // Đảm bảo payment type được giữ nguyên từ frontend
+      // Đảm bảo payment type được giữ nguyên từ frontend và thêm thông tin khách hàng
       const invoiceData = {
         ...orderData,
         ...orderResult,
         items,
+        // Thêm thông tin khách hàng nếu có
+        customer: selectedCustomer
+          ? {
+              customerId: selectedCustomer.customerId,
+              name: selectedCustomer.name,
+              phone: selectedCustomer.phoneNumber || selectedCustomer.phone,
+              email: selectedCustomer.email,
+            }
+          : null,
         payment: {
           ...orderData.payment,
           ...(orderResult.payment || {}),
@@ -376,9 +384,15 @@ function showInvoice(order) {
     now.getMinutes()
   )}`;
 
-  // Xử lý thông tin giao hàng
+  // Xử lý thông tin khách hàng
   let shippingInfo = "";
-  if (order.shippingAddressId || order.shippingAddress) {
+
+  // Ưu tiên hiển thị thông tin khách hàng đã chọn
+  if (order.customer) {
+    shippingInfo = `
+  <div><strong>Khách hàng:</strong> ${order.customer.name}</div>
+`;
+  } else if (order.shippingAddressId || order.shippingAddress) {
     if (order.shippingAddress) {
       // Tạo địa chỉ đầy đủ
       let fullAddress = order.shippingAddress.specificAddress || "";
@@ -467,7 +481,7 @@ function showInvoice(order) {
   }</p>
 </div>
 <div class="invoice-info">
-  <h6>Thông tin giao hàng:</h6>
+  <h6>Thông tin khách hàng:</h6>
   ${shippingInfo}
 </div>
 <div class="table-responsive invoice-table">
@@ -567,10 +581,10 @@ function exportToPDF() {
   y += 7;
   doc.text(`Nhân viên: ${document.getElementById("createdBy").value}`, 14, y);
 
-  // Thông tin khách hàng/giao hàng
+  // Thông tin khách hàng
   y += 10;
   doc.setFontSize(11);
-  doc.text("Thông tin giao hàng:", 14, y);
+  doc.text("Thông tin khách hàng:", 14, y);
   y += 7;
   doc.setFontSize(10);
   const shippingInfo = document.querySelectorAll(".invoice-info")[1];
@@ -816,7 +830,6 @@ function selectCustomer(id) {
       </li>
   `;
 }
-
 
 function renderCart() {
   let cart = carts[activeOrder];
@@ -1265,7 +1278,6 @@ function selectCustomerUI(cus) {
     </div>
   `;
 
-
   showToast(`Đã chọn khách hàng: ${cus.name}`, "success");
 }
 
@@ -1281,13 +1293,9 @@ function changeCustomer() {
   document.getElementById("wardSelect").value = "";
   customerAddresses = [];
 
-
-
   // Tự động mở modal để chọn lại khách hàng
   openSelectCustomerModal();
 }
-
-
 
 function toggleCustomerSelection() {
   const isSelect = document.getElementById("selectCustomer").checked;
@@ -1309,7 +1317,6 @@ function toggleCustomerSelection() {
     openSelectCustomerModal();
   } else {
     // Khi chuyển về "Khách lẻ", ẩn form giao hàng nếu đang hiển thị
-
   }
 }
 
@@ -1675,18 +1682,37 @@ function selectCustomerFromModal(
   // Hiển thị thông tin khách hàng đã chọn
   const customerInfoBox = document.getElementById("customerInfoBox");
   customerInfoBox.innerHTML = `
-    <div class="alert alert-info">
-      <div class="d-flex justify-content-between align-items-start">
-        <div>
-          <strong>Khách hàng đã chọn:</strong><br>
-          <strong>ID:</strong> #${customerId}<br>
-          <strong>Tên:</strong> ${customerName}<br>
-          <strong>SĐT:</strong> ${customerPhone || "N/A"}<br>
-          <strong>Email:</strong> ${customerEmail || "N/A"}
+    <div class="alert alert-info border-0">
+      <div class="d-flex justify-content-between align-items-center">
+        <div class="flex-grow-1">
+          <div class="d-flex align-items-center gap-2 mb-1">
+            <i class="fas fa-user-check text-primary"></i>
+            <strong class="text-primary">Khách hàng đã chọn</strong>
+          </div>
+          <div class="row g-2">
+            <div class="col-md-6">
+              <small class="text-muted">ID:</small>
+              <div class="fw-semibold">#${customerId}</div>
+            </div>
+            <div class="col-md-6">
+              <small class="text-muted">Tên:</small>
+              <div class="fw-semibold">${customerName}</div>
+            </div>
+            <div class="col-md-6">
+              <small class="text-muted">SĐT:</small>
+              <div class="fw-semibold">${customerPhone || "N/A"}</div>
+            </div>
+            <div class="col-md-6">
+              <small class="text-muted">Email:</small>
+              <div class="fw-semibold">${customerEmail || "N/A"}</div>
+            </div>
+          </div>
         </div>
-        <button class="btn btn-outline-secondary btn-sm" onclick="changeCustomer()">
-          <i class="fas fa-edit me-1"></i>Thay đổi
-        </button>
+        <div class="ms-3">
+          <button class="btn btn-outline-secondary btn-sm" onclick="changeCustomer()">
+            <i class="fas fa-edit me-1"></i>Thay đổi
+          </button>
+        </div>
       </div>
     </div>
   `;
@@ -1694,8 +1720,6 @@ function selectCustomerFromModal(
 
   // Ẩn phần tìm kiếm
   document.getElementById("customerSearchBox").style.display = "none";
-
-
 
   showToast(`Đã chọn khách hàng: ${customerName}`, "success");
 }

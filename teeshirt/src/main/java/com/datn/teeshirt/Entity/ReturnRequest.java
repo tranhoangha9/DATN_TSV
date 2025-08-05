@@ -50,7 +50,7 @@ public class ReturnRequest {
     @Default
     @Column(name = "return_status", nullable = false, length = 20)
     @Enumerated(EnumType.STRING)
-    private ReturnStatus returnStatus = ReturnStatus.PENDING;
+    private ReturnStatus returnStatus = ReturnStatus.pending;
 
     @Column(name = "return_type", nullable = false, length = 20)
     @Enumerated(EnumType.STRING)
@@ -96,14 +96,14 @@ public class ReturnRequest {
     private List<ReturnRequestItem> returnRequestItems;
 
     public enum ReturnStatus {
-        PENDING, APPROVED, REJECTED, COMPLETED, CANCELLED
+        pending, approved, rejected, completed, cancelled
     }
 
     public enum ReturnType {
-        REFUND, EXCHANGE
+        refund, exchange
     }
 
     public enum RefundStatus {
-        PENDING, COMPLETED, FAILED
+        pending, completed, failed
     }
 } 

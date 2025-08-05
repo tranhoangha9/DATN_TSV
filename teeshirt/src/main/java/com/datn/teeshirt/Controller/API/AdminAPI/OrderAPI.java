@@ -14,11 +14,13 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 
 import com.datn.teeshirt.Controller.ResponseObject;
 import com.datn.teeshirt.Entity.Order;
@@ -26,6 +28,7 @@ import com.datn.teeshirt.Entity.OrderStatus;
 import com.datn.teeshirt.Repository.OrderRepository;
 import com.datn.teeshirt.Repository.OrderStatusRepository;
 import com.datn.teeshirt.Service.OrderService;
+import com.datn.teeshirt.Service.ReturnRequestService;
 
 @RestController
 @RequestMapping("/api/admin/orders")
@@ -39,6 +42,9 @@ public class OrderAPI {
 
     @Autowired
     private OrderStatusRepository orderStatusRepository;
+
+    @Autowired
+    private ReturnRequestService returnRequestService;
 
     @GetMapping
     public ResponseEntity<ResponseObject> getAllOrders(
@@ -319,6 +325,38 @@ public class OrderAPI {
             return ResponseEntity.ok(new ResponseObject("ok", "Hủy đơn hàng thành công", null));
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(new ResponseObject("error", "Hủy đơn hàng thất bại", e.getMessage()));
+        }
+    }
+
+    @PostMapping("/{orderId}/cancel")
+    public ResponseEntity<ResponseObject> adminCancelOrder(@PathVariable Long orderId, @RequestBody(required = false) Map<String, String> request) {
+        try {
+            String reason = request != null ? request.get("reason") : "Huỷ bởi admin";
+            orderService.cancelOrder(orderId, reason);
+            return ResponseEntity.ok(new ResponseObject("ok", "Hủy đơn hàng thành công", null));
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(new ResponseObject("error", "Hủy đơn hàng thất bại", e.getMessage()));
+        }
+    }
+
+    @PostMapping("/{orderId}/return-request")
+    public ResponseEntity<ResponseObject> adminCreateReturnRequest(
+            @PathVariable Long orderId,
+            @RequestParam("reason") String reason,
+            @RequestParam("description") String description,
+            @RequestParam("products") String productsJson,
+            @RequestParam(value = "images", required = false) List<MultipartFile> images,
+            @RequestParam("returnType") String returnType) {
+        try {
+            // Gọi service để tạo return request - sử dụng customerId = null cho admin
+            String result = returnRequestService.createReturnRequest(orderId, reason, description, productsJson, images, null, returnType);
+            if (result.contains("thành công")) {
+                return ResponseEntity.ok(new ResponseObject("ok", result, null));
+            } else {
+                return ResponseEntity.badRequest().body(new ResponseObject("error", result, null));
+            }
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(new ResponseObject("error", "Tạo yêu cầu hoàn trả thất bại", e.getMessage()));
         }
     }
 }

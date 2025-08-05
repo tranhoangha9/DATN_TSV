@@ -26,8 +26,12 @@ public interface ReturnRequestRepository extends JpaRepository<ReturnRequest, Lo
     @Query("SELECT r FROM ReturnRequest r WHERE (:status IS NULL OR r.returnStatus = :status) " +
            "AND (:keyword IS NULL OR CAST(r.order.orderId AS string) LIKE %:keyword% " +
            "OR LOWER(r.customer.name) LIKE LOWER(CONCAT('%', :keyword, '%')) " +
-           "OR r.customer.phone LIKE CONCAT('%', :keyword, '%'))")
+           "OR r.customer.phone LIKE CONCAT('%', :keyword, '%')) " +
+           "ORDER BY r.requestDate DESC")
     Page<ReturnRequest> searchByStatusAndKeyword(@Param("status") ReturnRequest.ReturnStatus status,
                                                 @Param("keyword") String keyword,
                                                 Pageable pageable);
+
+       @Query("Select r From ReturnRequest r where r.order.orderId = :orderId")
+       ReturnRequest findByOrderId(@Param("orderId") Long orderId);
 }

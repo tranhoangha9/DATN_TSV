@@ -45,6 +45,9 @@ public class Coupon {
     @Column(name = "min_order_value", precision = 10, scale = 2)
     private BigDecimal minOrderValue;
 
+    @Column(name = "max_discount_amount", precision = 10, scale = 2)
+    private BigDecimal maxDiscountAmount;
+
     @Column(name = "start_date", nullable = false)
     private LocalDateTime startDate;
 
@@ -55,7 +58,7 @@ public class Coupon {
     private Integer maxUsage;
 
     @Column(name = "type", nullable = false, length = 20)
-    private String type; // 'percentage' hoặc 'fixed'
+    private String type; // 'percentage' only
 
     @Default
     @Column(name = "usage_count")

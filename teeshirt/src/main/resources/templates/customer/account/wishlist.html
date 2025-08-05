@@ -162,7 +162,6 @@
                 .then((res) => res.json())
                 .then((data) => {
                   if (data.status === "ok") {
-                    showAlert("Đã thêm vào giỏ hàng!");
                     updateCartBadge();
                   } else if (data.status === "error") {
                     showAlert(

@@ -1,6 +1,7 @@
 package com.datn.teeshirt.Repository;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -48,4 +49,21 @@ public interface ProductVariantRepository extends JpaRepository<ProductVariant, 
     
     // Method cho frontend
     boolean existsByBarcode(String barcode);
+    
+    // Dashboard methods
+    @Query("SELECT COUNT(pv) FROM ProductVariant pv WHERE pv.quantityInStock <= 10 AND pv.quantityInStock > 0 AND pv.isActive = true AND pv.deletedAt IS NULL")
+    Long countLowStockProducts();
+    
+    @Query("SELECT COUNT(pv) FROM ProductVariant pv WHERE pv.quantityInStock = 0 AND pv.isActive = true AND pv.deletedAt IS NULL")
+    Long countOutOfStockProducts();
+    
+    @Query("SELECT p.productId as productId, p.name as productName, c.name as colorName, s.name as sizeName, pv.quantityInStock as stock " +
+           "FROM ProductVariant pv " +
+           "JOIN pv.product p " +
+           "JOIN pv.color c " +
+           "JOIN pv.size s " +
+           "WHERE pv.quantityInStock <= 10 AND pv.quantityInStock > 0 AND pv.isActive = true AND pv.deletedAt IS NULL " +
+           "ORDER BY pv.quantityInStock ASC " +
+           "LIMIT :limit")
+    List<Map<String, Object>> findLowStockProducts(@Param("limit") int limit);
 }

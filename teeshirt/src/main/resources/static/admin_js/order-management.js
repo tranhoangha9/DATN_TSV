@@ -89,13 +89,25 @@ function resetFilters() {
     loadOrders();
 }
 
+function formatDateForAPI(dateString) {
+    if (!dateString) return null;
+    const date = new Date(dateString);
+    if (isNaN(date.getTime())) return null;
+    return date.toISOString().split('T')[0]; // Format: yyyy-MM-dd
+}
+
 async function loadOrders() {
     showTableLoading(true);
     let url = `/api/admin/orders?page=${currentPage}&size=${pageSize}`;
     if (currentKeyword) url += `&keyword=${encodeURIComponent(currentKeyword)}`;
     if (currentStatus) url += `&status=${encodeURIComponent(currentStatus)}`;
     if (currentOrderType) url += `&orderType=${encodeURIComponent(currentOrderType)}`;
-    if (currentDate) url += `&createdDate=${currentDate}`;
+    if (currentDate) {
+        const formattedDate = formatDateForAPI(currentDate);
+        if (formattedDate) {
+            url += `&createdDate=${formattedDate}`;
+        }
+    }
 
     console.log('Loading orders with URL:', url);
     
@@ -161,7 +173,7 @@ function renderOrders(orders) {
                     <a href="/admin/order/${order.orderId}" class="btn btn-sm btn-primary" title="Xem chi tiết">
                         <i class="fa-solid fa-eye"></i>
                     </a>
-                    ${order.status !== 'cancelled' && order.status !== 'delivered' && order.status !== 'returned' ? 
+                    ${order.status === 'pending' || order.status === 'pending_payment' ? 
                         `<button class="btn btn-sm btn-danger ms-2" onclick="openCancelOrder(${order.orderId})" title="Hủy đơn hàng">
                             <i class="fa-solid fa-trash"></i>
                         </button>` : 
@@ -175,20 +187,13 @@ function renderOrders(orders) {
 // Hàm mapping trạng thái đơn hàng sang tiếng Việt
 function getOrderStatusVN(status) {
     const map = {
-        'pending_payment': 'Chờ thanh toán',
-        'pending_confirmation': 'Chờ xác nhận',
+        'pending': 'Chờ xác nhận',
         'confirmed': 'Đã xác nhận',
         'processing': 'Đang xử lý',
-        'ready_to_ship': 'Sẵn sàng giao',
         'shipping': 'Đang giao',
-        'out_for_delivery': 'Đang giao hàng',
         'delivered': 'Đã giao',
-        'completed': 'Hoàn thành',
-        'cancelled': 'Đã hủy',
-        'returned': 'Đã trả hàng',
-        'refunded': 'Đã hoàn tiền',
-        'failed_delivery': 'Giao thất bại',
-        'expired': 'Hết hạn'
+        'cancelled': 'Đã huỷ',
+        'returned': 'Trả hàng'
     };
     return map[status] || status;
 }
@@ -204,20 +209,13 @@ function getOrderTypeVN(type) {
 
 function getStatusColor(status) {
     switch (status) {
-        case 'pending_payment': return 'warning';
-        case 'pending_confirmation': return 'warning';
+        case 'pending': return 'secondary';
         case 'confirmed': return 'info';
         case 'processing': return 'info';
-        case 'ready_to_ship': return 'primary';
         case 'shipping': return 'primary';
-        case 'out_for_delivery': return 'primary';
         case 'delivered': return 'success';
-        case 'completed': return 'success';
         case 'cancelled': return 'danger';
-        case 'returned': return 'secondary';
-        case 'refunded': return 'secondary';
-        case 'failed_delivery': return 'danger';
-        case 'expired': return 'secondary';
+        case 'returned': return 'warning';
         default: return 'secondary';
     }
 }
@@ -261,6 +259,14 @@ async function openCancelOrder(orderId) {
         showToast('Không tìm thấy đơn hàng', 'danger');
         return;
     }
+    
+    // Kiểm tra xem đơn hàng có thể hủy không
+    const canCancelStatuses = ['pending', 'pending_payment'];
+    if (!canCancelStatuses.includes(order.status)) {
+        showToast('Không thể hủy đơn hàng ở trạng thái hiện tại!', 'warning');
+        return;
+    }
+    
     document.getElementById('cancelOrderId').textContent = `#ORD${order.orderId}`;
     document.getElementById('cancelReason').value = '';
     

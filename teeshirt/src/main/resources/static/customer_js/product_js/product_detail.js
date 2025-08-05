@@ -445,7 +445,6 @@ async function addToCart(variantId, quantity) {
     }
     updateCartBadge();
     renderCartOffcanvas();
-    showToast('Đã thêm vào giỏ hàng!');
 }
 
 

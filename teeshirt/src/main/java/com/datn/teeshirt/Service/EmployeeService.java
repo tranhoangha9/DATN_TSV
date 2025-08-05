@@ -91,11 +91,11 @@ public class EmployeeService {
         return EmployeeDTO.fromEntity(updatedEmployee);
     }
 
-    // Delete employee (soft delete by updating status to INACTIVE)
+    // Delete employee (soft delete by updating status to inactive)
     @Transactional
     public void setEmployeeInactive(Long id) {
         Employee employee = employeeRepository.findById(id).orElseThrow();
-        employee.setStatus("INACTIVE");
+        employee.setStatus("inactive");
         employeeRepository.save(employee);
     }
 

@@ -2,12 +2,35 @@ package com.datn.teeshirt.Repository;
 
 import com.datn.teeshirt.Entity.OrderItem;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 
 @Repository
 public interface OrderItemRepository extends JpaRepository<OrderItem, Long> {
     List<OrderItem> findByOrder_OrderId(Long orderId);
     List<OrderItem> findByVariant_VariantId(Long variantId);
+    Optional<OrderItem> findByOrder_OrderIdAndVariant_VariantId(Long orderId, Long variantId);
+    
+    // Dashboard methods
+    @Query("SELECT COUNT(oi) FROM OrderItem oi WHERE oi.order.createdAt BETWEEN :startDate AND :endDate")
+    Long countProductsSold(@Param("startDate") LocalDateTime startDate, @Param("endDate") LocalDateTime endDate);
+    
+    @Query("SELECT COUNT(oi) FROM OrderItem oi WHERE oi.order.createdAt BETWEEN :startDate AND :endDate")
+    Long countProductsSoldByDateRange(@Param("startDate") LocalDateTime startDate, @Param("endDate") LocalDateTime endDate);
+    
+    @Query("SELECT p.productId as productId, p.name as productName, SUM(oi.quantity) as totalSold, SUM(oi.quantity * oi.price) as totalRevenue " +
+           "FROM OrderItem oi " +
+           "JOIN oi.variant v " +
+           "JOIN v.product p " +
+           "WHERE oi.order.createdAt BETWEEN :startDate AND :endDate " +
+           "GROUP BY p.productId, p.name " +
+           "ORDER BY totalSold DESC " +
+           "LIMIT :limit")
+    List<Map<String, Object>> findTopProducts(@Param("startDate") LocalDateTime startDate, @Param("endDate") LocalDateTime endDate, @Param("limit") int limit);
 } 

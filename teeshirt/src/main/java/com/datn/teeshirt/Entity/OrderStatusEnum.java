@@ -1,14 +1,13 @@
 package com.datn.teeshirt.Entity;
 
 public enum OrderStatusEnum {
-    PENDING_PAYMENT("pending_payment", "Chờ thanh toán", "Đơn hàng đã được tạo, chờ thanh toán"),
     PENDING("pending", "Chờ xác nhận", "Đơn hàng đã được tạo, chờ xác nhận"),
     CONFIRMED("confirmed", "Đã xác nhận", "Đơn hàng đã được xác nhận"),
-    PROCESSING("processing", "Đang chuẩn bị hàng", "Đơn hàng đang được chuẩn bị"),
-    SHIPPING("shipping", "Đang giao hàng", "Đơn hàng đang được giao"),
-    DELIVERED("delivered", "Đã giao hàng", "Đơn hàng đã giao thành công"),
+    PROCESSING("processing", "Đang xử lý", "Đơn hàng đang được xử lý"),
+    SHIPPING("shipping", "Đang giao", "Đơn hàng đang được giao"),
+    DELIVERED("delivered", "Đã giao", "Đơn hàng đã giao thành công"),
     CANCELLED("cancelled", "Đã huỷ", "Đơn hàng đã bị huỷ"),
-    RETURNED("returned", "Hoàn trả", "Đơn hàng đã hoàn trả");
+    RETURNED("returned", "Trả hàng", "Đơn hàng đã trả hàng");
 
     private final String code;
     private final String displayName;
@@ -51,18 +50,16 @@ public enum OrderStatusEnum {
         }
         // Chỉ cho phép chuyển tiếp đúng thứ tự
         switch (currentStatus) {
-            case PENDING_PAYMENT:
-                return newStatus == PENDING || newStatus == CANCELLED;
             case PENDING:
                 return newStatus == CONFIRMED || newStatus == CANCELLED;
             case CONFIRMED:
-                return newStatus == PROCESSING || newStatus == CANCELLED;
+                return newStatus == PROCESSING;
             case PROCESSING:
-                return newStatus == SHIPPING || newStatus == CANCELLED;
+                return newStatus == SHIPPING;
             case SHIPPING:
-                return newStatus == DELIVERED || newStatus == CANCELLED;
+                return newStatus == DELIVERED;
             case DELIVERED:
-                return newStatus == RETURNED;
+                return newStatus == RETURNED; // Cho phép chuyển sang returned
             default:
                 return false;
         }
@@ -73,8 +70,6 @@ public enum OrderStatusEnum {
             return null;
         }
         switch (currentStatus) {
-            case PENDING_PAYMENT:
-                return PENDING;
             case PENDING:
                 return CONFIRMED;
             case CONFIRMED:
@@ -84,7 +79,7 @@ public enum OrderStatusEnum {
             case SHIPPING:
                 return DELIVERED;
             case DELIVERED:
-                return RETURNED;
+                return RETURNED; // Có thể chuyển sang returned
             default:
                 return null;
         }
@@ -95,6 +90,7 @@ public enum OrderStatusEnum {
     }
 
     public static boolean canBeCancelled(OrderStatusEnum status) {
-        return status == PENDING_PAYMENT || status == PENDING || status == CONFIRMED || status == PROCESSING || status == SHIPPING;
+        // Chỉ cho phép hủy đơn hàng ở trạng thái PENDING (chờ xác nhận)
+        return status == PENDING;
     }
 } 

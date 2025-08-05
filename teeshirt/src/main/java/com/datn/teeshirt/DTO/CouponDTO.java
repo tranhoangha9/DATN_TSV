@@ -12,11 +12,12 @@ public class CouponDTO {
     private String description;
     private BigDecimal discountValue;
     private BigDecimal minOrderValue;
+    private BigDecimal maxDiscountAmount;
     private LocalDateTime startDate;
     private LocalDateTime endDate;
     private Integer maxUsage;
     private Integer usageCount;
     private Boolean isActive;
     private String applyToCustomer;
-    private String type; // 'percentage' (giảm theo %) hoặc 'fixed' (giảm số tiền cố định). Nếu giảm 50% thì type phải là 'percentage', nếu giảm 50.000đ thì type là 'fixed'.
+    private String type; // 'percentage' only
 } 

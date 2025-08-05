@@ -344,9 +344,9 @@ public class AccountController {
         if (currentCustomer == null) {
             return ResponseEntity.ok(new ResponseObject("false", "Không tìm thấy thông tin khách hàng", null));
         }
-        boolean success = returnRequestService.createReturnRequest(orderId, reason, description, productsJson, images,
+        String success = returnRequestService.createReturnRequest(orderId, reason, description, productsJson, images,
                 currentCustomer.getCustomerId(), returnType);
-        if (success) {
+        if (success.equals("ok")) {
             return ResponseEntity.ok(new ResponseObject("ok", "Tạo yêu cầu hoàn trả thành công", null));
         } else {
             return ResponseEntity.ok(new ResponseObject("false", "Không thể tạo yêu cầu hoàn trả", null));

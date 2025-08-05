@@ -18,11 +18,7 @@
             <div
                 class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
                 <h1 class="h2">Chi tiết đơn hàng</h1>
-                <div class="btn-toolbar mb-2 mb-md-0">
-                    <a href="/admin/orders" class="btn btn-secondary">
-                        <i class="fas fa-arrow-left"></i> Quay lại
-                    </a>
-                </div>
+                
             </div>
 
             <!-- Order Information -->
@@ -70,21 +66,21 @@
                                             th:text="${order.orderType == 'online' ? 'Đặt online' : 'Tại quầy'}">Online</span>
                                     </p>
                                     <p><strong>Trạng thái:</strong>
-                                        <span class="badge" th:classappend="${order.status == 'pending' ? 'bg-warning' : 
-                                                                              order.status == 'confirmed' ? 'bg-info' :
-                                                                              order.status == 'processing' ? 'bg-info' :
-                                                                              order.status == 'shipping' ? 'bg-primary' :
-                                                                              order.status == 'delivered' ? 'bg-success' :
-                                                                              order.status == 'cancelled' ? 'bg-danger' :
-                                                                              order.status == 'returned' ? 'bg-secondary' :
-                                                                              'bg-secondary'}" th:text="${order.status == 'pending' ? 'Chờ xác nhận' :
-                                                         order.status == 'confirmed' ? 'Đã xác nhận' :
-                                                         order.status == 'processing' ? 'Đang chuẩn bị hàng' :
-                                                         order.status == 'shipping' ? 'Đang giao hàng' :
-                                                         order.status == 'delivered' ? 'Đã giao hàng' :
-                                                         order.status == 'cancelled' ? 'Đã huỷ' :
-                                                         order.status == 'returned' ? 'Hoàn trả' :
-                                                         order.status}">pending</span>
+                                                        <span class="badge" th:classappend="${order.status == 'pending' || order.status == 'pending_payment' ? 'bg-warning' :
+                order.status == 'confirmed' ? 'bg-info' :
+                order.status == 'processing' ? 'bg-info' :
+                order.status == 'shipping' ? 'bg-primary' :
+                order.status == 'delivered' ? 'bg-success' :
+                order.status == 'cancelled' ? 'bg-danger' :
+                order.status == 'returned' ? 'bg-secondary' :
+                'bg-secondary'}" th:text="${order.status == 'pending' || order.status == 'pending_payment' ? 'Chờ xác nhận' :
+                order.status == 'confirmed' ? 'Đã xác nhận' :
+                order.status == 'processing' ? 'Đang chuẩn bị hàng' :
+                order.status == 'shipping' ? 'Đang giao hàng' :
+                order.status == 'delivered' ? 'Đã giao hàng' :
+                order.status == 'cancelled' ? 'Đã huỷ' :
+                order.status == 'returned' ? 'Hoàn trả' :
+                order.status}">pending</span>
                                     </p>
                                 </div>
                             </div>
@@ -185,9 +181,10 @@
                                         <i class="fas fa-arrow-right me-1"></i>
                                         <span id="nextStepText">Bước tiếp theo</span>
                                     </button>
-                                    <button type="button" class="btn btn-secondary rounded-pill px-4" id="backStepBtn"
-                                        onclick="updateOrderStatusBack()">
-                                        <i class="fas fa-arrow-left me-1"></i> Quay lại
+                                    
+                                    <button type="button" class="btn btn-danger rounded-pill px-4" id="cancelOrderBtn"
+                                        onclick="openCancelOrderModal()" style="display: none;">
+                                        <i class="fas fa-times me-1"></i> Huỷ đơn hàng
                                     </button>
                                 </div>
                                 <button class="btn btn-primary" data-bs-toggle="modal"
@@ -268,6 +265,38 @@
                 </div>
             </div>
         </div>
+
+                <!-- Modal Xác nhận hủy đơn hàng -->
+        <div class="modal fade" id="cancelOrderModal" tabindex="-1" aria-labelledby="cancelOrderModalLabel" aria-hidden="true">
+            <div class="modal-dialog">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="cancelOrderModalLabel">Xác nhận hủy đơn hàng</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="alert alert-warning">
+                            <i class="fas fa-exclamation-triangle me-2"></i>
+                            <strong>Lưu ý:</strong> Hành động này không thể hoàn tác. Đơn hàng sẽ được chuyển sang trạng thái "Đã huỷ".
+                        </div>
+                        <p>Bạn có chắc chắn muốn hủy đơn hàng này không?</p>
+                        <div class="mb-3">
+                            <label for="cancelReason" class="form-label">Lý do hủy đơn hàng <span class="text-danger">*</span></label>
+                            <textarea class="form-control" id="cancelReason" rows="3" 
+                                placeholder="Nhập lý do hủy đơn hàng..." required></textarea>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
+                        <button type="button" class="btn btn-danger" id="confirmCancelBtn">
+                            <i class="fas fa-times me-1"></i> Xác nhận hủy
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+
 
         <!-- Hidden data for JavaScript -->
         <div th:if="${order}" th:data-order-id="${order.orderId}" th:data-current-status="${order.status}"

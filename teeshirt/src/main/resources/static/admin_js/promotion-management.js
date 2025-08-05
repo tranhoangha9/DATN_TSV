@@ -64,8 +64,8 @@ document.addEventListener('DOMContentLoaded', function() {
                         <tr>
                             <td>#${promotion.promotionId}</td>
                             <td>${promotion.name}</td>
-                            <td>${promotion.type === 'PERCENTAGE' ? 'Phần trăm' : 'Giảm giá cố định'}</td>
-                            <td>${promotion.type === 'PERCENTAGE' ? promotion.discountValue + '%' : promotion.discountValue + 'đ'}</td>
+                            <td>Phần trăm</td>
+                            <td>${promotion.discountValue}%</td>
                             <td>${promotion.startDate ? promotion.startDate.substring(0,10) : ''} - ${promotion.endDate ? promotion.endDate.substring(0,10) : ''}</td>
                             <td><span class="status-badge ${status.className}">${status.text}</span></td>
                             <td class="action-buttons">
@@ -202,57 +202,43 @@ document.addEventListener('DOMContentLoaded', function() {
                             fillBadges();
                         });
                 }
-                document.getElementById('applyType').dispatchEvent(new Event('change'));
             } else if (data.applyType === 'category' && data.categoryIds && data.categoryIds.length > 0) {
                 form.applyType.value = 'category';
                 document.getElementById('categoryIdsInput').value = data.categoryIds.join(',');
-                document.getElementById('applyType').dispatchEvent(new Event('change'));
-            } else if (data.applyType === 'all') {
-                form.applyType.value = 'all';
-                document.getElementById('variantIdsInput').value = '';
-                // Hiển thị badge cho tất cả sản phẩm/biến thể
-                function fillAllBadges() {
+                function fillCategoryBadges() {
                     let badges = [];
-                    allProducts.forEach(product => {
-                        (product.variants || []).forEach(variant => {
-                            badges.push(`<span class='badge bg-primary me-1 mb-1'>${product.name} - ${variant.colorName || ''} / ${variant.sizeName || ''}</span>`);
-                        });
+                    allCategories.forEach(category => {
+                        if (data.categoryIds.includes(category.categoryId)) {
+                            badges.push(`<span class='badge bg-success me-1 mb-1'>${category.name}</span>`);
+                        }
                     });
-                    document.getElementById('selectedProducts').innerHTML = badges.length > 0 ? badges.join(' ') : '<span class="text-muted">Không có sản phẩm nào</span>';
+                    document.getElementById('selectedCategories').innerHTML = badges.length > 0 ? badges.join(' ') : '<span class="text-muted">Chưa chọn danh mục nào</span>';
                 }
-                if (allProducts && allProducts.length > 0) {
-                    fillAllBadges();
+                if (allCategories && allCategories.length > 0) {
+                    fillCategoryBadges();
                 } else {
-                    fetch('/api/product/admin/products-with-variants')
+                    fetch('/api/admin/category')
                         .then(res => res.json())
-                        .then(products => {
-                            allProducts = products;
-                            fillAllBadges();
+                        .then(categories => {
+                            allCategories = categories;
+                            fillCategoryBadges();
                         });
                 }
-                // Đảm bảo ẩn UI chọn sản phẩm khi là all
-                document.getElementById('productSelectGroup').style.display = 'none';
-                document.getElementById('categorySelectGroup').style.display = 'none';
-                document.getElementById('applyType').dispatchEvent(new Event('change'));
-            } else {
-                form.applyType.value = 'all';
-                document.getElementById('applyType').dispatchEvent(new Event('change'));
             }
         } else {
             // Khi thêm mới, đảm bảo các trường đều rỗng/mặc định
             form.promotionId.value = '';
             form.name.value = '';
-            form.type.value = '';
+            form.type.value = 'PERCENTAGE';
             form.value.value = '';
             form.startDate.value = '';
             form.endDate.value = '';
             form.description.value = '';
-            form.applyType.value = 'all';
+            form.applyType.value = '';
             document.getElementById('variantIdsInput').value = '';
             document.getElementById('categoryIdsInput').value = '';
             document.getElementById('selectedProducts').innerHTML = '';
             document.getElementById('selectedCategories').innerHTML = '';
-            document.getElementById('applyType').dispatchEvent(new Event('change'));
         }
         modal.show();
     }
@@ -260,259 +246,77 @@ document.addEventListener('DOMContentLoaded', function() {
         openPromotionModal(false);
     };
 
-    // --- Modal chọn sản phẩm ---
+    // --- CHỌN SẢN PHẨM/DANH MỤC ---
     let allProducts = [];
+    let allCategories = [];
+
+    // Load products and categories on page load
+    fetch('/api/product/admin/products-with-variants')
+        .then(res => res.json())
+        .then(products => { allProducts = products; })
+        .catch(err => console.error('Lỗi load sản phẩm:', err));
+
+    fetch('/api/admin/category')
+        .then(res => res.json())
+        .then(categories => { allCategories = categories; })
+        .catch(err => console.error('Lỗi load danh mục:', err));
+
+    // Product selection modal functions
     function openProductSelectModal(selectedVariantIds = []) {
         const modal = new bootstrap.Modal(document.getElementById('productSelectModal'));
-        const tbody = document.getElementById('productSelectTableBody');
-        tbody.innerHTML = '<tr><td colspan="4">Đang tải...</td></tr>';
-        fetch('/api/product/admin/products-with-variants')
-            .then(res => res.json())
-            .then(products => {
-                allProducts = products;
-                renderProductSelectTable(selectedVariantIds, '');
-                // Gắn sự kiện filter
-                document.getElementById('productSearchInput').oninput = function() {
-                    renderProductSelectTable(selectedVariantIds, this.value);
-                };
-                // Khi xác nhận chọn sản phẩm
-                document.getElementById('confirmProductSelect').onclick = function() {
-                    // Lấy lại danh sách variant đã tick
-                    const checked = Array.from(document.querySelectorAll('.variant-checkbox:checked')).map(cb => parseInt(cb.value));
-                    document.getElementById('variantIdsInput').value = checked.join(',');
-                    // Hiển thị badge tên biến thể đã chọn
-                    let badges = [];
-                    allProducts.forEach(product => {
-                        (product.variants || []).forEach(variant => {
-                            if (checked.includes(variant.variantId)) {
-                                badges.push(`<span class='badge bg-primary me-1 mb-1'>${product.name} - ${variant.colorName || ''} / ${variant.sizeName || ''}</span>`);
-                            }
-                        });
-                    });
-                    document.getElementById('selectedProducts').innerHTML = badges.length > 0 ? badges.join(' ') : '<span class="text-muted">Chưa chọn biến thể nào</span>';
-                    bootstrap.Modal.getInstance(document.getElementById('productSelectModal')).hide();
-                };
-            });
+        renderProductSelectTable(selectedVariantIds, '');
         modal.show();
     }
+
     function renderProductSelectTable(selectedVariantIds, filterText) {
         const tbody = document.getElementById('productSelectTableBody');
         tbody.innerHTML = '';
-        const filter = (filterText || '').toLowerCase();
-        allProducts.forEach(product => {
-            // Lọc theo tên sản phẩm hoặc tên biến thể
-            const productMatch = product.name.toLowerCase().includes(filter);
-            const filteredVariants = (product.variants || []).filter(variant => {
-                return (
-                    (variant.colorName && variant.colorName.toLowerCase().includes(filter)) ||
-                    (variant.sizeName && variant.sizeName.toLowerCase().includes(filter)) ||
-                    (product.name.toLowerCase().includes(filter))
-                );
-            });
-            if (!productMatch && filteredVariants.length === 0 && filter) return;
-            const allVariantIds = (product.variants || []).map(v => v.variantId);
-            const allChecked = allVariantIds.length > 0 && allVariantIds.every(id => selectedVariantIds.includes(id));
-            tbody.innerHTML += `
-                <tr data-product-id="${product.productId}">
-                    <td><input type="checkbox" class="product-checkbox" value="${product.productId}" ${allChecked ? 'checked' : ''}></td>
-                    <td>${product.productId}</td>
-                    <td><span class="product-name" data-bs-toggle="collapse" data-bs-target="#variants-${product.productId}" style="cursor:pointer;">${product.name}</span></td>
-                    <td>
-                        <button class="btn btn-link btn-sm" type="button" data-bs-toggle="collapse" data-bs-target="#variants-${product.productId}">Xem biến thể</button>
-                    </td>
-                </tr>
-                <tr class="collapse" id="variants-${product.productId}">
-                    <td></td>
-                    <td colspan="3">
-                        ${(filteredVariants.length > 0 ? filteredVariants : product.variants || []).map(variant => `
-                            <label class="me-3">
-                                <input type="checkbox" class="variant-checkbox" data-product-id="${product.productId}" value="${variant.variantId}" ${selectedVariantIds.includes(variant.variantId) ? 'checked' : ''}>
-                                ${variant.colorName || ''} / ${variant.sizeName || ''}
-                            </label>
-                        `).join(' ')}
-                    </td>
-                </tr>
-            `;
-        });
-        // Tick sản phẩm => tick hết variant
-        tbody.querySelectorAll('.product-checkbox').forEach(cb => {
-            cb.addEventListener('change', function() {
-                const productId = cb.value;
-                const variantCbs = tbody.querySelectorAll(`.variant-checkbox[data-product-id="${productId}"]`);
-                variantCbs.forEach(vcb => vcb.checked = cb.checked);
-            });
-        });
-        // Tick variant => nếu tick hết thì tick sản phẩm cha
-        tbody.querySelectorAll('.variant-checkbox').forEach(vcb => {
-            vcb.addEventListener('change', function() {
-                const productId = vcb.dataset.productId;
-                const all = tbody.querySelectorAll(`.variant-checkbox[data-product-id="${productId}"]`);
-                const allChecked = Array.from(all).every(cb => cb.checked);
-                const productCb = tbody.querySelector(`.product-checkbox[value="${productId}"]`);
-                if (productCb) productCb.checked = allChecked;
+        
+        const filteredProducts = allProducts.filter(product => 
+            !filterText || product.name.toLowerCase().includes(filterText.toLowerCase())
+        );
+
+        filteredProducts.forEach(product => {
+            (product.variants || []).forEach(variant => {
+                const isSelected = selectedVariantIds.includes(variant.variantId);
+                tbody.innerHTML += `
+                    <tr>
+                        <td><input type="checkbox" class="variant-checkbox" value="${variant.variantId}" ${isSelected ? 'checked' : ''}></td>
+                        <td>${variant.variantId}</td>
+                        <td>${product.name}</td>
+                        <td>${variant.colorName || ''} / ${variant.sizeName || ''}</td>
+                    </tr>
+                `;
             });
         });
     }
-    document.getElementById('openProductSelectModal').onclick = function() {
-        // Lấy danh sách variantIds đã chọn (nếu đang sửa thì lấy từ input, nếu đang sửa chương trình thì lấy từ data)
-        let selected = [];
-        // Nếu đang sửa chương trình và variantIds đã có trong input, ưu tiên lấy từ input (đã fill khi mở modal)
-        const inputVal = document.getElementById('variantIdsInput').value;
-        if (inputVal) {
-            selected = inputVal.split(',').map(id => parseInt(id)).filter(id => !isNaN(id));
-        }
-        openProductSelectModal(selected);
-    };
-    document.getElementById('confirmProductSelect').onclick = function() {
-        const checked = Array.from(document.querySelectorAll('.variant-checkbox:checked')).map(cb => parseInt(cb.value));
-        document.getElementById('variantIdsInput').value = checked.join(',');
-        // Hiển thị badge tên biến thể đã chọn (tên sản phẩm, màu, size)
-        let badges = [];
-        allProducts.forEach(product => {
-            (product.variants || []).forEach(variant => {
-                if (checked.includes(variant.variantId)) {
-                    badges.push(`<span class='badge bg-primary me-1 mb-1'>${product.name} - ${variant.colorName || ''} / ${variant.sizeName || ''}</span>`);
-                }
-            });
-        });
-        document.getElementById('selectedProducts').innerHTML = badges.length > 0 ? badges.join(' ') : '<span class="text-muted">Chưa chọn biến thể nào</span>';
-        bootstrap.Modal.getInstance(document.getElementById('productSelectModal')).hide();
-    };
-    document.getElementById('applyType').onchange = function() {
-        if (this.value === 'single') {
-            document.getElementById('productSelectGroup').style.display = '';
-        } else {
-            document.getElementById('productSelectGroup').style.display = 'none';
-            document.getElementById('variantIdsInput').value = '';
-            document.getElementById('selectedProducts').innerHTML = '';
-        }
-    };
 
-    // --- CHỌN DANH MỤC ÁP DỤNG KHUYẾN MÃI ---
-    let allCategories = [];
+    // Category selection modal functions
     function openCategorySelectModal(selectedCategoryIds = []) {
         const modal = new bootstrap.Modal(document.getElementById('categorySelectModal'));
-        const tbody = document.getElementById('categorySelectTableBody');
-        tbody.innerHTML = '<tr><td colspan="3">Đang tải...</td></tr>';
-        fetch('/api/counter-sale/products/categories')
-            .then(res => res.json())
-            .then(categories => {
-                allCategories = categories;
-                renderCategorySelectTable(selectedCategoryIds, '');
-                document.getElementById('categorySearchInput').oninput = function() {
-                    renderCategorySelectTable(selectedCategoryIds, this.value);
-                };
-            });
+        renderCategorySelectTable(selectedCategoryIds, '');
         modal.show();
     }
+
     function renderCategorySelectTable(selectedCategoryIds, filterText) {
         const tbody = document.getElementById('categorySelectTableBody');
         tbody.innerHTML = '';
-        const filter = (filterText || '').toLowerCase();
-        allCategories.forEach(category => {
-            if (filter && !category.name.toLowerCase().includes(filter)) return;
-            const checked = selectedCategoryIds.includes(category.categoryId) ? 'checked' : '';
+        
+        const filteredCategories = allCategories.filter(category => 
+            !filterText || category.name.toLowerCase().includes(filterText.toLowerCase())
+        );
+
+        filteredCategories.forEach(category => {
+            const isSelected = selectedCategoryIds.includes(category.categoryId);
             tbody.innerHTML += `
                 <tr>
-                    <td><input type="checkbox" class="category-checkbox" value="${category.categoryId}" ${checked}></td>
+                    <td><input type="checkbox" class="category-checkbox" value="${category.categoryId}" ${isSelected ? 'checked' : ''}></td>
                     <td>${category.categoryId}</td>
                     <td>${category.name}</td>
                 </tr>
             `;
         });
     }
-    document.getElementById('openCategorySelectModal').onclick = function() {
-        const selected = (document.getElementById('categoryIdsInput').value || '').split(',').map(id => parseInt(id)).filter(id => !isNaN(id));
-        openCategorySelectModal(selected);
-    };
-    document.getElementById('confirmCategorySelect').onclick = function() {
-        const checked = Array.from(document.querySelectorAll('.category-checkbox:checked')).map(cb => parseInt(cb.value));
-        document.getElementById('categoryIdsInput').value = checked.join(',');
-        let badges = [];
-        allCategories.forEach(category => {
-            if (checked.includes(category.categoryId)) {
-                badges.push(`<span class='badge bg-success me-1 mb-1'>${category.name}</span>`);
-            }
-        });
-        document.getElementById('selectedCategories').innerHTML = badges.length > 0 ? badges.join(' ') : '<span class="text-muted">Chưa chọn danh mục nào</span>';
-        bootstrap.Modal.getInstance(document.getElementById('categorySelectModal')).hide();
-    };
-
-    // --- Sửa lại submit form ---
-    const promotionForm = document.getElementById('promotionForm');
-    promotionForm.onsubmit = async function(e) {
-        e.preventDefault();
-        const form = e.target;
-        if (form.startDate.value >= form.endDate.value) {
-            showError('Thời gian kết thúc phải sau thời gian bắt đầu');
-            return;
-        }
-        // Validate giá trị giảm giá
-        if (form.type.value === 'PERCENTAGE') {
-            const value = parseFloat(form.value.value);
-            if (value > 99) { showError('Giá trị giảm giá phần trăm không được vượt quá 99%.'); return; }
-            if (value < 1) { showError('Giá trị giảm giá phần trăm phải lớn hơn 0.'); return; }
-        }
-        if (form.type.value === 'FIXED') {
-            const value = parseFloat(form.value.value);
-            if (value <= 0) { showError('Giá trị giảm giá phải lớn hơn 0.'); return; }
-        }
-        const applyType = form.applyType.value;
-        let variantIds = [];
-        let categoryIds = [];
-        if (applyType === 'single') {
-            variantIds = document.getElementById('variantIdsInput').value ? document.getElementById('variantIdsInput').value.split(',').map(id => parseInt(id.trim())).filter(id => !isNaN(id)) : [];
-            if (!variantIds.length) {
-                showError('Vui lòng chọn ít nhất một biến thể sản phẩm để áp dụng khuyến mãi');
-                return;
-            }
-        }
-        if (applyType === 'category') {
-            categoryIds = document.getElementById('categoryIdsInput').value ? document.getElementById('categoryIdsInput').value.split(',').map(id => parseInt(id.trim())).filter(id => !isNaN(id)) : [];
-            if (!categoryIds.length) {
-                showError('Vui lòng chọn ít nhất một danh mục để áp dụng khuyến mãi');
-                return;
-            }
-        }
-        if (applyType === 'all') {
-            // Lấy tất cả variantIds khi chọn toàn bộ
-            variantIds = [];
-            allProducts.forEach(product => {
-                (product.variants || []).forEach(variant => {
-                    variantIds.push(variant.variantId);
-                });
-            });
-        }
-        const data = {
-            promotionId: form.promotionId.value || null,
-            name: form.name.value,
-            type: form.type.value,
-            discountValue: parseFloat(form.value.value),
-            startDate: toDateTimeString(form.startDate.value),
-            endDate: toDateTimeString(form.endDate.value),
-            description: form.description.value,
-            isActive: true,
-            applyType: applyType,
-            variantIds: applyType === 'single' || applyType === 'all' ? variantIds : [],
-            categoryIds: applyType === 'category' ? categoryIds : []
-        };
-        const method = form.dataset.edit === 'true' ? 'PUT' : 'POST';
-        const url = method === 'POST' ? '/api/admin/promotion' : `/api/admin/promotion/${data.promotionId}`;
-        fetch(url, {
-            method: method,
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(data)
-        })
-        .then(res => {
-            if (!res.ok) return res.text().then(text => { throw new Error(text); });
-            return res.json();
-        })
-        .then(() => {
-            showSuccess('Lưu chương trình thành công!');
-            window.location.reload();
-        })
-        .catch(err => showError('Có lỗi khi lưu chương trình! ' + err.message));
-    };
 
     // --- CRUD COUPON ---
     // Thêm biến toàn cục lưu trạng thái filter
@@ -539,15 +343,66 @@ document.addEventListener('DOMContentLoaded', function() {
             url += `&keyword=${encodeURIComponent(keyword)}`;
         }
         fetch(url)
-            .then(res => res.json())
+            .then(res => {
+                if (!res.ok) {
+                    throw new Error(`HTTP ${res.status}: ${res.statusText}`);
+                }
+                return res.json();
+            })
             .then(data => {
+                console.log('Raw coupon data received:', data);
+                console.log('Data type:', typeof data);
+                console.log('Is array:', Array.isArray(data));
+                console.log('Has content property:', data && data.hasOwnProperty('content'));
+                console.log('Content type:', typeof data.content);
+                console.log('Content is array:', Array.isArray(data.content));
+                
                 const tbody = document.querySelector('#vouchers .table tbody');
+                if (!tbody) {
+                    console.error('Could not find voucher table tbody');
+                    return;
+                }
                 tbody.innerHTML = '';
-                (data.content || data).filter(coupon => {
+                
+                // Ensure we have an array of coupons
+                let coupons = [];
+                if (data && data.content && Array.isArray(data.content)) {
+                    coupons = data.content;
+                    console.log('Using data.content, length:', coupons.length);
+                } else if (Array.isArray(data)) {
+                    coupons = data;
+                    console.log('Using data directly, length:', coupons.length);
+                } else if (data && data.content && !Array.isArray(data.content)) {
+                    console.error('data.content exists but is not an array:', data.content);
+                    showError('Dữ liệu phiếu giảm giá không hợp lệ');
+                    return;
+                } else {
+                    console.log('No valid coupon data found, using empty array');
+                    coupons = [];
+                }
+                
+                console.log('Final coupons array:', coupons);
+                
+                // If no coupons, show message
+                if (coupons.length === 0) {
+                    tbody.innerHTML = `
+                        <tr>
+                            <td colspan="9" class="text-center text-muted">
+                                <i class="fas fa-inbox me-2"></i>Chưa có phiếu giảm giá nào
+                            </td>
+                        </tr>
+                    `;
+                    return;
+                }
+                
+                // Filter coupons based on status
+                const filteredCoupons = coupons.filter(coupon => {
                     if (!couponStatusFilter || couponStatusFilter === '') return true;
                     const now = new Date();
                     const start = new Date(coupon.startDate);
-                    const end = new Date(coupon.endDate); end.setHours(23,59,59,999);
+                    const end = new Date(coupon.endDate); 
+                    end.setHours(23,59,59,999);
+                    
                     if (couponStatusFilter === 'active') {
                         return now >= start && now <= end && (!coupon.maxUsage || coupon.usageCount < coupon.maxUsage);
                     }
@@ -558,16 +413,36 @@ document.addEventListener('DOMContentLoaded', function() {
                         return now > end;
                     }
                     return true;
-                }).forEach((coupon, idx) => {
+                });
+                
+                console.log('Filtered coupons:', filteredCoupons);
+                
+                // If no coupons after filtering, show message
+                if (filteredCoupons.length === 0) {
+                    tbody.innerHTML = `
+                        <tr>
+                            <td colspan="9" class="text-center text-muted">
+                                <i class="fas fa-filter me-2"></i>Không có phiếu giảm giá nào phù hợp với bộ lọc
+                            </td>
+                        </tr>
+                    `;
+                    return;
+                }
+                
+                // Render filtered coupons
+                filteredCoupons.forEach((coupon, idx) => {
+                    console.log('Processing coupon:', coupon);
                     const status = getCouponStatus(coupon);
                     const usedInfo = coupon.maxUsage ? `<span class='${coupon.usageCount >= coupon.maxUsage ? "text-danger fw-bold" : ""}'>${coupon.usageCount || 0} / ${coupon.maxUsage}</span>` : '-';
+                    const discountInfo = coupon.discountValue + '%' + (coupon.maxDiscountAmount ? ` (tối đa ${parseFloat(coupon.maxDiscountAmount).toLocaleString()}đ)` : '');
+                    const conditionInfo = coupon.minOrderValue ? `Đơn hàng từ ${parseFloat(coupon.minOrderValue).toLocaleString()}đ` : 'Không có điều kiện';
                     tbody.innerHTML += `
                         <tr>
-                            <td>${coupon.code}</td>
-                            <td>${coupon.discountValue && coupon.discountValue <= 100 ? 'Phần trăm' : 'Giảm giá cố định'}</td>
-                            <td>${coupon.discountValue && coupon.discountValue <= 100 ? coupon.discountValue + '%' : coupon.discountValue + ' VNĐ'}</td>
+                            <td><strong>${coupon.code}</strong></td>
+                            <td>Phần trăm</td>
+                            <td>${discountInfo}</td>
                             <td>${usedInfo}</td>
-                            <td>${coupon.minOrderValue ? 'Đơn hàng từ ' + coupon.minOrderValue + ' VNĐ' : ''}</td>
+                            <td>${conditionInfo}</td>
                             <td>${coupon.startDate ? coupon.startDate.substring(0,10) : ''}</td>
                             <td>${coupon.endDate ? coupon.endDate.substring(0,10) : ''}</td>
                             <td><span class="status-badge ${status.className}">${status.text}</span></td>
@@ -578,8 +453,13 @@ document.addEventListener('DOMContentLoaded', function() {
                         </tr>
                     `;
                 });
-                attachCouponActions(data.content || data);
+                
+                attachCouponActions(filteredCoupons);
                 renderCouponPagination(data, keyword, size);
+            })
+            .catch(error => {
+                console.error('Error loading coupons:', error);
+                showError('Lỗi khi tải danh sách phiếu giảm giá: ' + error.message);
             });
     }
     function renderCouponPagination(data, keyword, size) {
@@ -630,178 +510,175 @@ document.addEventListener('DOMContentLoaded', function() {
         pag.appendChild(nextLi);
     }
     function attachCouponActions(data) {
+        // Remove existing event listeners first
         document.querySelectorAll('#vouchers .btn-warning').forEach(btn => {
-            btn.onclick = function() {
-                const idx = btn.getAttribute('data-idx');
-                openCouponModal(true, data[idx]);
-            };
+            btn.onclick = null;
         });
         document.querySelectorAll('#vouchers .btn-danger').forEach(btn => {
+            btn.onclick = null;
+        });
+        
+        // Attach new event listeners
+        document.querySelectorAll('#vouchers .btn-warning').forEach(btn => {
             btn.onclick = function() {
-                const idx = btn.getAttribute('data-idx');
-                if (confirm('Bạn có chắc muốn xóa?')) {
-                    fetch(`/api/admin/coupon/${data[idx].couponId}`, { method: 'DELETE' }) // Đổi endpoint đúng chuẩn REST
-                        .then(() => { showSuccess('Đã xóa!'); window.location.reload(); })
-                        .catch(() => showError('Lỗi khi xóa!'));
+                const idx = parseInt(btn.getAttribute('data-idx'));
+                console.log('Edit button clicked for idx:', idx, 'data:', data[idx]);
+                if (data[idx]) {
+                    openCouponModal(true, data[idx]);
+                } else {
+                    showError('Không tìm thấy dữ liệu phiếu giảm giá!');
+                }
+            };
+        });
+        
+        document.querySelectorAll('#vouchers .btn-danger').forEach(btn => {
+            btn.onclick = function() {
+                const idx = parseInt(btn.getAttribute('data-idx'));
+                console.log('Delete button clicked for idx:', idx, 'data:', data[idx]);
+                if (data[idx] && confirm('Bạn có chắc muốn xóa phiếu giảm giá này?')) {
+                    fetch(`/api/admin/coupon/${data[idx].couponId}`, { method: 'DELETE' })
+                        .then(res => {
+                            if (!res.ok) {
+                                throw new Error('Lỗi khi xóa phiếu giảm giá');
+                            }
+                            showSuccess('Đã xóa phiếu giảm giá thành công!');
+                            loadCoupons(currentCouponKeyword, currentCouponPage, currentCouponSize);
+                        })
+                        .catch(error => {
+                            console.error('Error deleting coupon:', error);
+                            showError('Lỗi khi xóa: ' + error.message);
+                        });
                 }
             };
         });
     }
-    function openCouponModal(edit = false, data = null) {
-        const modalEl = document.getElementById('addVoucherModal');
-        const modal = new bootstrap.Modal(modalEl);
+    function openCouponModal(edit = false, coupon = null) {
+        console.log('Opening coupon modal:', { edit, coupon });
+        
         const form = document.getElementById('couponForm');
-        form.reset();
-        form.dataset.edit = edit ? 'true' : 'false';
-        if (edit && data) {
-            form.couponId.value = data.couponId;
-            form.code.value = data.code;
-            form.type.value = data.type ? data.type : (data.discountValue <= 100 ? 'percentage' : 'fixed');
-            form.value.value = data.discountValue;
-            form.minOrderValue.value = data.minOrderValue || '';
-            form.startDate.value = data.startDate ? data.startDate.substring(0,10) : '';
-            form.endDate.value = data.endDate ? data.endDate.substring(0,10) : '';
-            form.quantity.value = data.maxUsage || '';
-            form.description.value = data.description || '';
+        if (!form) {
+            console.error('Coupon form not found!');
+            return;
         }
+        
+        form.reset();
+        
+        if (edit && coupon) {
+            console.log('Editing coupon:', coupon);
+            form.couponId.value = coupon.couponId;
+            form.code.value = coupon.code;
+            form.description.value = coupon.description || '';
+            form.value.value = coupon.discountValue;
+            form.minOrderValue.value = coupon.minOrderValue || '';
+            form.maxDiscountAmount.value = coupon.maxDiscountAmount || '';
+            form.startDate.value = coupon.startDate ? coupon.startDate.split('T')[0] : '';
+            form.endDate.value = coupon.endDate ? coupon.endDate.split('T')[0] : '';
+            form.maxUsage.value = coupon.maxUsage || '';
+        } else {
+            console.log('Creating new coupon');
+            form.couponId.value = '';
+            // Set default dates
+            const today = new Date();
+            const nextMonth = new Date();
+            nextMonth.setMonth(nextMonth.getMonth() + 1);
+            form.startDate.value = today.toISOString().split('T')[0];
+            form.endDate.value = nextMonth.toISOString().split('T')[0];
+            form.maxUsage.value = '100';
+        }
+        
+        // Show modal using Bootstrap
+        const modal = new bootstrap.Modal(document.getElementById('addVoucherModal'));
         modal.show();
     }
     document.querySelector('[data-bs-target="#addVoucherModal"]').onclick = function() {
         openCouponModal(false);
     };
-    document.getElementById('couponForm').onsubmit = function(e) {
-        e.preventDefault();
-        const form = e.target;
+    
+    // Function to submit coupon form
+    window.submitCouponForm = function() {
+        const form = document.getElementById('couponForm');
+        
+        // Validate dates
         if (form.startDate.value >= form.endDate.value) {
             showError('Thời gian kết thúc phải sau thời gian bắt đầu');
             return;
         }
-        // Lấy đúng giá trị type từ select
-        const type = form.querySelector('select[name="type"]').value;
+        
+        // Validate discount value
+        const discountValue = parseFloat(form.value.value);
+        if (discountValue <= 0 || discountValue > 99) {
+            showError('Phần trăm giảm giá phải từ 1% đến 99%');
+            return;
+        }
+        
+        // Validate max usage
+        const maxUsage = parseInt(form.maxUsage.value);
+        if (maxUsage <= 0) {
+            showError('Số lượng phiếu phải lớn hơn 0');
+            return;
+        }
+        
+        // Validate max discount amount
+        const maxDiscountAmount = form.maxDiscountAmount.value ? parseFloat(form.maxDiscountAmount.value) : null;
+        if (maxDiscountAmount !== null && maxDiscountAmount <= 0) {
+            showError('Giá trị giảm tối đa phải lớn hơn 0');
+            return;
+        }
+        
+        // Validate min order value
+        const minOrderValue = form.minOrderValue.value ? parseFloat(form.minOrderValue.value) : null;
+        if (minOrderValue !== null && minOrderValue <= 0) {
+            showError('Giá trị đơn hàng tối thiểu phải lớn hơn 0');
+            return;
+        }
+        
+        // Get form data
+        const formData = new FormData(form);
         const data = {
-            couponId: form.couponId.value || null,
-            code: form.code.value,
-            discountValue: parseFloat(form.value.value),
-            minOrderValue: form.minOrderValue.value ? parseFloat(form.minOrderValue.value) : null,
-            startDate: toDateTimeString(form.startDate.value),
-            endDate: toDateTimeString(form.endDate.value),
-            maxUsage: form.quantity.value ? parseInt(form.quantity.value) : null,
-            description: form.description.value,
+            couponId: formData.get('couponId') || null,
+            code: formData.get('code'),
+            description: formData.get('description'),
+            discountValue: parseFloat(formData.get('value')),
+            minOrderValue: minOrderValue,
+            maxDiscountAmount: maxDiscountAmount,
+            startDate: formData.get('startDate') + 'T00:00:00',
+            endDate: formData.get('endDate') + 'T23:59:59',
+            maxUsage: maxUsage,
+            usageCount: 0,
             isActive: true,
             applyToCustomer: 'all',
-            type: type // Lấy đúng giá trị type từ select
+            type: 'percentage'
         };
-        const method = form.dataset.edit === 'true' ? 'PUT' : 'POST';
-        const url = method === 'POST' ? '/api/admin/coupon' : `/api/admin/coupon/${data.couponId}`; // Đổi endpoint đúng chuẩn REST
+        
+        console.log('Submitting coupon data:', data);
+        
+        const url = data.couponId ? `/api/admin/coupon/${data.couponId}` : '/api/admin/coupon';
+        const method = data.couponId ? 'PUT' : 'POST';
+        
         fetch(url, {
             method: method,
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(data)
         })
         .then(res => {
-            if (!res.ok) return res.text().then(text => { throw new Error(text); });
+            if (!res.ok) {
+                return res.text().then(text => {
+                    console.error('Response text:', text);
+                    throw new Error(`HTTP ${res.status}: ${text}`);
+                });
+            }
             return res.json();
         })
-        .then(() => {
-            showSuccess('Lưu phiếu giảm giá thành công!');
-            window.location.reload();
+        .then(result => {
+            showSuccess('Lưu thành công!');
+            $('#addVoucherModal').modal('hide');
+            loadCoupons();
         })
-        .catch(err => showError('Có lỗi khi lưu phiếu giảm giá! ' + err.message));
+        .catch(error => {
+            console.error('Error saving coupon:', error);
+            showError('Lỗi khi lưu: ' + error.message);
+        });
     };
-
-    // --- SEARCH ---
-    document.getElementById('programSearchBtn').onclick = () => {
-        const keyword = document.getElementById('programSearchInput').value;
-        loadPromotions(keyword, 0);
-    };
-    document.getElementById('programSearchInput').onkeyup = (e) => {
-        if (e.key === 'Enter') {
-            loadPromotions(e.target.value, 0);
-        }
-    };
-     document.getElementById('voucherSearchBtn').onclick = () => {
-        const keyword = document.getElementById('voucherSearchInput').value;
-        loadCoupons(keyword);
-    };
-    document.getElementById('voucherSearchInput').onkeyup = (e) => {
-        if (e.key === 'Enter') {
-            loadCoupons(e.target.value);
-        }
-    };
-
-    // --- CHỌN SẢN PHẨM ÁP DỤNG KHUYẾN MÃI ---
-    const openProductModalBtn = document.getElementById('openProductModal');
-    const selectProductsBtn = document.getElementById('selectProductsBtn');
-    if (openProductModalBtn) {
-        openProductModalBtn.onclick = function() {
-            try {
-                fetch('/api/product/admin/products')
-                    .then(res => {
-                        if (!res.ok) throw new Error('Lỗi API sản phẩm!');
-                        return res.json();
-                    })
-                    .then(products => {
-                        const tbody = document.querySelector('#productTable tbody');
-                        tbody.innerHTML = '';
-                        // Lấy lại giá trị mới nhất của productIdsInput mỗi lần mở modal
-                        const selectedIds = (document.getElementById('variantIdsInput').value || '').split(',').map(id => id.trim()).filter(Boolean);
-                        if (!products || products.length === 0) {
-                            tbody.innerHTML = '<tr><td colspan="5" class="text-center text-danger">Không có sản phẩm nào!</td></tr>';
-                        } else {
-                            products.forEach(product => {
-                                tbody.innerHTML += `
-                                  <tr>
-                                    <td><input type="checkbox" value="${product.productId}" data-name="${product.name}"></td>
-                                    <td><img src="${product.imageUrl ? product.imageUrl : '/static/images/default.png'}" width="40"></td>
-                                    <td>${product.name}</td>
-                                    <td>${product.basePrice}đ</td>
-                                    <td>${product.variants && product.variants.length > 0 ? product.variants.map(v => v.colorName + ' / ' + v.sizeName).join(', ') : ''}</td>
-                                  </tr>
-                                `;
-                            });
-                            // Sau khi render xong, tick lại các checkbox và set row-selected
-                            tbody.querySelectorAll('input[type="checkbox"]').forEach(cb => {
-                                if (selectedIds.includes(cb.value)) {
-                                    cb.checked = true;
-                                    cb.closest('tr').classList.add('row-selected');
-                                }
-                                cb.addEventListener('change', function() {
-                                    const tr = cb.closest('tr');
-                                    if (cb.checked) {
-                                        tr.classList.add('row-selected');
-                                    } else {
-                                        tr.classList.remove('row-selected');
-                                    }
-                                });
-                            });
-                        }
-                        new bootstrap.Modal(document.getElementById('productModal')).show();
-                    })
-                    .catch(err => {
-                        alert('Không thể tải danh sách sản phẩm! ' + err.message);
-                        console.error('Lỗi fetch sản phẩm:', err);
-                    });
-            } catch (e) {
-                alert('Lỗi JS khi mở modal sản phẩm!');
-                console.error('Lỗi JS modal sản phẩm:', e);
-            }
-        };
-    }
-    if (selectProductsBtn) {
-        selectProductsBtn.onclick = function() {
-            try {
-                const checked = document.querySelectorAll('#productTable input[type="checkbox"]:checked');
-                const ids = Array.from(checked).map(cb => cb.value);
-                const names = Array.from(checked).map(cb => cb.dataset.name);
-                document.getElementById('variantIdsInput').value = ids.join(',');
-                document.getElementById('selectedProducts').innerHTML = names.map(n => `<span class="badge bg-primary me-1">${n}</span>`).join(' ');
-                bootstrap.Modal.getInstance(document.getElementById('productModal')).hide();
-            } catch (e) {
-                alert('Lỗi JS khi chọn sản phẩm!');
-                console.error('Lỗi JS chọn sản phẩm:', e);
-            }
-        };
-    }
 
     // --- Load thống kê động ---
     function loadPromotionStats() {
@@ -809,144 +686,259 @@ document.addEventListener('DOMContentLoaded', function() {
             .then(res => res.json())
             .then(data => {
                 const now = new Date();
-                const active = data.filter(p => {
+                const activePrograms = data.filter(p => {
                     const start = new Date(p.startDate);
                     const end = new Date(p.endDate);
-                    end.setHours(23,59,59,999);
                     return now >= start && now <= end;
                 }).length;
-                document.getElementById('stat-active-programs').textContent = active;
-            });
+                document.getElementById('stat-active-programs').textContent = activePrograms;
+            })
+            .catch(err => console.error('Lỗi load thống kê promotion:', err));
+
         fetch('/api/admin/promotions/coupons')
             .then(res => res.json())
             .then(data => {
                 const now = new Date();
-                const active = data.filter(c => {
+                const activeCoupons = data.filter(c => {
                     const start = new Date(c.startDate);
                     const end = new Date(c.endDate);
-                    end.setHours(23,59,59,999);
                     return now >= start && now <= end && (!c.maxUsage || c.usageCount < c.maxUsage);
                 }).length;
-                document.getElementById('stat-active-coupons').textContent = active;
-                var totalCouponsEl = document.getElementById('stat-total-coupons');
-                if (totalCouponsEl) totalCouponsEl.textContent = data.length;
-                // Lượt sử dụng tháng này
-                const thisMonth = now.getMonth();
-                const thisYear = now.getFullYear();
-                let usage = 0;
-                data.forEach(c => {
-                    if (c.usageCount && c.endDate) {
-                        const end = new Date(c.endDate);
-                        if (end.getMonth() === thisMonth && end.getFullYear() === thisYear) {
-                            usage += c.usageCount;
-                        }
-                    }
-                });
-                document.getElementById('stat-usage-this-month').textContent = usage;
-            });
+                document.getElementById('stat-active-coupons').textContent = activeCoupons;
+                document.getElementById('stat-total-coupons').textContent = data.length;
+                
+                // Tính lượt sử dụng tháng này
+                const thisMonth = new Date().getMonth();
+                const thisYear = new Date().getFullYear();
+                const usageThisMonth = data.reduce((total, coupon) => {
+                    // Giả sử usageCount là tổng số lần sử dụng
+                    return total + (coupon.usageCount || 0);
+                }, 0);
+                document.getElementById('stat-usage-this-month').textContent = usageThisMonth;
+            })
+            .catch(err => console.error('Lỗi load thống kê coupon:', err));
     }
-    loadPromotionStats();
 
-    // --- Xử lý applyType ---
-    let lastSelectedVariantIds = [];
-    document.getElementById('applyType').addEventListener('change', function() {
-        const applyType = this.value;
-        const productSelection = document.getElementById('productSelectGroup');
-        const categorySelection = document.getElementById('categorySelectGroup');
-        if (applyType === 'single') {
-            productSelection.style.display = 'block';
-            categorySelection.style.display = 'none';
-            // Fill lại lựa chọn cũ nếu có
-            if (lastSelectedVariantIds.length > 0) {
-                document.getElementById('variantIdsInput').value = lastSelectedVariantIds.join(',');
-                // Hiển thị badge
+    // --- INITIALIZE ---
+    
+    // Initialize event listeners
+    function initializeEventListeners() {
+        // Add voucher button
+        const addVoucherBtn = document.querySelector('[data-bs-target="#addVoucherModal"]');
+        if (addVoucherBtn) {
+            addVoucherBtn.onclick = function() {
+                openCouponModal(false);
+            };
+        }
+        
+        // Add program button
+        const addProgramBtn = document.querySelector('[data-bs-target="#addProgramModal"]');
+        if (addProgramBtn) {
+            addProgramBtn.onclick = function() {
+                openPromotionModal(false);
+            };
+        }
+        
+        // Search buttons
+        const programSearchBtn = document.getElementById('programSearchBtn');
+        if (programSearchBtn) {
+            programSearchBtn.onclick = () => {
+                const keyword = document.getElementById('programSearchInput').value;
+                loadPromotions(keyword, 0);
+            };
+        }
+        
+        const voucherSearchBtn = document.getElementById('voucherSearchBtn');
+        if (voucherSearchBtn) {
+            voucherSearchBtn.onclick = () => {
+                const keyword = document.getElementById('voucherSearchInput').value;
+                loadCoupons(keyword);
+            };
+        }
+        
+        // Search input keyup events
+        const programSearchInput = document.getElementById('programSearchInput');
+        if (programSearchInput) {
+            programSearchInput.onkeyup = (e) => {
+                if (e.key === 'Enter') {
+                    loadPromotions(e.target.value, 0);
+                }
+            };
+        }
+        
+        const voucherSearchInput = document.getElementById('voucherSearchInput');
+        if (voucherSearchInput) {
+            voucherSearchInput.onkeyup = (e) => {
+                if (e.key === 'Enter') {
+                    loadCoupons(e.target.value);
+                }
+            };
+        }
+        
+        // Apply type change handler
+        const applyTypeSelect = document.getElementById('applyType');
+        if (applyTypeSelect) {
+            applyTypeSelect.onchange = function() {
+                const applyType = this.value;
+                const productGroup = document.getElementById('productSelectGroup');
+                const categoryGroup = document.getElementById('categorySelectGroup');
+                
+                if (productGroup) productGroup.style.display = applyType === 'single' ? 'block' : 'none';
+                if (categoryGroup) categoryGroup.style.display = applyType === 'category' ? 'block' : 'none';
+            };
+        }
+        
+        // Product selection modal
+        const openProductSelectBtn = document.getElementById('openProductSelectModal');
+        if (openProductSelectBtn) {
+            openProductSelectBtn.onclick = function() {
+                const selected = (document.getElementById('variantIdsInput').value || '').split(',').map(id => parseInt(id)).filter(id => !isNaN(id));
+                openProductSelectModal(selected);
+            };
+        }
+        
+        // Category selection modal
+        const openCategorySelectBtn = document.getElementById('openCategorySelectModal');
+        if (openCategorySelectBtn) {
+            openCategorySelectBtn.onclick = function() {
+                const selected = (document.getElementById('categoryIdsInput').value || '').split(',').map(id => parseInt(id)).filter(id => !isNaN(id));
+                openCategorySelectModal(selected);
+            };
+        }
+        
+        // Product search input
+        const productSearchInput = document.getElementById('productSearchInput');
+        if (productSearchInput) {
+            productSearchInput.onkeyup = function() {
+                const selected = Array.from(document.querySelectorAll('.variant-checkbox:checked')).map(cb => parseInt(cb.value));
+                renderProductSelectTable(selected, this.value);
+            };
+        }
+        
+        // Category search input
+        const categorySearchInput = document.getElementById('categorySearchInput');
+        if (categorySearchInput) {
+            categorySearchInput.onkeyup = function() {
+                const selected = Array.from(document.querySelectorAll('.category-checkbox:checked')).map(cb => parseInt(cb.value));
+                renderCategorySelectTable(selected, this.value);
+            };
+        }
+        
+        // Confirm buttons
+        const confirmProductSelect = document.getElementById('confirmProductSelect');
+        if (confirmProductSelect) {
+            confirmProductSelect.onclick = function() {
+                const checked = Array.from(document.querySelectorAll('.variant-checkbox:checked')).map(cb => parseInt(cb.value));
+                document.getElementById('variantIdsInput').value = checked.join(',');
                 let badges = [];
                 allProducts.forEach(product => {
                     (product.variants || []).forEach(variant => {
-                        if (lastSelectedVariantIds.includes(variant.variantId)) {
+                        if (checked.includes(variant.variantId)) {
                             badges.push(`<span class='badge bg-primary me-1 mb-1'>${product.name} - ${variant.colorName || ''} / ${variant.sizeName || ''}</span>`);
                         }
                     });
                 });
                 document.getElementById('selectedProducts').innerHTML = badges.length > 0 ? badges.join(' ') : '<span class="text-muted">Chưa chọn biến thể nào</span>';
-            } else {
-                document.getElementById('variantIdsInput').value = '';
-                document.getElementById('selectedProducts').innerHTML = '';
-            }
-        } else if (applyType === 'category') {
-            productSelection.style.display = 'none';
-            categorySelection.style.display = 'block';
-            // Lưu lại lựa chọn cũ
-            lastSelectedVariantIds = document.getElementById('variantIdsInput').value ? document.getElementById('variantIdsInput').value.split(',').map(id => parseInt(id)).filter(id => !isNaN(id)) : [];
-            document.getElementById('variantIdsInput').value = '';
-            document.getElementById('selectedProducts').innerHTML = '';
-        } else { // all
-            productSelection.style.display = 'none';
-            categorySelection.style.display = 'none';
-            // Lưu lại lựa chọn cũ
-            lastSelectedVariantIds = document.getElementById('variantIdsInput').value ? document.getElementById('variantIdsInput').value.split(',').map(id => parseInt(id)).filter(id => !isNaN(id)) : [];
-            // Lấy tất cả variantIds khi chọn toàn bộ
-            let allVariantIds = [];
-            allProducts.forEach(product => {
-                (product.variants || []).forEach(variant => {
-                    allVariantIds.push(variant.variantId);
-                });
-            });
-            document.getElementById('variantIdsInput').value = allVariantIds.join(',');
-            // Badge chỉ hiển thị cho UI, không đẩy variantIds lên backend
-            let badges = [];
-            allProducts.forEach(product => {
-                (product.variants || []).forEach(variant => {
-                    badges.push(`<span class='badge bg-primary me-1 mb-1'>${product.name} - ${variant.colorName || ''} / ${variant.sizeName || ''}</span>`);
-                });
-            });
-            document.getElementById('selectedProducts').innerHTML = badges.length > 0 ? badges.join(' ') : '<span class="text-muted">Không có sản phẩm nào</span>';
-            document.getElementById('categoryIdsInput').value = '';
-            document.getElementById('selectedCategories').innerHTML = '';
+                bootstrap.Modal.getInstance(document.getElementById('productSelectModal')).hide();
+            };
         }
-    });
-    // Khi mở modal chọn sản phẩm, luôn tích xanh các biến thể đã chọn
-    document.getElementById('openProductSelectModal').onclick = function() {
-        let selected = [];
-        const inputVal = document.getElementById('variantIdsInput').value;
-        if (inputVal) {
-            selected = inputVal.split(',').map(id => parseInt(id)).filter(id => !isNaN(id));
-        } else if (lastSelectedVariantIds.length > 0) {
-            selected = lastSelectedVariantIds;
+        
+        const confirmCategorySelect = document.getElementById('confirmCategorySelect');
+        if (confirmCategorySelect) {
+            confirmCategorySelect.onclick = function() {
+                const checked = Array.from(document.querySelectorAll('.category-checkbox:checked')).map(cb => parseInt(cb.value));
+                document.getElementById('categoryIdsInput').value = checked.join(',');
+                let badges = [];
+                allCategories.forEach(category => {
+                    if (checked.includes(category.categoryId)) {
+                        badges.push(`<span class='badge bg-success me-1 mb-1'>${category.name}</span>`);
+                    }
+                });
+                document.getElementById('selectedCategories').innerHTML = badges.length > 0 ? badges.join(' ') : '<span class="text-muted">Chưa chọn danh mục nào</span>';
+                bootstrap.Modal.getInstance(document.getElementById('categorySelectModal')).hide();
+            };
         }
-        openProductSelectModal(selected);
-    };
-    // Khi xác nhận chọn sản phẩm, lưu lại lựa chọn cuối cùng
-    document.getElementById('confirmProductSelect').onclick = function() {
-        const checked = Array.from(document.querySelectorAll('.variant-checkbox:checked')).map(cb => parseInt(cb.value));
-        document.getElementById('variantIdsInput').value = checked.join(',');
-        lastSelectedVariantIds = checked;
-        // Hiển thị badge tên biến thể đã chọn (tên sản phẩm, màu, size)
-        let badges = [];
-        allProducts.forEach(product => {
-            (product.variants || []).forEach(variant => {
-                if (checked.includes(variant.variantId)) {
-                    badges.push(`<span class='badge bg-primary me-1 mb-1'>${product.name} - ${variant.colorName || ''} / ${variant.sizeName || ''}</span>`);
+        
+        // Promotion form submit
+        const promotionForm = document.getElementById('promotionForm');
+        if (promotionForm) {
+            promotionForm.onsubmit = async function(e) {
+                e.preventDefault();
+                const form = e.target;
+                if (form.startDate.value >= form.endDate.value) {
+                    showError('Thời gian kết thúc phải sau thời gian bắt đầu');
+                    return;
                 }
-            });
-        });
-        document.getElementById('selectedProducts').innerHTML = badges.length > 0 ? badges.join(' ') : '<span class="text-muted">Chưa chọn biến thể nào</span>';
-        bootstrap.Modal.getInstance(document.getElementById('productSelectModal')).hide();
-    };
+                
+                const value = parseFloat(form.value.value);
+                if (value > 99) { 
+                    showError('Giá trị giảm giá phần trăm không được vượt quá 99%.'); 
+                    return; 
+                }
+                if (value < 1) { 
+                    showError('Giá trị giảm giá phần trăm phải lớn hơn 0.'); 
+                    return; 
+                }
+                
+                const applyType = form.applyType.value;
+                let variantIds = [];
+                let categoryIds = [];
+                
+                if (applyType === 'single') {
+                    variantIds = document.getElementById('variantIdsInput').value ? document.getElementById('variantIdsInput').value.split(',').map(id => parseInt(id.trim())).filter(id => !isNaN(id)) : [];
+                    if (!variantIds.length) {
+                        showError('Vui lòng chọn ít nhất một biến thể sản phẩm để áp dụng khuyến mãi');
+                        return;
+                    }
+                }
+                if (applyType === 'category') {
+                    categoryIds = document.getElementById('categoryIdsInput').value ? document.getElementById('categoryIdsInput').value.split(',').map(id => parseInt(id.trim())).filter(id => !isNaN(id)) : [];
+                    if (!categoryIds.length) {
+                        showError('Vui lòng chọn ít nhất một danh mục để áp dụng khuyến mãi');
+                        return;
+                    }
+                }
 
-    // --- Load dữ liệu bảng khi vào trang lần đầu ---
-    loadPromotions('', 0);
+                const data = {
+                    promotionId: form.promotionId.value || null,
+                    name: form.name.value,
+                    type: 'PERCENTAGE',
+                    discountValue: value,
+                    startDate: toDateTimeString(form.startDate.value),
+                    endDate: toDateTimeString(form.endDate.value),
+                    description: form.description.value,
+                    isActive: true,
+                    applyType: applyType,
+                    variantIds: applyType === 'single' ? variantIds : [],
+                    categoryIds: applyType === 'category' ? categoryIds : []
+                };
+                
+                const method = form.dataset.edit === 'true' ? 'PUT' : 'POST';
+                const url = method === 'POST' ? '/api/admin/promotion' : `/api/admin/promotion/${data.promotionId}`;
+                
+                fetch(url, {
+                    method: method,
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                })
+                .then(res => {
+                    if (!res.ok) return res.text().then(text => { throw new Error(text); });
+                    return res.json();
+                })
+                .then(() => {
+                    showSuccess('Lưu chương trình thành công!');
+                    window.location.reload();
+                })
+                .catch(err => showError('Có lỗi khi lưu chương trình! ' + err.message));
+            };
+        }
+    }
+    
+    // Load initial data
+    loadPromotions();
     loadCoupons();
-
-    // Fallback: Đảm bảo nút Hủy luôn đóng modal
-    document.querySelectorAll('.btn-secondary[data-bs-dismiss="modal"]').forEach(btn => {
-        btn.addEventListener('click', function(e) {
-            // Tìm modal cha gần nhất
-            let modalEl = btn.closest('.modal');
-            if (modalEl) {
-                let modalInstance = bootstrap.Modal.getInstance(modalEl);
-                if (modalInstance) modalInstance.hide();
-            }
-        });
-    });
+    loadPromotionStats();
+    
+    // Initialize event listeners after a short delay to ensure DOM is ready
+    setTimeout(initializeEventListeners, 100);
 });

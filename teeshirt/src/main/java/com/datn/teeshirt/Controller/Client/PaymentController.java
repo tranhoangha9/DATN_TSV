@@ -88,9 +88,9 @@ public class PaymentController {
                     paymentRepository.save(payment);
                     // Cập nhật trạng thái đơn hàng
                     if (payment.getOrder() != null) {
-                        payment.getOrder().setStatus("paid");
+                        payment.getOrder().setStatus("pending");
                         orderRepository.save(payment.getOrder());
-                        System.out.println("Order status updated to paid");
+                        System.out.println("Order status updated to confirmed");
                         // Gửi email xác nhận đơn hàng khi thanh toán thành công
                         if (payment.getOrder().getCustomer() != null && payment.getOrder().getCustomer().getEmail() != null) {
                             String email = payment.getOrder().getCustomer().getEmail();

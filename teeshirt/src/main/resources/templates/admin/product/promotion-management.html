@@ -41,6 +41,28 @@
             .row-selected {
                 background-color: #e0f7fa !important;
             }
+            
+            .form-label {
+                font-weight: 500;
+                margin-bottom: 0.5rem;
+            }
+            
+            .form-control:focus {
+                border-color: #28a745;
+                box-shadow: 0 0 0 0.2rem rgba(40, 167, 69, 0.25);
+            }
+            
+            .voucher-info {
+                background: #f8f9fa;
+                border-radius: 8px;
+                padding: 15px;
+                margin-bottom: 20px;
+            }
+            
+            .voucher-info h6 {
+                color: #495057;
+                margin-bottom: 10px;
+            }
         </style>
     </th:block>
 </head>
@@ -240,15 +262,9 @@
                                 <input type="text" class="form-control" name="name" required maxlength="100">
                             </div>
                             <div class="mb-3">
-                                <label class="form-label">Loại giảm giá</label>
-                                <select class="form-select" name="type" id="promotionType" required>
-                                    <option value="PERCENTAGE">Phần trăm</option>
-                                    <option value="FIXED">Giảm giá cố định</option>
-                                </select>
-                            </div>
-                            <div class="mb-3">
-                                <label class="form-label">Giá trị giảm</label>
-                                <input type="number" class="form-control" name="value" min="1" step="any" required>
+                                <label class="form-label">Giá trị giảm (%)</label>
+                                <input type="number" class="form-control" name="value" min="1" max="99" step="any" required>
+                                
                             </div>
                             <div class="row">
                                 <div class="col-md-6 mb-3">
@@ -266,8 +282,8 @@
                             </div>
                             <div class="mb-3">
                                 <label class="form-label">Áp dụng cho</label>
-                                <select class="form-select" name="applyType" id="applyType">
-                                    <option value="all">Tất cả sản phẩm</option>
+                                <select class="form-select" name="applyType" id="applyType" required>
+                                    <option value="">Chọn loại áp dụng</option>
                                     <option value="single">Chọn sản phẩm cụ thể</option>
                                     <option value="category">Chọn theo danh mục</option>
                                 </select>
@@ -319,20 +335,21 @@
                                 </div>
                                 <div class="col-md-6">
                                     <label class="form-label"><i class="fas fa-percent me-2"></i>Loại giảm giá</label>
-                                    <select class="form-select" name="type" required>
-                                        <option value="percentage">Phần trăm</option>
-                                        <option value="fixed">Giảm giá cố định</option>
-                                    </select>
+                                    <input type="text" class="form-control" value="Phần trăm" readonly>
                                 </div>
                             </div>
                             <div class="row mb-3">
-                                <div class="col-md-6">
-                                    <label class="form-label"><i class="fas fa-money-bill-wave me-2"></i>Giá trị giảm giá</label>
-                                    <input type="number" class="form-control" name="value" required>
+                                <div class="col-md-4">
+                                    <label class="form-label"><i class="fas fa-percent me-2"></i>Phần trăm giảm</label>
+                                    <input type="number" class="form-control" name="value" min="1" max="99" required>
                                 </div>
-                                <div class="col-md-6">
+                                <div class="col-md-4">
                                     <label class="form-label"><i class="fas fa-tag me-2"></i>Điều kiện áp dụng</label>
-                                    <input type="number" class="form-control" name="minOrderValue" placeholder="Đơn hàng từ...">
+                                    <input type="number" class="form-control" name="minOrderValue">
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label"><i class="fas fa-money-bill-wave me-2"></i>Giảm tối đa</label>
+                                    <input type="number" class="form-control" name="maxDiscountAmount">
                                 </div>
                             </div>
                             <div class="row mb-3">
@@ -347,21 +364,22 @@
                             </div>
                             <div class="mb-3">
                                 <label class="form-label"><i class="fas fa-hashtag me-2"></i>Số lượng phiếu</label>
-                                <input type="number" class="form-control" name="quantity" required>
+                                <input type="number" class="form-control" name="maxUsage" required min="1">
                             </div>
                             <div class="mb-3">
                                 <label class="form-label"><i class="fas fa-align-left me-2"></i>Mô tả</label>
                                 <textarea class="form-control" name="description" rows="3"></textarea>
                             </div>
-                            <div class="modal-footer">
-                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
-                                    <i class="fas fa-times me-2"></i>Hủy
-                                </button>
-                                <button type="submit" class="btn btn-success">
-                                    <i class="fas fa-save me-2"></i>Lưu
-                                </button>
-                            </div>
+                            <input type="hidden" name="type" value="percentage">
                         </form>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                            <i class="fas fa-times me-2"></i>Hủy
+                        </button>
+                        <button type="button" class="btn btn-success" onclick="submitCouponForm()">
+                            <i class="fas fa-save me-2"></i>Lưu
+                        </button>
                     </div>
                 </div>
             </div>
