@@ -4,6 +4,9 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
+import java.util.Map;
+import java.util.HashMap;
+import java.util.ArrayList;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -38,6 +41,15 @@ public class ReturnRequestService {
 
     @Autowired
     private ReturnRequestRepository returnRequestRepository;
+    
+    @Autowired
+    private OrderPermissionService orderPermissionService;
+    
+    @Autowired
+    private OrderTrackingService orderTrackingService;
+    
+    @Autowired
+    private OrderService orderService;
 
     @Autowired
     private ReturnRequestItemRepository returnRequestItemRepository;
@@ -65,13 +77,8 @@ public class ReturnRequestService {
 
             Order order = orderOpt.get();
 
-            // Kiểm tra order thuộc về customer này
-            if (!order.getCustomer().getCustomerId().equals(customerId)) {
-                return false;
-            }
-
-            // Kiểm tra order đã giao hay chưa
-            if (!"delivered".equals(order.getStatus())) {
+            // Sử dụng OrderPermissionService để validate
+            if (!orderPermissionService.canCustomerRequestReturn(order, customerId)) {
                 return false;
             }
 
@@ -79,9 +86,10 @@ public class ReturnRequestService {
             List<ReturnRequest> existingReturns = returnRequestRepository
                     .findByCustomerIdOrderByRequestDateDesc(customerId);
             boolean hasExistingReturn = existingReturns.stream()
-                    .anyMatch(r -> r.getOrder().getOrderId().equals(order.getOrderId()));
+                    .anyMatch(r -> r.getOrder().getOrderId().equals(order.getOrderId()) && 
+                             !"rejected".equals(r.getReturnStatus()) && !"cancelled".equals(r.getReturnStatus()));
             if (hasExistingReturn) {
-                return false; // Đã có return request rồi
+                return false; // Đã có return request pending/approved rồi
             }
 
             Customer customer = customerRepository.findById(customerId).orElse(null);
@@ -108,11 +116,23 @@ public class ReturnRequestService {
                 } catch (Exception ignored) {
                 }
             }
+            // Lấy deadline info từ OrderTrackingService
+            LocalDateTime deadline = orderTrackingService.getReturnDeadline(order);
+            boolean withinDeadline = orderTrackingService.canReturn(order);
+            long daysLeft = orderTrackingService.getDaysLeftForReturn(order);
+            
+            // Tạo detailed note với deadline info
+            String detailedNote = returnRequestDTO.getReturnNote();
+            if (deadline != null) {
+                detailedNote += String.format(" [DEADLINE:%s|WITHIN_DEADLINE:%s|DAYS_LEFT:%d]",
+                    deadline.toString(), withinDeadline, daysLeft);
+            }
+            
             ReturnRequest returnRequest = ReturnRequest.builder()
                     .order(order)
                     .customer(customer)
                     .returnReason(returnRequestDTO.getReturnReason())
-                    .returnNote(returnRequestDTO.getReturnNote())
+                    .returnNote(detailedNote)
                     .returnImages(returnRequestDTO.getReturnImages())
                     .returnType(type)
                     .returnStatus(ReturnRequest.ReturnStatus.pending)
@@ -281,6 +301,15 @@ public class ReturnRequestService {
                 // Cập nhật trạng thái refund
                 if (req.getReturnType() == ReturnRequest.ReturnType.refund) {
                     req.setRefundStatus(ReturnRequest.RefundStatus.pending);
+                    
+                    // Tự động xử lý hoàn tiền nếu có thông tin thanh toán
+                    try {
+                        processRefundPayment(req);
+                    } catch (Exception e) {
+                        System.err.println("Lỗi xử lý hoàn tiền: " + e.getMessage());
+                        // Vẫn duyệt yêu cầu nhưng ghi log lỗi hoàn tiền
+                        req.setAdminNote(req.getAdminNote() + " | Lỗi hoàn tiền: " + e.getMessage());
+                    }
                 }
 
                 // Trả lại số lượng hàng cho từng sản phẩm trong return request
@@ -300,10 +329,168 @@ public class ReturnRequestService {
                 }
 
                 returnRequestRepository.save(req);
+                
+                // Cập nhật order status thành "returned" qua OrderService
+                orderService.updateOrderStatus(req.getOrder().getOrderId(), "returned", 
+                    "Admin chấp nhận trả hàng: " + adminNote, "admin", false);
+                
                 return true;
             }
         }
         return false;
+    }
+
+    /**
+     * Xử lý hoàn tiền tự động cho yêu cầu trả hàng
+     */
+    private void processRefundPayment(ReturnRequest returnRequest) {
+        // Lấy thông tin thanh toán từ đơn hàng
+        Order order = returnRequest.getOrder();
+        if (order == null || returnRequest.getRefundAmount() == null) {
+            throw new RuntimeException("Thiếu thông tin đơn hàng hoặc số tiền hoàn trả");
+        }
+
+        // Kiểm tra phương thức thanh toán
+        String paymentMethod = order.getOrderType(); // "online" hoặc "offline"
+        
+        if ("online".equals(paymentMethod)) {
+            // Hoàn tiền qua VNPay hoặc cổng thanh toán khác
+            processOnlineRefund(returnRequest);
+        } else {
+            // Hoàn tiền tiền mặt hoặc chuyển khoản thủ công
+            processOfflineRefund(returnRequest);
+        }
+    }
+
+    /**
+     * Xử lý hoàn tiền online
+     */
+    private void processOnlineRefund(ReturnRequest returnRequest) {
+        // TODO: Tích hợp với VNPay API để hoàn tiền
+        // Hiện tại chỉ ghi log, cần implement sau
+        System.out.println("Cần implement hoàn tiền online cho return request ID: " + returnRequest.getReturnId());
+        
+        // Tạm thời đánh dấu là đã xử lý thủ công
+        returnRequest.setRefundStatus(ReturnRequest.RefundStatus.completed);
+        returnRequest.setAdminNote(returnRequest.getAdminNote() + " | Hoàn tiền online - cần xử lý thủ công");
+    }
+
+    /**
+     * Xử lý hoàn tiền offline
+     */
+    private void processOfflineRefund(ReturnRequest returnRequest) {
+        // Ghi log để admin xử lý thủ công
+        returnRequest.setRefundStatus(ReturnRequest.RefundStatus.pending);
+        returnRequest.setAdminNote(returnRequest.getAdminNote() + " | Hoàn tiền offline - cần xử lý thủ công");
+    }
+
+    /**
+     * Admin xử lý hoàn tiền thủ công
+     */
+    public boolean processRefundManually(Long returnRequestId, String refundMethod, String transactionId, String note) {
+        Optional<ReturnRequest> opt = returnRequestRepository.findById(returnRequestId);
+        if (opt.isPresent()) {
+            ReturnRequest req = opt.get();
+            
+            // Chỉ cho phép xử lý khi trạng thái là approved và loại là refund
+            if (req.getReturnStatus() == ReturnRequest.ReturnStatus.approved && 
+                req.getReturnType() == ReturnRequest.ReturnType.refund) {
+                
+                // Cập nhật trạng thái hoàn tiền
+                req.setRefundStatus(ReturnRequest.RefundStatus.completed);
+                
+                // Ghi log phương thức hoàn tiền
+                String adminNote = "Hoàn tiền thủ công | Phương thức: " + refundMethod;
+                if (transactionId != null && !transactionId.trim().isEmpty()) {
+                    adminNote += " | Mã giao dịch: " + transactionId;
+                }
+                if (note != null && !note.trim().isEmpty()) {
+                    adminNote += " | Ghi chú: " + note;
+                }
+                
+                req.setAdminNote(req.getAdminNote() != null ? req.getAdminNote() + " | " + adminNote : adminNote);
+                req.setProcessedDate(LocalDateTime.now());
+                
+                returnRequestRepository.save(req);
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Admin xử lý đổi hàng thủ công
+     */
+    public boolean processExchangeManually(Long returnRequestId, Long newVariantId, Integer quantity, String note) {
+        Optional<ReturnRequest> opt = returnRequestRepository.findById(returnRequestId);
+        if (opt.isPresent()) {
+            ReturnRequest req = opt.get();
+            
+            // Chỉ cho phép xử lý khi trạng thái là approved và loại là exchange
+            if (req.getReturnStatus() == ReturnRequest.ReturnStatus.approved && 
+                req.getReturnType() == ReturnRequest.ReturnType.exchange) {
+                
+                // Kiểm tra sản phẩm mới có tồn tại và có đủ số lượng không
+                ProductVariant newVariant = productVariantRepository.findById(newVariantId).orElse(null);
+                if (newVariant == null || newVariant.getQuantityInStock() < quantity) {
+                    return false;
+                }
+                
+                // Trừ tồn kho của sản phẩm mới
+                newVariant.setQuantityInStock(newVariant.getQuantityInStock() - quantity);
+                productVariantRepository.save(newVariant);
+                
+                // Cập nhật thông tin đổi hàng
+                req.setExchangeVariant(newVariant);
+                req.setReturnQuantity(quantity);
+                
+                // Ghi log đổi hàng
+                String adminNote = "Đổi hàng thủ công | Sản phẩm mới: " + 
+                    (newVariant.getProduct() != null ? newVariant.getProduct().getName() : "Unknown") +
+                    " | Số lượng: " + quantity;
+                if (note != null && !note.trim().isEmpty()) {
+                    adminNote += " | Ghi chú: " + note;
+                }
+                
+                req.setAdminNote(req.getAdminNote() != null ? req.getAdminNote() + " | " + adminNote : adminNote);
+                req.setProcessedDate(LocalDateTime.now());
+                
+                returnRequestRepository.save(req);
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Lấy danh sách sản phẩm có thể đổi
+     */
+    public List<Map<String, Object>> getAvailableProductsForExchange(Long returnRequestId) {
+        List<Map<String, Object>> result = new ArrayList<>();
+        
+        Optional<ReturnRequest> opt = returnRequestRepository.findById(returnRequestId);
+        if (opt.isPresent()) {
+            ReturnRequest req = opt.get();
+            
+            // Lấy danh sách sản phẩm có tồn kho > 0
+            List<ProductVariant> availableVariants = productVariantRepository
+                .findByQuantityInStockGreaterThanAndIsActiveTrueAndDeletedAtIsNull(0);
+            
+            for (ProductVariant variant : availableVariants) {
+                Map<String, Object> productInfo = new HashMap<>();
+                productInfo.put("variantId", variant.getVariantId());
+                productInfo.put("productName", variant.getProduct() != null ? variant.getProduct().getName() : "Unknown");
+                productInfo.put("variantName", variant.getName());
+                productInfo.put("color", variant.getColor() != null ? variant.getColor().getName() : "");
+                productInfo.put("size", variant.getSize() != null ? variant.getSize().getName() : "");
+                productInfo.put("quantityInStock", variant.getQuantityInStock());
+                productInfo.put("price", variant.getPrice());
+                
+                result.add(productInfo);
+            }
+        }
+        
+        return result;
     }
 
     // Admin từ chối yêu cầu trả hàng
@@ -490,6 +677,65 @@ public class ReturnRequestService {
         } catch (Exception e) {
             return 0;
         }
+    }
+    
+    // === NEW WORKFLOW HELPER METHODS ===
+    
+    /**
+     * Parse deadline info từ ReturnRequest.returnNote
+     */
+    public boolean isWithinDeadline(ReturnRequest returnRequest) {
+        if (returnRequest.getReturnNote() == null) {
+            return false;
+        }
+        
+        java.util.regex.Pattern pattern = java.util.regex.Pattern.compile("WITHIN_DEADLINE:([^|\\]]+)");
+        java.util.regex.Matcher matcher = pattern.matcher(returnRequest.getReturnNote());
+        
+        if (matcher.find()) {
+            return Boolean.parseBoolean(matcher.group(1));
+        }
+        return false;
+    }
+    
+    /**
+     * Lấy số ngày còn lại từ ReturnRequest.returnNote
+     */
+    public long getDaysLeft(ReturnRequest returnRequest) {
+        if (returnRequest.getReturnNote() == null) {
+            return 0;
+        }
+        
+        java.util.regex.Pattern pattern = java.util.regex.Pattern.compile("DAYS_LEFT:(\\d+)");
+        java.util.regex.Matcher matcher = pattern.matcher(returnRequest.getReturnNote());
+        
+        if (matcher.find()) {
+            return Long.parseLong(matcher.group(1));
+        }
+        return 0;
+    }
+    
+    /**
+     * Reject return request
+     */
+    public boolean rejectReturnRequest(Long id, String adminNote, String rejectedBy) {
+        Optional<ReturnRequest> opt = returnRequestRepository.findById(id);
+        if (opt.isPresent()) {
+            ReturnRequest req = opt.get();
+            if (req.getReturnStatus() == ReturnRequest.ReturnStatus.pending) {
+                req.setReturnStatus(ReturnRequest.ReturnStatus.rejected);
+                req.setAdminNote(adminNote);
+                req.setProcessedDate(LocalDateTime.now());
+                returnRequestRepository.save(req);
+                
+                // Cập nhật order status về delivered (reject return)
+                orderService.updateOrderStatus(req.getOrder().getOrderId(), "delivered", 
+                    "Admin từ chối trả hàng: " + adminNote, rejectedBy, false);
+                    
+                return true;
+            }
+        }
+        return false;
     }
 
     public Page<ReturnRequestDTO> searchAndPage(String status, String keyword, Pageable pageable) {

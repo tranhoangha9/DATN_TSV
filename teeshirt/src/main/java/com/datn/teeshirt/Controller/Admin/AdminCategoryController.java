@@ -3,6 +3,7 @@ package com.datn.teeshirt.Controller.Admin;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.http.ResponseEntity;
+
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -16,6 +17,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import com.datn.teeshirt.Controller.ResponseObject;
 import com.datn.teeshirt.DTO.CategoryDTO;
 import com.datn.teeshirt.Service.CategoryService;
+import com.datn.teeshirt.Utils.SecurityUtils;
 
 @Controller
 @RequestMapping("/admin/product/category")
@@ -28,6 +30,11 @@ public class AdminCategoryController {
             @RequestParam(value = "search", required = false) String search,
             @RequestParam(value = "page", defaultValue = "0") int page,
             Model model) {
+        
+        // Kiểm tra quyền admin
+        if (!SecurityUtils.isAdmin()) {
+            return "redirect:/admin/order/counter-sale";
+        }
         
         Page<CategoryDTO> categories = categoryService.searchCategories(search, page, 10);
         model.addAttribute("categories", categories);
@@ -68,4 +75,6 @@ public class AdminCategoryController {
             return ResponseEntity.ok(new ResponseObject("error", "Lỗi: " + e.getMessage(), e.getMessage()));
         }
     }
+
+
 }

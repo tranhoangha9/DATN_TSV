@@ -55,6 +55,12 @@ function renderRefundList(list) {
                 <button class="btn btn-danger" title="Từ chối" onclick="openRejectModal(${refund.returnId})" ${refund.returnStatus !== 'PENDING' ? 'disabled' : ''}>
                     <i class="fas fa-times"></i>
                 </button>
+                <button class="btn btn-warning" title="Xử lý hoàn tiền" onclick="openProcessRefundModal(${refund.returnId})" ${refund.returnStatus !== 'APPROVED' || refund.returnType !== 'REFUND' ? 'disabled' : ''}>
+                    <i class="fas fa-money-bill-wave"></i>
+                </button>
+                <button class="btn btn-info" title="Xử lý đổi hàng" onclick="openProcessExchangeModal(${refund.returnId})" ${refund.returnStatus !== 'APPROVED' || refund.returnType !== 'EXCHANGE' ? 'disabled' : ''}>
+                    <i class="fas fa-exchange-alt"></i>
+                </button>
                 <button class="btn btn-primary" title="Hoàn tất" onclick="openCompleteModal(${refund.returnId})" ${refund.returnStatus !== 'APPROVED' ? 'disabled' : ''}>
                     <i class="fas fa-check-double"></i>
                 </button>
@@ -364,4 +370,86 @@ document.getElementById('refund-search-input').onkeydown = function(e) {
 document.addEventListener('DOMContentLoaded', () => {
     fetchRefundStats();
     loadRefundListWithFilter(0);
-}); 
+});
+
+// --- Bổ sung function xử lý hoàn tiền thủ công ---
+window.openProcessRefundModal = async function(returnId) {
+    const res = await fetch(`/api/return-request/${returnId}/full`);
+    const refund = await res.json();
+    
+    document.getElementById('processRefundModal').dataset.returnId = returnId;
+    document.getElementById('refundAmount').value = refund.refundAmount || 0;
+    document.getElementById('refundMethod').value = 'bank_transfer';
+    document.getElementById('transactionId').value = '';
+    document.getElementById('refundNote').value = '';
+    
+    new bootstrap.Modal(document.getElementById('processRefundModal')).show();
+};
+
+document.querySelector('#processRefundModal .btn-success').onclick = async function() {
+    const returnId = document.getElementById('processRefundModal').dataset.returnId;
+    const refundMethod = document.getElementById('refundMethod').value;
+    const transactionId = document.getElementById('transactionId').value;
+    const note = document.getElementById('refundNote').value;
+    
+    const res = await fetch(`/api/return-request/${returnId}/process-refund?refundMethod=${encodeURIComponent(refundMethod)}&transactionId=${encodeURIComponent(transactionId)}&note=${encodeURIComponent(note)}`, { 
+        method: 'POST' 
+    });
+    
+    if (res.ok) {
+        alert('Đã xử lý hoàn tiền thành công!');
+        loadRefundListWithFilter(refundPage);
+        bootstrap.Modal.getInstance(document.getElementById('processRefundModal')).hide();
+    } else {
+        const error = await res.text();
+        alert('Xử lý hoàn tiền thất bại: ' + error);
+    }
+};
+
+// --- Bổ sung function xử lý đổi hàng thủ công ---
+window.openProcessExchangeModal = async function(returnId) {
+    const res = await fetch(`/api/return-request/${returnId}/available-products`);
+    const products = await res.json();
+    
+    document.getElementById('processExchangeModal').dataset.returnId = returnId;
+    
+    // Populate product dropdown
+    const productSelect = document.getElementById('exchangeProduct');
+    productSelect.innerHTML = '<option value="">Chọn sản phẩm...</option>';
+    products.forEach(product => {
+        const option = document.createElement('option');
+        option.value = product.variantId;
+        option.textContent = `${product.productName} - ${product.variantName} (${product.color} ${product.size}) - Còn: ${product.quantityInStock}`;
+        productSelect.appendChild(option);
+    });
+    
+    document.getElementById('exchangeQuantity').value = 1;
+    document.getElementById('exchangeNote').value = '';
+    
+    new bootstrap.Modal(document.getElementById('processExchangeModal')).show();
+};
+
+document.querySelector('#processExchangeModal .btn-success').onclick = async function() {
+    const returnId = document.getElementById('processExchangeModal').dataset.returnId;
+    const variantId = document.getElementById('exchangeProduct').value;
+    const quantity = document.getElementById('exchangeQuantity').value;
+    const note = document.getElementById('exchangeNote').value;
+    
+    if (!variantId) {
+        alert('Vui lòng chọn sản phẩm để đổi!');
+        return;
+    }
+    
+    const res = await fetch(`/api/return-request/${returnId}/process-exchange?newVariantId=${variantId}&quantity=${quantity}&note=${encodeURIComponent(note)}`, { 
+        method: 'POST' 
+    });
+    
+    if (res.ok) {
+        alert('Đã xử lý đổi hàng thành công!');
+        loadRefundListWithFilter(refundPage);
+        bootstrap.Modal.getInstance(document.getElementById('processExchangeModal')).hide();
+    } else {
+        const error = await res.text();
+        alert('Xử lý đổi hàng thất bại: ' + error);
+    }
+}; 

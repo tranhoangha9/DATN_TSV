@@ -45,8 +45,19 @@
     background: #e74c3c;
     border: none;
 }
-.btn-primary:hover, .btn-danger:hover {
+.btn-primary:hover, .btn-danger:hover, .btn-info:hover {
     opacity: 0.9;
+}
+
+.btn-info {
+    background: #17a2b8;
+    border: none;
+    color: #fff;
+}
+
+.btn-info:hover {
+    background: #138496;
+    color: #fff;
 }
 
 /* Màu sắc cho các trạng thái */
@@ -72,4 +83,60 @@
 
 #tab-tra-hang.active {
     background-color: #795548 !important; /* Màu nâu cho trả hàng */
+}
+
+/* Màu sắc cho trạng thái giao hàng thất bại */
+.badge-delivery_failed {
+    background-color: #dc3545 !important;
+    color: white !important;
+}
+
+#tab-giao-hang-that-bai.active {
+    background-color: #dc3545 !important; /* Màu đỏ cho giao hàng thất bại */
+}
+
+/* Màu sắc cho trạng thái đang chuẩn bị */
+.badge-preparing {
+    background-color: #17a2b8 !important;
+}
+
+/* Màu sắc đầy đủ cho tất cả các trạng thái */
+.badge-warning {
+    background-color: #ffc107 !important;
+    color: #212529 !important;
+}
+
+.badge-info {
+    background-color: #17a2b8 !important;
+    color: white !important;
+}
+
+.badge-primary {
+    background-color: #0d6efd !important;
+    color: white !important;
+}
+
+.badge-success {
+    background-color: #198754 !important;
+    color: white !important;
+}
+
+.badge-danger {
+    background-color: #dc3545 !important;
+    color: white !important;
+}
+
+.badge-secondary {
+    background-color: #6c757d !important;
+    color: white !important;
+}
+
+/* Đảm bảo badge có style đẹp */
+.badge {
+    font-size: 12px;
+    font-weight: 600;
+    padding: 8px 12px;
+    border-radius: 20px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
 }

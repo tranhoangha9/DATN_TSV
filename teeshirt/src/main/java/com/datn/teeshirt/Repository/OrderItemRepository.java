@@ -17,11 +17,17 @@ public interface OrderItemRepository extends JpaRepository<OrderItem, Long> {
     List<OrderItem> findByVariant_VariantId(Long variantId);
     Optional<OrderItem> findByOrder_OrderIdAndVariant_VariantId(Long orderId, Long variantId);
     
-    // Dashboard methods
-    @Query("SELECT COUNT(oi) FROM OrderItem oi WHERE oi.order.createdAt BETWEEN :startDate AND :endDate")
+    // Dashboard methods - Cập nhật để chỉ tính đơn hàng đã được xác nhận thanh toán
+    @Query("SELECT COUNT(oi) FROM OrderItem oi " +
+           "WHERE oi.order.createdAt BETWEEN :startDate AND :endDate " +
+           "AND oi.order.status IN ('confirmed', 'processing', 'shipping', 'completed') " +
+           "AND oi.order.status NOT IN ('cancelled', 'refunded')")
     Long countProductsSold(@Param("startDate") LocalDateTime startDate, @Param("endDate") LocalDateTime endDate);
     
-    @Query("SELECT COUNT(oi) FROM OrderItem oi WHERE oi.order.createdAt BETWEEN :startDate AND :endDate")
+    @Query("SELECT COUNT(oi) FROM OrderItem oi " +
+           "WHERE oi.order.createdAt BETWEEN :startDate AND :endDate " +
+           "AND oi.order.status IN ('confirmed', 'processing', 'shipping', 'completed') " +
+           "AND oi.order.status NOT IN ('cancelled', 'refunded')")
     Long countProductsSoldByDateRange(@Param("startDate") LocalDateTime startDate, @Param("endDate") LocalDateTime endDate);
     
     @Query("SELECT p.productId as productId, p.name as productName, SUM(oi.quantity) as totalSold, SUM(oi.quantity * oi.price) as totalRevenue " +
@@ -29,6 +35,8 @@ public interface OrderItemRepository extends JpaRepository<OrderItem, Long> {
            "JOIN oi.variant v " +
            "JOIN v.product p " +
            "WHERE oi.order.createdAt BETWEEN :startDate AND :endDate " +
+           "AND oi.order.status IN ('confirmed', 'processing', 'shipping', 'completed') " +
+           "AND oi.order.status NOT IN ('cancelled', 'refunded') " +
            "GROUP BY p.productId, p.name " +
            "ORDER BY totalSold DESC " +
            "LIMIT :limit")

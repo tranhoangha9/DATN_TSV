@@ -28,8 +28,15 @@ public class GlobalControllerAdvice {
                 .map(GrantedAuthority::getAuthority)
                 .anyMatch(role -> role.equals("ROLE_CUSTOMER"));
         if (!isCustomer) {
+            // Xử lý cho admin và nhân viên
+            boolean isAdmin = auth.getAuthorities().stream()
+                    .map(GrantedAuthority::getAuthority)
+                    .anyMatch(role -> role.equals("ROLE_ADMIN"));
+            
             model.addAttribute("userName", userDetailsService.getEmployeeInfo().getFullName());
-            model.addAttribute("userRole", userDetailsService.getEmployeeInfo().getRole() ? "Quản Lý" : "Nhân Viên");
+            model.addAttribute("userRole", isAdmin ? "Quản Lý" : "Nhân Viên");
+            model.addAttribute("isAdmin", isAdmin);
+            model.addAttribute("isStaff", !isAdmin);
         }
     }
 }

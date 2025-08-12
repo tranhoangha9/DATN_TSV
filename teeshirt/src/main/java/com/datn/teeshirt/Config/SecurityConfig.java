@@ -13,29 +13,33 @@ import org.springframework.security.web.authentication.logout.LogoutSuccessHandl
 import org.springframework.web.servlet.config.annotation.CorsRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
-// import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.core.annotation.Order;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import com.datn.teeshirt.Security.CustomUserDetailsService;
+import com.datn.teeshirt.Security.CustomerUserDetailsService;
+import com.datn.teeshirt.Security.AdminUserDetailsService;
 
 @Configuration
 @EnableWebSecurity
 public class SecurityConfig {
 
     @Autowired
-    private CustomUserDetailsService customUserDetailsService;
-    // @Autowired
-    // private PasswordEncoder passwordEncoder;
+    @Qualifier("customerUserDetailsService")
+    private CustomerUserDetailsService customerUserDetailsService;
+
+    @Autowired
+    @Qualifier("adminUserDetailsService")
+    private AdminUserDetailsService adminUserDetailsService;
 
     @SuppressWarnings("deprecation")
     @Bean
     public PasswordEncoder noPasswordEncoder() {
-    return NoOpPasswordEncoder.getInstance();
+        return NoOpPasswordEncoder.getInstance();
     }
 
     @Bean
@@ -44,7 +48,7 @@ public class SecurityConfig {
             @Override
             public void onLogoutSuccess(HttpServletRequest request, HttpServletResponse response,
                     org.springframework.security.core.Authentication authentication) throws IOException {
-                response.sendRedirect("/login");
+                response.sendRedirect("/account/login");
             }
         };
     }
@@ -61,9 +65,17 @@ public class SecurityConfig {
     }
 
     @Bean
-    public DaoAuthenticationProvider authenticationProvider() {
+    public DaoAuthenticationProvider customerAuthenticationProvider() {
         DaoAuthenticationProvider authProvider = new DaoAuthenticationProvider();
-        authProvider.setUserDetailsService(customUserDetailsService);
+        authProvider.setUserDetailsService(customerUserDetailsService);
+        authProvider.setPasswordEncoder(noPasswordEncoder());
+        return authProvider;
+    }
+
+    @Bean
+    public DaoAuthenticationProvider adminAuthenticationProvider() {
+        DaoAuthenticationProvider authProvider = new DaoAuthenticationProvider();
+        authProvider.setUserDetailsService(adminUserDetailsService);
         authProvider.setPasswordEncoder(noPasswordEncoder());
         return authProvider;
     }
@@ -81,11 +93,12 @@ public class SecurityConfig {
         http
                 .securityMatcher("/admin/**")
                 .authorizeHttpRequests(authz -> authz
-                        .anyRequest().hasRole("ADMIN"))
+                        .anyRequest().hasAnyRole("ADMIN", "STAFF"))
+                .authenticationProvider(adminAuthenticationProvider())
                 .formLogin(form -> form
                         .loginPage("/admin/login")
                         .loginProcessingUrl("/admin/perform-admin-login")
-                        .defaultSuccessUrl("/admin", true)
+                        .successHandler(new CustomAuthenticationSuccessHandler())
                         .failureUrl("/admin/login?error")
                         .permitAll())
                 .logout(logout -> logout
@@ -108,13 +121,14 @@ public class SecurityConfig {
                 .securityMatcher("/**")
                 .authorizeHttpRequests(authz -> authz
                         .requestMatchers("/static/**", "/admin_css/**", "/admin_js/**", "/customer_css/**",
-                                "/customer_js/**", "/images/**")
+                                "/customer_js/**", "/images/**", "/css/**", "/js/**")
                         .permitAll()
                         .requestMatchers("/", "/home", "/product/**", "/about", "/contact", "/account/login",
-                                "/account/forgot-password")
+                                "/account/forgot-password", "/account/register", "/api/**")
                         .permitAll()
                         .requestMatchers("/account/**", "/cart/**", "/shopping-cart/**", "/account/wishlist").hasRole("CUSTOMER")
                         .anyRequest().permitAll())
+                .authenticationProvider(customerAuthenticationProvider())
                 .formLogin(form -> form
                         .loginPage("/account/login")
                         .loginProcessingUrl("/perform-login")

@@ -23,6 +23,94 @@
             .nav-pills .nav-link {
                 white-space: nowrap;
             }
+
+            /* Modern UI Enhancements */
+            .bg-gradient-primary {
+                background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            }
+
+            .card {
+                transition: all 0.3s ease;
+                border-radius: 12px;
+            }
+
+            .card:hover {
+                transform: translateY(-2px);
+                box-shadow: 0 8px 25px rgba(0,0,0,0.1);
+            }
+
+            .card-header {
+                border-radius: 12px 12px 0 0 !important;
+                border: none;
+            }
+
+            .badge {
+                font-size: 0.875rem;
+                padding: 0.5rem 1rem;
+                border-radius: 20px;
+            }
+
+            .btn {
+                border-radius: 8px;
+                font-weight: 500;
+                transition: all 0.3s ease;
+            }
+
+            .btn:hover {
+                transform: translateY(-1px);
+                box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            }
+
+            /* Status Badge Colors */
+            .badge-pending { background-color: #ffc107; color: #000; }
+            .badge-processing { background-color: #17a2b8; color: #fff; }
+            .badge-confirmed { background-color: #28a745; color: #fff; }
+            .badge-shipping { background-color: #007bff; color: #fff; }
+            .badge-delivered { background-color: #6f42c1; color: #fff; }
+            .badge-return_requested { background-color: #fd7e14; color: #fff; }
+            .badge-returned { background-color: #6c757d; color: #fff; }
+            .badge-cancelled { background-color: #dc3545; color: #fff; }
+
+            /* Timeline Styles */
+            .timeline {
+                position: relative;
+                padding-left: 30px;
+            }
+
+            .timeline::before {
+                content: '';
+                position: absolute;
+                left: 15px;
+                top: 0;
+                bottom: 0;
+                width: 2px;
+                background: #e9ecef;
+            }
+
+            .timeline-item {
+                position: relative;
+                margin-bottom: 20px;
+            }
+
+            .timeline-item::before {
+                content: '';
+                position: absolute;
+                left: -22px;
+                top: 5px;
+                width: 12px;
+                height: 12px;
+                border-radius: 50%;
+                background: #007bff;
+                border: 3px solid #fff;
+                box-shadow: 0 0 0 3px #e9ecef;
+            }
+
+            .timeline-content {
+                background: #f8f9fa;
+                padding: 15px;
+                border-radius: 8px;
+                border-left: 4px solid #007bff;
+            }
         </style>
     </th:block>
 </head>
@@ -46,14 +134,15 @@
                     <div class="col-md-4">
                         <label for="filterStatus" class="form-label fw-semibold">Trạng thái</label>
                         <select class="form-select" id="filterStatus" onchange="applyFilters()">
-                            <option value="">Tất cả</option>
-                            <option value="cho-xac-nhan">Chờ xác nhận</option>
-                            <option value="da-xac-nhan">Đã xác nhận</option>
-                            <option value="dang-chuan-bi-hang">Đang chuẩn bị hàng</option>
-                            <option value="dang-giao-hang">Đang giao hàng</option>
-                            <option value="da-giao-hang">Đã giao hàng</option>
-                            <option value="da-huy">Đã huỷ</option>
-                            <option value="hoan-tra">Hoàn trả</option>
+                            <option value="">Tất cả trạng thái</option>
+                            <option value="pending">Chờ xác nhận</option>
+                            <option value="processing">Đang xử lý</option>
+                            <option value="confirmed">Đã xác nhận</option>
+                            <option value="shipping">Đang giao hàng</option>
+                            <option value="delivered">Đã giao hàng</option>
+                            <option value="return_requested">Yêu cầu hoàn trả</option>
+                            <option value="returned">Đã hoàn trả</option>
+                            <option value="cancelled">Đã hủy</option>
                         </select>
                     </div>
                     <div class="col-md-4">
@@ -111,38 +200,160 @@
         <!-- Modal Chi tiết đơn hàng -->
         <div class="modal fade" id="orderDetailModal" tabindex="-1" aria-labelledby="orderDetailModalLabel"
             aria-hidden="true">
-            <div class="modal-dialog modal-lg">
+            <div class="modal-dialog modal-xl">
                 <div class="modal-content">
-                    <div class="modal-header">
-                        <h5 class="modal-title" id="orderDetailModalLabel">Chi tiết đơn hàng</h5>
-                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    <div class="modal-header bg-gradient-primary text-white">
+                        <h5 class="modal-title" id="orderDetailModalLabel">
+                            <i class="fas fa-shopping-cart me-2"></i>Chi tiết đơn hàng
+                        </h5>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
                     </div>
                     <div class="modal-body">
-                        <div class="row g-3">
-                            <div class="col-6"><strong>Mã đơn:</strong> <span id="detailOrderId"></span></div>
-                            <div class="col-6"><strong>Khách hàng:</strong> <span id="detailCustomer"></span></div>
-                            <div class="col-6"><strong>Ngày tạo:</strong> <span id="detailCreatedAt"></span></div>
-                            <div class="col-6"><strong>Nguồn:</strong> <span id="detailSource"></span></div>
-                            <div class="col-6"><strong>Phương thức thanh toán:</strong> <span
-                                    id="detailPaymentMethod"></span></div>
-                            <div class="col-6"><strong>Tổng tiền:</strong> <span id="detailTotalAmount"></span></div>
+                        <!-- Order Summary Cards -->
+                        <div class="row g-3 mb-4">
+                            <div class="col-md-3">
+                                <div class="card border-0 bg-light">
+                                    <div class="card-body text-center">
+                                        <h6 class="text-muted mb-1">Mã đơn hàng</h6>
+                                        <h5 class="text-primary mb-0" id="detailOrderId"></h5>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="card border-0 bg-light">
+                                    <div class="card-body text-center">
+                                        <h6 class="text-muted mb-1">Trạng thái</h6>
+                                        <span class="badge fs-6" id="detailStatusBadge"></span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="card border-0 bg-light">
+                                    <div class="card-body text-center">
+                                        <h6 class="text-muted mb-1">Tổng tiền</h6>
+                                        <h5 class="text-success mb-0" id="detailTotalAmount"></h5>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="card border-0 bg-light">
+                                    <div class="card-body text-center">
+                                        <h6 class="text-muted mb-1">Ngày tạo</h6>
+                                        <h6 class="mb-0" id="detailCreatedAt"></h6>
+                                    </div>
+                                </div>
+                            </div>
                         </div>
-                        <h6 class="mt-3">Danh sách sản phẩm</h6>
-                        <table class="table">
-                            <thead>
-                                <tr>
-                                    <th>Sản phẩm</th>
-                                    <th>Số lượng</th>
-                                    <th>Giá</th>
-                                    <th>Thành tiền</th>
-                                </tr>
-                            </thead>
-                            <tbody id="orderItems"></tbody>
-                        </table>
-                        <div class="mt-3">
-                            <label for="newStatus" class="form-label">Trạng thái mới</label>
-                            <select class="form-select" id="newStatus"></select>
-                            <button class="btn btn-warning mt-2" onclick="saveStatus()">Lưu trạng thái</button>
+
+                        <!-- Customer & Shipping Info -->
+                        <div class="row g-3 mb-4">
+                            <div class="col-md-6">
+                                <div class="card border-0 shadow-sm">
+                                    <div class="card-header bg-info text-white">
+                                        <h6 class="mb-0"><i class="fas fa-user me-2"></i>Thông tin khách hàng</h6>
+                                    </div>
+                                    <div class="card-body">
+                                        <p class="mb-1"><strong>Tên:</strong> <span id="detailCustomer"></span></p>
+                                        <p class="mb-1"><strong>SĐT:</strong> <span id="detailCustomerPhone"></span></p>
+                                        <p class="mb-1"><strong>Email:</strong> <span id="detailCustomerEmail"></span></p>
+                                        <p class="mb-0"><strong>Nguồn:</strong> <span id="detailSource"></span></p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="card border-0 shadow-sm">
+                                    <div class="card-header bg-warning text-dark">
+                                        <h6 class="mb-0"><i class="fas fa-shipping-fast me-2"></i>Thông tin giao hàng</h6>
+                                    </div>
+                                    <div class="card-body">
+                                        <p class="mb-1"><strong>Người nhận:</strong> <span id="detailShippingName"></span></p>
+                                        <p class="mb-1"><strong>SĐT:</strong> <span id="detailShippingPhone"></span></p>
+                                        <p class="mb-0"><strong>Địa chỉ:</strong> <span id="detailShippingAddress"></span></p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Payment Info -->
+                        <div class="row g-3 mb-4">
+                            <div class="col-12">
+                                <div class="card border-0 shadow-sm">
+                                    <div class="card-header bg-success text-white">
+                                        <h6 class="mb-0"><i class="fas fa-credit-card me-2"></i>Thông tin thanh toán</h6>
+                                    </div>
+                                    <div class="card-body">
+                                        <div class="row">
+                                            <div class="col-md-6">
+                                                <p class="mb-1"><strong>Phương thức:</strong> <span id="detailPaymentMethod"></span></p>
+                                                <p class="mb-1"><strong>Trạng thái:</strong> <span id="detailPaymentStatus"></span></p>
+                                            </div>
+                                            <div class="col-md-6">
+                                                <p class="mb-1"><strong>Ngày thanh toán:</strong> <span id="detailPaymentDate"></span></p>
+                                                <p class="mb-0"><strong>Ghi chú:</strong> <span id="detailNote"></span></p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Order Items -->
+                        <div class="card border-0 shadow-sm mb-4">
+                            <div class="card-header bg-primary text-white">
+                                <h6 class="mb-0"><i class="fas fa-boxes me-2"></i>Danh sách sản phẩm</h6>
+                            </div>
+                            <div class="card-body p-0">
+                                <div class="table-responsive">
+                                    <table class="table table-hover mb-0">
+                                        <thead class="table-light">
+                                            <tr>
+                                                <th class="border-0">Sản phẩm</th>
+                                                <th class="border-0">Thuộc tính</th>
+                                                <th class="border-0 text-center">Số lượng</th>
+                                                <th class="border-0 text-end">Đơn giá</th>
+                                                <th class="border-0 text-end">Thành tiền</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="orderItems"></tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Status Update Section -->
+                        <div class="card border-0 shadow-sm">
+                            <div class="card-header bg-secondary text-white">
+                                <h6 class="mb-0"><i class="fas fa-edit me-2"></i>Cập nhật trạng thái</h6>
+                            </div>
+                            <div class="card-body">
+                                <div class="row g-3 align-items-end">
+                                    <div class="col-md-6">
+                                        <label for="newStatus" class="form-label fw-semibold">Trạng thái mới</label>
+                                        <select class="form-select" id="newStatus">
+                                            <option value="">Chọn trạng thái...</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label for="statusNote" class="form-label fw-semibold">Ghi chú</label>
+                                        <input type="text" class="form-control" id="statusNote" placeholder="Ghi chú cho thay đổi trạng thái">
+                                    </div>
+                                    <div class="col-12">
+                                        <button class="btn btn-primary" onclick="updateOrderStatus()">
+                                            <i class="fas fa-save me-2"></i>Cập nhật trạng thái
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Order Timeline -->
+                        <div class="card border-0 shadow-sm mt-4">
+                            <div class="card-header bg-dark text-white">
+                                <h6 class="mb-0"><i class="fas fa-history me-2"></i>Lịch sử trạng thái</h6>
+                            </div>
+                            <div class="card-body">
+                                <div id="orderTimeline"></div>
+                            </div>
                         </div>
                     </div>
                     <div class="modal-footer">
@@ -157,20 +368,31 @@
             aria-hidden="true">
             <div class="modal-dialog">
                 <div class="modal-content">
-                    <div class="modal-header">
-                        <h5 class="modal-title" id="cancelOrderModalLabel">Hủy đơn hàng</h5>
-                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    <div class="modal-header bg-danger text-white">
+                        <h5 class="modal-title" id="cancelOrderModalLabel">
+                            <i class="fas fa-times-circle me-2"></i>Hủy đơn hàng
+                        </h5>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
                     </div>
                     <div class="modal-body">
-                        <p>Bạn có chắc chắn muốn hủy đơn hàng <span id="cancelOrderId"></span>?</p>
+                        <div class="alert alert-warning">
+                            <i class="fas fa-exclamation-triangle me-2"></i>
+                            <strong>Lưu ý:</strong> Hành động này không thể hoàn tác. Đơn hàng sẽ được chuyển sang trạng thái "Đã hủy".
+                        </div>
+                        <p class="mb-3">Bạn có chắc chắn muốn hủy đơn hàng <strong class="text-danger" id="cancelOrderId"></strong>?</p>
                         <div class="form-group">
-                            <label for="cancelReason" class="form-label">Lý do hủy</label>
-                            <textarea class="form-control" id="cancelReason" rows="3" required></textarea>
+                            <label for="cancelReason" class="form-label fw-semibold">Lý do hủy <span class="text-danger">*</span></label>
+                            <textarea class="form-control" id="cancelReason" rows="3" 
+                                placeholder="Nhập lý do hủy đơn hàng..." required></textarea>
                         </div>
                     </div>
                     <div class="modal-footer">
-                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
-                        <button type="button" class="btn btn-danger" onclick="confirmCancel()">Xác nhận hủy</button>
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                            <i class="fas fa-times me-2"></i>Đóng
+                        </button>
+                        <button type="button" class="btn btn-danger" onclick="confirmCancel()">
+                            <i class="fas fa-check me-2"></i>Xác nhận hủy
+                        </button>
                     </div>
                 </div>
             </div>

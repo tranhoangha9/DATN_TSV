@@ -58,12 +58,23 @@ public class CustomerService {
 
     // Tạo khách hàng mới
     public CustomerDTO createCustomer(CustomerDTO customerDTO) {
+        // Kiểm tra email đã tồn tại chưa
+        if (customerDTO.getEmail() != null && !customerDTO.getEmail().trim().isEmpty()) {
+            if (customerRepository.existsByEmail(customerDTO.getEmail())) {
+                throw new RuntimeException("Email đã tồn tại trong hệ thống");
+            }
+        }
+        
         Customer customer = new Customer();
         customer.setName(customerDTO.getName());
         customer.setEmail(customerDTO.getEmail());
         customer.setPhone(customerDTO.getPhoneNumber());
         customer.setAvatarUrl(customerDTO.getAvatarUrl());
-        customer.setPassword(customerDTO.getPassword()); // Nên mã hóa nếu là đăng ký thực tế
+        
+        // Tạo password mặc định nếu không có
+        String defaultPassword = "123456"; // Có thể thay đổi thành password phức tạp hơn
+        customer.setPassword(customerDTO.getPassword() != null ? customerDTO.getPassword() : defaultPassword);
+        
         customer.setCreatedAt(java.time.LocalDateTime.now());
         customer.setUpdatedAt(java.time.LocalDateTime.now());
         Customer saved = customerRepository.save(customer);

@@ -9,13 +9,10 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.client.RestTemplate;
 
 @RestController
 @RequestMapping("/api/vietqr")
 public class VietQRController {
-
-    private final RestTemplate restTemplate = new RestTemplate();
     
     // Thông tin tài khoản ngân hàng (có thể lưu trong config)
     private static final String ACCOUNT_NO = "0353389199"; // Số tài khoản

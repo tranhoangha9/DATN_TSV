@@ -26,6 +26,12 @@ public class OrderDetailDTO {
     private String shippingName;
     private String shippingPhone;
     private String shippingAddress;
+    private String shippingProvinceId;
+    private String shippingWardId;
+    private String shippingProvinceName;
+    private String shippingWardName;
+    private String shippingFullAddress;
+    private String shippingNote;
     
     // Order items
     private List<OrderItemDetailDTO> orderItems;
@@ -89,6 +95,24 @@ public class OrderDetailDTO {
     
     public String getShippingAddress() { return shippingAddress; }
     public void setShippingAddress(String shippingAddress) { this.shippingAddress = shippingAddress; }
+    
+    public String getShippingProvinceId() { return shippingProvinceId; }
+    public void setShippingProvinceId(String shippingProvinceId) { this.shippingProvinceId = shippingProvinceId; }
+    
+    public String getShippingWardId() { return shippingWardId; }
+    public void setShippingWardId(String shippingWardId) { this.shippingWardId = shippingWardId; }
+    
+    public String getShippingProvinceName() { return shippingProvinceName; }
+    public void setShippingProvinceName(String shippingProvinceName) { this.shippingProvinceName = shippingProvinceName; }
+    
+    public String getShippingWardName() { return shippingWardName; }
+    public void setShippingWardName(String shippingWardName) { this.shippingWardName = shippingWardName; }
+    
+    public String getShippingFullAddress() { return shippingFullAddress; }
+    public void setShippingFullAddress(String shippingFullAddress) { this.shippingFullAddress = shippingFullAddress; }
+    
+    public String getShippingNote() { return shippingNote; }
+    public void setShippingNote(String shippingNote) { this.shippingNote = shippingNote; }
     
     public List<OrderItemDetailDTO> getOrderItems() { return orderItems; }
     public void setOrderItems(List<OrderItemDetailDTO> orderItems) { this.orderItems = orderItems; }

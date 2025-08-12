@@ -106,4 +106,11 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
                "WHERE pc.category.categoryId = :categoryId " +
                "AND p.status = true")
         List<Product> findByCategoryId(@Param("categoryId") Long categoryId, Pageable pageable);
+        
+        // Đếm số sản phẩm trong danh mục
+        @Query("SELECT COUNT(DISTINCT p) FROM Product p " +
+               "JOIN p.productCategories pc " +
+               "WHERE pc.category.categoryId = :categoryId " +
+               "AND p.status = true")
+        long countByCategoryId(@Param("categoryId") Long categoryId);
 }

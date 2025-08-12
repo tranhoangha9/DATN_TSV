@@ -1,0 +1,89 @@
+/* Staff Dashboard Styles */
+.staff-dashboard {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    min-height: 100vh;
+}
+
+.staff-dashboard .card {
+    border: none;
+    border-radius: 15px;
+    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1);
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.staff-dashboard .card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 12px 35px rgba(0, 0, 0, 0.15);
+}
+
+.staff-dashboard .card-title {
+    color: #2c3e50;
+    font-weight: 600;
+    margin-bottom: 1.5rem;
+}
+
+.staff-dashboard .btn {
+    border-radius: 25px;
+    padding: 10px 25px;
+    font-weight: 500;
+    transition: all 0.3s ease;
+}
+
+.staff-dashboard .btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+}
+
+.staff-dashboard .fa-3x {
+    margin-bottom: 1rem;
+}
+
+.staff-dashboard .text-primary {
+    color: #667eea !important;
+}
+
+.staff-dashboard .text-success {
+    color: #28a745 !important;
+}
+
+.staff-dashboard .text-info {
+    color: #17a2b8 !important;
+}
+
+.staff-dashboard .table {
+    border-radius: 10px;
+    overflow: hidden;
+}
+
+.staff-dashboard .table thead th {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    border: none;
+    font-weight: 600;
+}
+
+.staff-dashboard .table tbody tr:hover {
+    background-color: #f8f9fa;
+}
+
+.staff-dashboard .badge {
+    border-radius: 20px;
+    padding: 8px 15px;
+    font-weight: 500;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+    .staff-dashboard .card {
+        margin-bottom: 1rem;
+    }
+    
+    .staff-dashboard .btn {
+        width: 100%;
+        margin-bottom: 0.5rem;
+    }
+    
+    .staff-dashboard .d-flex.gap-2 {
+        flex-direction: column;
+    }
+} 

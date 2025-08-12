@@ -26,10 +26,12 @@ public class CustomAuthenticationSuccessHandler implements AuthenticationSuccess
                 redirectUrl = "/";
                 break;
             } else if (role.equals("ROLE_ADMIN")) {
+                // Admin chuyển đến trang admin dashboard
                 redirectUrl = "/admin";
                 break;
             } else if (role.equals("ROLE_STAFF")) {
-                redirectUrl = "/admin/product";
+                // Nhân viên chuyển đến trang counter-sale
+                redirectUrl = "/admin/order/counter-sale";
                 break;
             }
         }

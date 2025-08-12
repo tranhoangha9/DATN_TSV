@@ -35,7 +35,7 @@ public class DashboardService {
         LocalDateTime startDate = getStartDate(period);
         LocalDateTime endDate = LocalDateTime.now();
         
-        // Tính toán doanh thu
+        // Tính toán doanh thu (chỉ đơn hàng đã được xác nhận thanh toán)
         BigDecimal totalRevenue = calculateTotalRevenue(startDate, endDate);
         BigDecimal onlineRevenue = calculateOnlineRevenue(startDate, endDate);
         BigDecimal counterRevenue = calculateCounterRevenue(startDate, endDate);
@@ -46,8 +46,16 @@ public class DashboardService {
         Long onlineOrders = countOnlineOrders(startDate, endDate);
         Long counterOrders = countCounterOrders(startDate, endDate);
         Long pendingOrders = countOrdersByStatus("pending", startDate, endDate);
+        Long confirmedOrders = countOrdersByStatus("confirmed", startDate, endDate);
+        Long processingOrders = countOrdersByStatus("processing", startDate, endDate);
+        Long shippingOrders = countOrdersByStatus("shipping", startDate, endDate);
         Long completedOrders = countOrdersByStatus("completed", startDate, endDate);
         Long cancelledOrders = countOrdersByStatus("cancelled", startDate, endDate);
+        Long refundedOrders = countOrdersByStatus("refunded", startDate, endDate);
+        
+        // Phân bố trạng thái đơn hàng
+        Map<String, Long> orderStatusDistribution = getOrderStatusDistribution(startDate, endDate);
+        Map<String, BigDecimal> revenueByStatus = getRevenueByStatus(startDate, endDate);
         
         // Tính toán sản phẩm
         Long totalProducts = productRepository.count();
@@ -74,8 +82,14 @@ public class DashboardService {
                 .onlineOrders(onlineOrders)
                 .counterOrders(counterOrders)
                 .pendingOrders(pendingOrders)
+                .confirmedOrders(confirmedOrders)
+                .processingOrders(processingOrders)
+                .shippingOrders(shippingOrders)
                 .completedOrders(completedOrders)
                 .cancelledOrders(cancelledOrders)
+                .refundedOrders(refundedOrders)
+                .orderStatusDistribution(orderStatusDistribution)
+                .revenueByStatus(revenueByStatus)
                 .totalProducts(totalProducts)
                 .productsSold(productsSold)
                 .lowStockProducts(lowStockProducts)
@@ -124,15 +138,40 @@ public class DashboardService {
     public Map<String, Object> getOrderStatusChartData() {
         Map<String, Object> result = new HashMap<>();
         
-        Long pending = countOrdersByStatus("pending", null, null);
-        Long processing = countOrdersByStatus("processing", null, null);
-        Long shipping = countOrdersByStatus("shipping", null, null);
-        Long completed = countOrdersByStatus("completed", null, null);
-        Long cancelled = countOrdersByStatus("cancelled", null, null);
+        // Lấy phân bố trạng thái đơn hàng
+        Map<String, Long> statusDistribution = getOrderStatusDistribution(null, null);
         
-        result.put("labels", Arrays.asList("Chờ xử lý", "Đang xử lý", "Đang giao", "Hoàn thành", "Đã hủy"));
-        result.put("data", Arrays.asList(pending, processing, shipping, completed, cancelled));
-        result.put("colors", Arrays.asList("#FFCE56", "#36A2EB", "#4BC0C0", "#FF6384", "#9966FF"));
+        // Chuẩn bị dữ liệu cho biểu đồ
+        List<String> labels = new ArrayList<>();
+        List<Long> data = new ArrayList<>();
+        List<String> colors = Arrays.asList("#FFCE56", "#36A2EB", "#4BC0C0", "#FF6384", "#9966FF", "#FF9F40", "#C9CBCF");
+        
+        // Map trạng thái sang tiếng Việt
+        Map<String, String> statusLabels = new HashMap<>();
+        statusLabels.put("pending", "Chờ xử lý");
+        statusLabels.put("confirmed", "Đã xác nhận");
+        statusLabels.put("processing", "Đang xử lý");
+        statusLabels.put("shipping", "Đang giao");
+        statusLabels.put("completed", "Hoàn thành");
+        statusLabels.put("cancelled", "Đã hủy");
+        statusLabels.put("refunded", "Đã hoàn tiền");
+        
+        // Thêm dữ liệu theo thứ tự
+        String[] statusOrder = {"pending", "confirmed", "processing", "shipping", "completed", "cancelled", "refunded"};
+        int colorIndex = 0;
+        
+        for (String status : statusOrder) {
+            Long count = statusDistribution.getOrDefault(status, 0L);
+            if (count > 0) {
+                labels.add(statusLabels.getOrDefault(status, status));
+                data.add(count);
+                colorIndex++;
+            }
+        }
+        
+        result.put("labels", labels);
+        result.put("data", data);
+        result.put("colors", colors.subList(0, Math.min(colorIndex, colors.size())));
         
         return result;
     }
@@ -165,7 +204,7 @@ public class DashboardService {
                 .map(order -> {
                     Map<String, Object> orderData = new HashMap<>();
                     orderData.put("orderId", order.getOrderId());
-                    orderData.put("customerName", order.getCustomer() != null ? order.getCustomer().getName() : "N/A");
+                    orderData.put("customerName", order.getCustomer() != null ? order.getCustomer().getName() : "Khách lẻ");
                     orderData.put("totalAmount", order.getTotalAmount());
                     orderData.put("status", order.getStatus());
                     orderData.put("createdAt", order.getCreatedAt());
@@ -292,5 +331,33 @@ public class DashboardService {
     private Double calculateCustomerGrowthRate() {
         // Logic tính tỷ lệ tăng trưởng khách hàng
         return 0.0; // Placeholder
+    }
+    
+    // Thêm method để lấy phân bố trạng thái đơn hàng
+    private Map<String, Long> getOrderStatusDistribution(LocalDateTime startDate, LocalDateTime endDate) {
+        List<Object[]> results = orderRepository.getOrderStatusDistribution(startDate, endDate);
+        Map<String, Long> distribution = new HashMap<>();
+        
+        for (Object[] result : results) {
+            String status = (String) result[0];
+            Long count = (Long) result[1];
+            distribution.put(status, count);
+        }
+        
+        return distribution;
+    }
+    
+    // Thêm method để lấy doanh thu theo trạng thái
+    private Map<String, BigDecimal> getRevenueByStatus(LocalDateTime startDate, LocalDateTime endDate) {
+        List<Object[]> results = orderRepository.getRevenueByStatus(startDate, endDate);
+        Map<String, BigDecimal> revenueByStatus = new HashMap<>();
+        
+        for (Object[] result : results) {
+            String status = (String) result[0];
+            BigDecimal revenue = (BigDecimal) result[1];
+            revenueByStatus.put(status, revenue);
+        }
+        
+        return revenueByStatus;
     }
 } 

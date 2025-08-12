@@ -6,6 +6,7 @@ import java.util.stream.Collectors;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
+
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -18,6 +19,7 @@ import com.datn.teeshirt.DTO.CustomerAddressDTO;
 import com.datn.teeshirt.DTO.CustomerDTO;
 import com.datn.teeshirt.Entity.Customer;
 import com.datn.teeshirt.Service.CustomerAddressService;
+import com.datn.teeshirt.Utils.SecurityUtils;
 import com.datn.teeshirt.Service.CustomerService;
 
 @Controller
@@ -32,6 +34,10 @@ public class AdminCustomerController {
 
     @GetMapping
     public String customerManagementPage() {
+        // Kiểm tra quyền admin
+        if (!SecurityUtils.isAdmin()) {
+            return "redirect:/admin/order/counter-sale";
+        }
         return "admin/account/customer-management";
     }
 
@@ -101,4 +107,6 @@ public class AdminCustomerController {
     private CustomerDTO convertToCustomerDTO(Customer customer) {
         return customerService.toDTO(customer);
     }
+
+
 } 

@@ -63,6 +63,203 @@
                 color: #495057;
                 margin-bottom: 10px;
             }
+
+            /* Enhanced Modal Styles */
+            .modal-xl {
+                max-width: 1200px;
+            }
+
+            .modal-header {
+                border-bottom: 2px solid #dee2e6;
+            }
+
+            .modal-footer {
+                border-top: 2px solid #dee2e6;
+            }
+
+            /* Product Tree Styles */
+            .product-row {
+                transition: all 0.3s ease;
+            }
+
+            .product-row:hover {
+                background-color: #f8f9fa;
+                transform: translateX(2px);
+            }
+
+            .product-row.selected {
+                background-color: #e3f2fd !important;
+                border-left: 4px solid #2196f3;
+            }
+
+            .variant-row {
+                background-color: #fafafa;
+                font-size: 0.9em;
+                padding-left: 2rem;
+            }
+
+            .variant-row:hover {
+                background-color: #f0f0f0;
+            }
+
+            .variant-row.selected {
+                background-color: #e8f5e8 !important;
+                border-left: 4px solid #4caf50;
+            }
+
+            /* Category Tree Styles */
+            .category-row {
+                transition: all 0.3s ease;
+            }
+
+            .category-row:hover {
+                background-color: #f8f9fa;
+            }
+
+            .category-row.selected {
+                background-color: #e8f5e8 !important;
+                border-left: 4px solid #4caf50;
+            }
+
+            .category-child {
+                padding-left: 2rem;
+                background-color: #fafafa;
+            }
+
+            .category-child:hover {
+                background-color: #f0f0f0;
+            }
+
+            /* Tree Indentation */
+            .tree-level-0 { padding-left: 0.5rem; }
+            .tree-level-1 { padding-left: 2rem; }
+            .tree-level-2 { padding-left: 3.5rem; }
+            .tree-level-3 { padding-left: 5rem; }
+
+            /* Expand/Collapse Icons */
+            .tree-toggle {
+                cursor: pointer;
+                color: #6c757d;
+                transition: transform 0.2s ease;
+            }
+
+            .tree-toggle:hover {
+                color: #495057;
+            }
+
+            .tree-toggle.expanded {
+                transform: rotate(90deg);
+            }
+
+            /* Product Image Styles */
+            .product-thumbnail {
+                width: 50px;
+                height: 50px;
+                object-fit: cover;
+                border-radius: 4px;
+                border: 1px solid #dee2e6;
+            }
+
+            .product-thumbnail-placeholder {
+                width: 50px;
+                height: 50px;
+                background-color: #f8f9fa;
+                border: 1px solid #dee2e6;
+                border-radius: 4px;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                color: #6c757d;
+                font-size: 0.8em;
+            }
+
+            /* Badge Styles */
+            .badge {
+                font-size: 0.75em;
+                padding: 0.35em 0.65em;
+            }
+
+            /* Loading States */
+            .loading-overlay {
+                position: absolute;
+                top: 0;
+                left: 0;
+                right: 0;
+                bottom: 0;
+                background: rgba(255, 255, 255, 0.8);
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                z-index: 1000;
+            }
+
+            .spinner-border-sm {
+                width: 1rem;
+                height: 1rem;
+            }
+
+            /* Responsive Design */
+            @media (max-width: 768px) {
+                .modal-xl {
+                    max-width: 95vw;
+                }
+                
+                .table-responsive {
+                    font-size: 0.9em;
+                }
+                
+                .btn-sm {
+                    padding: 0.25rem 0.5rem;
+                    font-size: 0.8em;
+                }
+            }
+
+            /* Animation Classes */
+            .fade-in {
+                animation: fadeIn 0.3s ease-in;
+            }
+
+            .slide-in {
+                animation: slideIn 0.3s ease-out;
+            }
+
+            @keyframes fadeIn {
+                from { opacity: 0; }
+                to { opacity: 1; }
+            }
+
+            @keyframes slideIn {
+                from { transform: translateY(-20px); opacity: 0; }
+                to { transform: translateY(0); opacity: 1; }
+            }
+
+            /* Custom Checkbox Styles */
+            .form-check-input:checked {
+                background-color: #28a745;
+                border-color: #28a745;
+            }
+
+            .form-check-input:focus {
+                border-color: #28a745;
+                box-shadow: 0 0 0 0.2rem rgba(40, 167, 69, 0.25);
+            }
+
+            /* Summary Alert Styles */
+            .alert {
+                border-radius: 8px;
+                border: none;
+                box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            }
+
+            .alert-info {
+                background-color: #e3f2fd;
+                color: #0d47a1;
+            }
+
+            .alert-success {
+                background-color: #e8f5e8;
+                color: #1b5e20;
+            }
         </style>
     </th:block>
 </head>
@@ -257,6 +454,7 @@
                     <div class="modal-body">
                         <form id="promotionForm">
                             <input type="hidden" name="promotionId">
+                            <input type="hidden" name="type" value="PERCENTAGE">
                             <div class="mb-3">
                                 <label class="form-label">Tên chương trình</label>
                                 <input type="text" class="form-control" name="name" required maxlength="100">
@@ -387,67 +585,193 @@
 
         <!-- Modal chọn sản phẩm/biến thể -->
         <div class="modal fade" id="productSelectModal" tabindex="-1">
-            <div class="modal-dialog modal-lg">
+            <div class="modal-dialog modal-xl">
                 <div class="modal-content">
-                    <div class="modal-header">
-                        <h5 class="modal-title">Chọn sản phẩm/biến thể áp dụng</h5>
-                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    <div class="modal-header bg-primary text-white">
+                        <h5 class="modal-title">
+                            <i class="fas fa-boxes me-2"></i>Chọn sản phẩm áp dụng khuyến mãi
+                        </h5>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
                     </div>
                     <div class="modal-body">
-                        <div class="mb-3">
-                            <input type="text" class="form-control" id="productSearchInput" placeholder="Tìm kiếm sản phẩm...">
+                        <!-- Search and Filter Section -->
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <div class="input-group">
+                                    <span class="input-group-text">
+                                        <i class="fas fa-search"></i>
+                                    </span>
+                                    <input type="text" class="form-control" id="productSearchInput" 
+                                           placeholder="Tìm kiếm sản phẩm theo tên...">
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <select class="form-select" id="categoryFilter">
+                                    <option value="">Tất cả danh mục</option>
+                                </select>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="d-flex gap-2">
+                                    <button type="button" class="btn btn-outline-primary btn-sm" id="selectAllProducts">
+                                        <i class="fas fa-check-double me-1"></i>Chọn tất cả
+                                    </button>
+                                    <button type="button" class="btn btn-outline-secondary btn-sm" id="clearAllProducts">
+                                        <i class="fas fa-times me-1"></i>Bỏ chọn
+                                    </button>
+                                </div>
+                            </div>
                         </div>
-                        <div class="table-responsive" style="max-height:400px;overflow:auto;">
-                            <table class="table table-hover">
-                                <thead>
-                                    <tr>
-                                        <th></th>
-                                        <th>ID</th>
-                                        <th>Tên sản phẩm</th>
-                                        <th>Biến thể</th>
-                                    </tr>
-                                </thead>
-                                <tbody id="productSelectTableBody">
-                                    <!-- JS render sản phẩm/biến thể ở đây -->
-                                </tbody>
-                            </table>
+
+                        <!-- Product Tree Structure -->
+                        <div class="row">
+                            <div class="col-12">
+                                <div class="card">
+                                    <div class="card-header bg-light">
+                                        <h6 class="mb-0">
+                                            <i class="fas fa-sitemap me-2"></i>Danh sách sản phẩm
+                                            <span class="badge bg-primary ms-2" id="selectedCount">0</span>
+                                        </h6>
+                                    </div>
+                                    <div class="card-body p-0">
+                                        <div class="table-responsive" style="max-height: 500px; overflow-y: auto;">
+                                            <table class="table table-hover mb-0" id="productTreeTable">
+                                                <thead class="table-light sticky-top">
+                                                    <tr>
+                                                        <th width="50">
+                                                            <input type="checkbox" id="selectAllCheckbox" class="form-check-input">
+                                                        </th>
+                                                        <th width="80">ID</th>
+                                                        <th width="100">Hình ảnh</th>
+                                                        <th>Tên sản phẩm</th>
+                                                        <th width="120">Danh mục</th>
+                                                        <th width="100">Giá gốc</th>
+                                                        <th width="150">Biến thể</th>
+                                                        <th width="100">Trạng thái</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody id="productTreeTableBody">
+                                                    <!-- JS sẽ render cấu trúc tree ở đây -->
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
                         </div>
-                        <div class="text-end mt-2">
-                            <button type="button" class="btn btn-primary" id="confirmProductSelect">Chọn</button>
+
+                        <!-- Selected Items Summary -->
+                        <div class="row mt-3">
+                            <div class="col-12">
+                                <div class="alert alert-info" id="selectedSummary" style="display: none;">
+                                    <h6 class="alert-heading">
+                                        <i class="fas fa-info-circle me-2"></i>Tổng quan lựa chọn
+                                    </h6>
+                                    <div id="selectedSummaryContent"></div>
+                                </div>
+                            </div>
                         </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                            <i class="fas fa-times me-2"></i>Hủy
+                        </button>
+                        <button type="button" class="btn btn-primary" id="confirmProductSelect">
+                            <i class="fas fa-check me-2"></i>Xác nhận lựa chọn
+                            <span class="badge bg-light text-dark ms-2" id="confirmCount">0</span>
+                        </button>
                     </div>
                 </div>
             </div>
         </div>
         <!-- Modal chọn danh mục -->
         <div class="modal fade" id="categorySelectModal" tabindex="-1">
-            <div class="modal-dialog modal-md">
+            <div class="modal-dialog modal-lg">
                 <div class="modal-content">
-                    <div class="modal-header">
-                        <h5 class="modal-title">Chọn danh mục áp dụng</h5>
-                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    <div class="modal-header bg-success text-white">
+                        <h5 class="modal-title">
+                            <i class="fas fa-folder-tree me-2"></i>Chọn danh mục áp dụng khuyến mãi
+                        </h5>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
                     </div>
                     <div class="modal-body">
-                        <div class="mb-3">
-                            <input type="text" class="form-control" id="categorySearchInput" placeholder="Tìm kiếm danh mục...">
+                        <!-- Search and Filter Section -->
+                        <div class="row mb-3">
+                            <div class="col-md-8">
+                                <div class="input-group">
+                                    <span class="input-group-text">
+                                        <i class="fas fa-search"></i>
+                                    </span>
+                                    <input type="text" class="form-control" id="categorySearchInput" 
+                                           placeholder="Tìm kiếm danh mục...">
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="d-flex gap-2">
+                                    <button type="button" class="btn btn-outline-success btn-sm" id="selectAllCategories">
+                                        <i class="fas fa-check-double me-1"></i>Chọn tất cả
+                                    </button>
+                                    <button type="button" class="btn btn-outline-secondary btn-sm" id="clearAllCategories">
+                                        <i class="fas fa-times me-1"></i>Bỏ chọn
+                                    </button>
+                                </div>
+                            </div>
                         </div>
-                        <div class="table-responsive" style="max-height:300px;overflow:auto;">
-                            <table class="table table-hover">
-                                <thead>
-                                    <tr>
-                                        <th></th>
-                                        <th>ID</th>
-                                        <th>Tên danh mục</th>
-                                    </tr>
-                                </thead>
-                                <tbody id="categorySelectTableBody">
-                                    <!-- JS render danh mục ở đây -->
-                                </tbody>
-                            </table>
+
+                        <!-- Category Tree Structure -->
+                        <div class="row">
+                            <div class="col-12">
+                                <div class="card">
+                                    <div class="card-header bg-light">
+                                        <h6 class="mb-0">
+                                            <i class="fas fa-sitemap me-2"></i>Cấu trúc danh mục
+                                            <span class="badge bg-success ms-2" id="selectedCategoryCount">0</span>
+                                        </h6>
+                                    </div>
+                                    <div class="card-body p-0">
+                                        <div class="table-responsive" style="max-height: 400px; overflow-y: auto;">
+                                            <table class="table table-hover mb-0" id="categoryTreeTable">
+                                                <thead class="table-light sticky-top">
+                                                    <tr>
+                                                        <th width="50">
+                                                            <input type="checkbox" id="selectAllCategoryCheckbox" class="form-check-input">
+                                                        </th>
+                                                        <th width="80">ID</th>
+                                                        <th>Tên danh mục</th>
+                                                        <th width="120">Danh mục cha</th>
+                                                        <th width="100">Số sản phẩm</th>
+                                                        <th width="100">Trạng thái</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody id="categoryTreeTableBody">
+                                                    <!-- JS sẽ render cấu trúc tree danh mục ở đây -->
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
                         </div>
-                        <div class="text-end mt-2">
-                            <button type="button" class="btn btn-primary" id="confirmCategorySelect">Chọn</button>
+
+                        <!-- Selected Categories Summary -->
+                        <div class="row mt-3">
+                            <div class="col-12">
+                                <div class="alert alert-success" id="selectedCategorySummary" style="display: none;">
+                                    <h6 class="alert-heading">
+                                        <i class="fas fa-info-circle me-2"></i>Tổng quan danh mục đã chọn
+                                    </h6>
+                                    <div id="selectedCategorySummaryContent"></div>
+                                </div>
+                            </div>
                         </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                            <i class="fas fa-times me-2"></i>Hủy
+                        </button>
+                        <button type="button" class="btn btn-success" id="confirmCategorySelect">
+                            <i class="fas fa-check me-2"></i>Xác nhận lựa chọn
+                            <span class="badge bg-light text-dark ms-2" id="confirmCategoryCount">0</span>
+                        </button>
                     </div>
                 </div>
             </div>

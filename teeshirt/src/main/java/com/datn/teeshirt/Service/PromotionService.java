@@ -4,10 +4,14 @@ import com.datn.teeshirt.DTO.PromotionDTO;
 import com.datn.teeshirt.Entity.Promotion;
 import com.datn.teeshirt.Entity.PromotionProduct;
 import com.datn.teeshirt.Entity.ProductVariant;
+import com.datn.teeshirt.Entity.Category;
 import com.datn.teeshirt.Repository.PromotionRepository;
 import com.datn.teeshirt.Repository.PromotionProductRepository;
 import com.datn.teeshirt.Repository.ProductRepository;
 import com.datn.teeshirt.Repository.ProductVariantRepository;
+import com.datn.teeshirt.Repository.CategoryRepository;
+import com.datn.teeshirt.Exception.BusinessException;
+import com.datn.teeshirt.Exception.ValidationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.data.domain.Page;
@@ -15,8 +19,11 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 
 import java.util.List;
+import java.util.Map;
+import java.util.HashMap;
 import java.util.stream.Collectors;
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 
 @Service
 public class PromotionService {
@@ -24,12 +31,18 @@ public class PromotionService {
     private final PromotionProductRepository promotionProductRepository;
     private final ProductRepository productRepository;
     private final ProductVariantRepository productVariantRepository;
+    private final CategoryRepository categoryRepository;
 
-    public PromotionService(PromotionRepository promotionRepository, PromotionProductRepository promotionProductRepository, ProductRepository productRepository, ProductVariantRepository productVariantRepository) {
+    public PromotionService(PromotionRepository promotionRepository, 
+                           PromotionProductRepository promotionProductRepository, 
+                           ProductRepository productRepository, 
+                           ProductVariantRepository productVariantRepository,
+                           CategoryRepository categoryRepository) {
         this.promotionRepository = promotionRepository;
         this.promotionProductRepository = promotionProductRepository;
         this.productRepository = productRepository;
         this.productVariantRepository = productVariantRepository;
+        this.categoryRepository = categoryRepository;
     }
 
     // Lấy tất cả promotion (có phân trang, tìm kiếm)
@@ -49,14 +62,20 @@ public class PromotionService {
     // Tạo mới promotion
     @Transactional
     public PromotionDTO create(PromotionDTO dto) {
+        // Validate input data
+        validatePromotionData(dto);
+        
         Promotion promotion = toEntity(dto);
         promotion.setIsActive(dto.getIsActive() != null ? dto.getIsActive() : true);
         
         // Validate that promotion must be applied to either specific products or categories
         if ((dto.getVariantIds() == null || dto.getVariantIds().isEmpty()) && 
             (dto.getCategoryIds() == null || dto.getCategoryIds().isEmpty())) {
-            throw new IllegalArgumentException("Chương trình giảm giá phải được áp dụng cho sản phẩm cụ thể hoặc danh mục sản phẩm!");
+            throw new ValidationException("applyTarget", "Chương trình giảm giá phải được áp dụng cho sản phẩm cụ thể hoặc danh mục sản phẩm!");
         }
+        
+        // Validate business rules
+        validateBusinessRules(promotion, dto);
         
         // Kiểm tra trùng promotion trước khi lưu
         if (dto.getVariantIds() != null && !dto.getVariantIds().isEmpty()) {
@@ -107,6 +126,104 @@ public class PromotionService {
         return toDTO(promotionRepository.save(saved));
     }
 
+    // Validate input data
+    private void validatePromotionData(PromotionDTO dto) {
+        Map<String, String> errors = new HashMap<>();
+        
+        // Validate name
+        if (dto.getName() == null || dto.getName().trim().isEmpty()) {
+            errors.put("name", "Tên chương trình không được để trống");
+        } else if (dto.getName().trim().length() < 3) {
+            errors.put("name", "Tên chương trình phải có ít nhất 3 ký tự");
+        } else if (dto.getName().trim().length() > 100) {
+            errors.put("name", "Tên chương trình không được vượt quá 100 ký tự");
+        } else {
+            // Check duplicate name for active promotions
+            if (promotionRepository.existsByNameIgnoreCaseAndIsActiveTrue(dto.getName().trim())) {
+                errors.put("name", "Tên chương trình đã tồn tại");
+            }
+        }
+        
+        // Validate description
+        if (dto.getDescription() != null && dto.getDescription().length() > 500) {
+            errors.put("description", "Mô tả không được vượt quá 500 ký tự");
+        }
+        
+        // Validate discount value
+        if (dto.getDiscountValue() == null) {
+            errors.put("discountValue", "Giá trị giảm giá không được để trống");
+        } else if (dto.getDiscountValue().compareTo(BigDecimal.ONE) < 0) {
+            errors.put("discountValue", "Giá trị giảm giá phải từ 1%");
+        } else if (dto.getDiscountValue().compareTo(new BigDecimal("99")) > 0) {
+            errors.put("discountValue", "Giá trị giảm giá không được vượt quá 99%");
+        }
+        
+        // Validate dates
+        LocalDateTime now = LocalDateTime.now();
+        if (dto.getStartDate() == null) {
+            errors.put("startDate", "Ngày bắt đầu không được để trống");
+        } else if (dto.getStartDate().isBefore(now.toLocalDate().atStartOfDay())) {
+            errors.put("startDate", "Ngày bắt đầu phải từ hôm nay trở đi");
+        }
+        
+        if (dto.getEndDate() == null) {
+            errors.put("endDate", "Ngày kết thúc không được để trống");
+        } else if (dto.getEndDate().isBefore(now.toLocalDate().atStartOfDay())) {
+            errors.put("endDate", "Ngày kết thúc phải trong tương lai");
+        }
+        
+        if (dto.getStartDate() != null && dto.getEndDate() != null && 
+            !dto.getEndDate().isAfter(dto.getStartDate())) {
+            errors.put("endDate", "Ngày kết thúc phải sau ngày bắt đầu");
+        }
+        
+        // Validate future date limit (max 1 year)
+        if (dto.getStartDate() != null && dto.getStartDate().isAfter(now.plusYears(1))) {
+            errors.put("startDate", "Ngày bắt đầu không được quá 1 năm trong tương lai");
+        }
+        
+        if (!errors.isEmpty()) {
+            throw new ValidationException("Dữ liệu không hợp lệ", errors);
+        }
+    }
+    
+    // Validate business rules
+    private void validateBusinessRules(Promotion promotion, PromotionDTO dto) {
+        // Check active promotion limit
+        long activePromotionCount = promotionRepository.countByIsActiveTrue();
+        if (activePromotionCount >= 10) {
+            throw new BusinessException("PROMOTION_LIMIT_EXCEEDED", 
+                "Đã đạt giới hạn tối đa 10 chương trình khuyến mãi active");
+        }
+        
+        // Validate products/categories exist and apply business rules
+        if (dto.getVariantIds() != null && !dto.getVariantIds().isEmpty()) {
+            for (Long variantId : dto.getVariantIds()) {
+                if (!productVariantRepository.existsById(variantId)) {
+                    throw new ValidationException("variantIds", 
+                        "Biến thể sản phẩm với ID " + variantId + " không tồn tại");
+                }
+            }
+            
+            // Apply enhanced business rules for products
+            validateProductPriceAndDiscount(promotion, dto.getVariantIds());
+            checkPromotionConflict(promotion, dto.getVariantIds());
+        }
+        
+        if (dto.getCategoryIds() != null && !dto.getCategoryIds().isEmpty()) {
+            for (Long categoryId : dto.getCategoryIds()) {
+                if (!categoryRepository.existsById(categoryId)) {
+                    throw new ValidationException("categoryIds", 
+                        "Danh mục với ID " + categoryId + " không tồn tại");
+                }
+            }
+            
+            // Apply enhanced business rules for categories
+            validateCategoryHierarchy(dto.getCategoryIds());
+            validateCategoryProductCount(dto.getCategoryIds());
+        }
+    }
+    
     // Helper: Kiểm tra trùng promotion active trên cùng variant và giao thời gian
     private void checkPromotionConflict(Promotion promotion, List<Long> variantIds) {
         for (Long variantId : variantIds) {
@@ -124,13 +241,182 @@ public class PromotionService {
                             other.getStartDate().toString(),
                             other.getEndDate().toString()
                         );
-                        throw new IllegalArgumentException(message);
+                        throw new BusinessException("PROMOTION_CONFLICT", message);
                     }
                 }
             }
         }
     }
-
+    
+    // Helper: Kiểm tra giá sản phẩm và giới hạn giảm giá
+    private void validateProductPriceAndDiscount(Promotion promotion, List<Long> variantIds) {
+        for (Long variantId : variantIds) {
+            ProductVariant variant = productVariantRepository.findById(variantId)
+                .orElseThrow(() -> new ValidationException("variantIds", "Biến thể sản phẩm không tồn tại"));
+            
+            BigDecimal productPrice = variant.getPrice() != null ? variant.getPrice() : variant.getProduct().getBasePrice();
+            BigDecimal discountAmount = productPrice.multiply(promotion.getDiscountValue()).divide(new BigDecimal("100"));
+            
+            // Kiểm tra giảm giá không quá 50% cho sản phẩm dưới 100k
+            if (productPrice.compareTo(new BigDecimal("100000")) < 0 && 
+                promotion.getDiscountValue().compareTo(new BigDecimal("50")) > 0) {
+                throw new BusinessException("DISCOUNT_LIMIT_EXCEEDED", 
+                    String.format("Không thể giảm quá 50%% cho sản phẩm có giá dưới 100,000đ (Giá hiện tại: %,.0fđ)", productPrice));
+            }
+            
+            // Kiểm tra giảm giá không quá 80% cho tất cả sản phẩm
+            if (promotion.getDiscountValue().compareTo(new BigDecimal("80")) > 0) {
+                throw new BusinessException("DISCOUNT_LIMIT_EXCEEDED", 
+                    "Không thể giảm quá 80% cho bất kỳ sản phẩm nào");
+            }
+            
+            // Kiểm tra giá sau giảm không âm
+            if (discountAmount.compareTo(productPrice) >= 0) {
+                throw new BusinessException("INVALID_DISCOUNT", 
+                    String.format("Giá trị giảm giá không được vượt quá giá gốc sản phẩm (Giá gốc: %,.0fđ)", productPrice));
+            }
+        }
+    }
+    
+    // Helper: Kiểm tra cấu trúc danh mục hierarchy
+    private void validateCategoryHierarchy(List<Long> categoryIds) {
+        for (Long categoryId : categoryIds) {
+            Category category = categoryRepository.findById(categoryId)
+                .orElseThrow(() -> new ValidationException("categoryIds", "Danh mục không tồn tại"));
+            
+            // Kiểm tra nếu chọn danh mục cha thì không chọn danh mục con
+            if (category.getChildren() != null && !category.getChildren().isEmpty()) {
+                for (Category child : category.getChildren()) {
+                    if (categoryIds.contains(child.getCategoryId())) {
+                        throw new BusinessException("CATEGORY_HIERARCHY_CONFLICT", 
+                            String.format("Không thể chọn cả danh mục cha '%s' và danh mục con '%s' cùng lúc", 
+                                category.getName(), child.getName()));
+                    }
+                }
+            }
+            
+            // Kiểm tra nếu chọn danh mục con thì không chọn danh mục cha
+            if (category.getParent() != null && categoryIds.contains(category.getParent().getCategoryId())) {
+                throw new BusinessException("CATEGORY_HIERARCHY_CONFLICT", 
+                    String.format("Không thể chọn cả danh mục cha '%s' và danh mục con '%s' cùng lúc", 
+                        category.getParent().getName(), category.getName()));
+            }
+        }
+    }
+    
+    // Helper: Kiểm tra số lượng sản phẩm trong danh mục
+    private void validateCategoryProductCount(List<Long> categoryIds) {
+        for (Long categoryId : categoryIds) {
+            Category category = categoryRepository.findById(categoryId)
+                .orElseThrow(() -> new ValidationException("categoryIds", "Danh mục không tồn tại"));
+            
+            // Đếm số sản phẩm trong danh mục
+            long productCount = productRepository.countByCategoryId(categoryId);
+            
+            if (productCount == 0) {
+                throw new BusinessException("EMPTY_CATEGORY", 
+                    String.format("Danh mục '%s' không có sản phẩm nào", category.getName()));
+            }
+            
+            if (productCount > 100) {
+                throw new BusinessException("LARGE_CATEGORY", 
+                    String.format("Danh mục '%s' có quá nhiều sản phẩm (%d sản phẩm). Vui lòng chọn danh mục con cụ thể hơn", 
+                        category.getName(), productCount));
+            }
+        }
+    }
+    
+    // Validate input data for update
+    private void validatePromotionDataForUpdate(PromotionDTO dto, Long promotionId) {
+        Map<String, String> errors = new HashMap<>();
+        
+        // Validate name
+        if (dto.getName() == null || dto.getName().trim().isEmpty()) {
+            errors.put("name", "Tên chương trình không được để trống");
+        } else if (dto.getName().trim().length() < 3) {
+            errors.put("name", "Tên chương trình phải có ít nhất 3 ký tự");
+        } else if (dto.getName().trim().length() > 100) {
+            errors.put("name", "Tên chương trình không được vượt quá 100 ký tự");
+        } else {
+            // Check duplicate name for active promotions (excluding current promotion)
+            if (promotionRepository.existsByNameIgnoreCaseAndIsActiveTrueAndPromotionIdNot(dto.getName().trim(), promotionId)) {
+                errors.put("name", "Tên chương trình đã tồn tại");
+            }
+        }
+        
+        // Validate description
+        if (dto.getDescription() != null && dto.getDescription().length() > 500) {
+            errors.put("description", "Mô tả không được vượt quá 500 ký tự");
+        }
+        
+        // Validate discount value
+        if (dto.getDiscountValue() == null) {
+            errors.put("discountValue", "Giá trị giảm giá không được để trống");
+        } else if (dto.getDiscountValue().compareTo(BigDecimal.ONE) < 0) {
+            errors.put("discountValue", "Giá trị giảm giá phải từ 1%");
+        } else if (dto.getDiscountValue().compareTo(new BigDecimal("99")) > 0) {
+            errors.put("discountValue", "Giá trị giảm giá không được vượt quá 99%");
+        }
+        
+        // Validate dates
+        LocalDateTime now = LocalDateTime.now();
+        if (dto.getStartDate() == null) {
+            errors.put("startDate", "Ngày bắt đầu không được để trống");
+        } else if (dto.getStartDate().isBefore(now.toLocalDate().atStartOfDay())) {
+            errors.put("startDate", "Ngày bắt đầu phải từ hôm nay trở đi");
+        }
+        
+        if (dto.getEndDate() == null) {
+            errors.put("endDate", "Ngày kết thúc không được để trống");
+        } else if (dto.getEndDate().isBefore(now.toLocalDate().atStartOfDay())) {
+            errors.put("endDate", "Ngày kết thúc phải trong tương lai");
+        }
+        
+        if (dto.getStartDate() != null && dto.getEndDate() != null && 
+            !dto.getEndDate().isAfter(dto.getStartDate())) {
+            errors.put("endDate", "Ngày kết thúc phải sau ngày bắt đầu");
+        }
+        
+        // Validate future date limit (max 1 year)
+        if (dto.getStartDate() != null && dto.getStartDate().isAfter(now.plusYears(1))) {
+            errors.put("startDate", "Ngày bắt đầu không được quá 1 năm trong tương lai");
+        }
+        
+        if (!errors.isEmpty()) {
+            throw new ValidationException("Dữ liệu không hợp lệ", errors);
+        }
+    }
+    
+    // Validate business rules for update
+    private void validateBusinessRulesForUpdate(Promotion promotion, PromotionDTO dto) {
+        // Validate products/categories exist and apply business rules
+        if (dto.getVariantIds() != null && !dto.getVariantIds().isEmpty()) {
+            for (Long variantId : dto.getVariantIds()) {
+                if (!productVariantRepository.existsById(variantId)) {
+                    throw new ValidationException("variantIds", 
+                        "Biến thể sản phẩm với ID " + variantId + " không tồn tại");
+                }
+            }
+            
+            // Apply enhanced business rules for products (excluding current promotion from conflict check)
+            validateProductPriceAndDiscount(promotion, dto.getVariantIds());
+            checkPromotionConflict(promotion, dto.getVariantIds());
+        }
+        
+        if (dto.getCategoryIds() != null && !dto.getCategoryIds().isEmpty()) {
+            for (Long categoryId : dto.getCategoryIds()) {
+                if (!categoryRepository.existsById(categoryId)) {
+                    throw new ValidationException("categoryIds", 
+                        "Danh mục với ID " + categoryId + " không tồn tại");
+                }
+            }
+            
+            // Apply enhanced business rules for categories
+            validateCategoryHierarchy(dto.getCategoryIds());
+            validateCategoryProductCount(dto.getCategoryIds());
+        }
+    }
+    
     // Helper: Set temporary price for variant
     private void setTemporaryPriceForVariant(ProductVariant variant, Promotion promotion) {
         if (promotion.getIsActive() != null && promotion.getIsActive()) {
@@ -202,7 +488,12 @@ public class PromotionService {
     // Cập nhật promotion
     @Transactional
     public PromotionDTO update(Long id, PromotionDTO dto) {
-        Promotion promotion = promotionRepository.findById(id).orElseThrow();
+        Promotion promotion = promotionRepository.findById(id)
+            .orElseThrow(() -> new BusinessException("PROMOTION_NOT_FOUND", "Không tìm thấy chương trình khuyến mãi với ID: " + id));
+        
+        // Validate input data
+        validatePromotionDataForUpdate(dto, id);
+        
         promotion.setName(dto.getName());
         promotion.setDescription(dto.getDescription());
         promotion.setDiscountValue(dto.getDiscountValue());
@@ -214,8 +505,11 @@ public class PromotionService {
         // Validate that promotion must be applied to either specific products or categories
         if ((dto.getVariantIds() == null || dto.getVariantIds().isEmpty()) && 
             (dto.getCategoryIds() == null || dto.getCategoryIds().isEmpty())) {
-            throw new IllegalArgumentException("Chương trình giảm giá phải được áp dụng cho sản phẩm cụ thể hoặc danh mục sản phẩm!");
+            throw new ValidationException("applyTarget", "Chương trình giảm giá phải được áp dụng cho sản phẩm cụ thể hoặc danh mục sản phẩm!");
         }
+        
+        // Validate business rules
+        validateBusinessRulesForUpdate(promotion, dto);
         
         // Kiểm tra trùng promotion trước khi cập nhật
         if (dto.getVariantIds() != null && !dto.getVariantIds().isEmpty()) {

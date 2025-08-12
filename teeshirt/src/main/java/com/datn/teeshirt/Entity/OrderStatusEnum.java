@@ -1,13 +1,18 @@
 package com.datn.teeshirt.Entity;
 
 public enum OrderStatusEnum {
-    PENDING("pending", "Chờ xác nhận", "Đơn hàng đã được tạo, chờ xác nhận"),
-    CONFIRMED("confirmed", "Đã xác nhận", "Đơn hàng đã được xác nhận"),
-    PROCESSING("processing", "Đang xử lý", "Đơn hàng đang được xử lý"),
-    SHIPPING("shipping", "Đang giao", "Đơn hàng đang được giao"),
-    DELIVERED("delivered", "Đã giao", "Đơn hàng đã giao thành công"),
-    CANCELLED("cancelled", "Đã huỷ", "Đơn hàng đã bị huỷ"),
-    RETURNED("returned", "Trả hàng", "Đơn hàng đã trả hàng");
+    // === MAIN WORKFLOW ===
+    PENDING("pending", "Chờ xác nhận", "Đơn hàng mới tạo, chờ admin xác nhận"),
+    CONFIRMED("confirmed", "Đã xác nhận", "Admin đã xác nhận đơn hàng"),
+    PREPARING("preparing", "Đang chuẩn bị", "Đang chuẩn bị hàng hóa"),
+    SHIPPING("shipping", "Đang giao hàng", "Đơn hàng đang được giao"),
+    DELIVERED("delivered", "Đã giao thành công", "Giao hàng thành công"),
+    
+    // === EXCEPTION STATUSES ===
+    CANCELLED("cancelled", "Đã hủy", "Đơn hàng đã bị hủy"),
+    DELIVERY_FAILED("delivery_failed", "Giao hàng thất bại", "Không thể giao hàng"),
+    RETURN_REQUESTED("return_requested", "Yêu cầu trả hàng", "Khách hàng yêu cầu trả hàng"),
+    RETURNED("returned", "Đã trả hàng", "Đã xác nhận trả hàng");
 
     private final String code;
     private final String displayName;
@@ -48,18 +53,30 @@ public enum OrderStatusEnum {
         if (isFinalStatus(currentStatus)) {
             return false;
         }
-        // Chỉ cho phép chuyển tiếp đúng thứ tự
+        
+        // Business rules theo yêu cầu mới
         switch (currentStatus) {
             case PENDING:
                 return newStatus == CONFIRMED || newStatus == CANCELLED;
+                
             case CONFIRMED:
-                return newStatus == PROCESSING;
-            case PROCESSING:
-                return newStatus == SHIPPING;
+                return newStatus == PREPARING || newStatus == CANCELLED;
+                
+            case PREPARING:
+                return newStatus == SHIPPING || newStatus == CANCELLED;
+                
             case SHIPPING:
-                return newStatus == DELIVERED;
+                return newStatus == DELIVERED || newStatus == DELIVERY_FAILED;
+                
+            case DELIVERY_FAILED:
+                return newStatus == SHIPPING || newStatus == RETURNED; // Thử lại hoặc trả hàng
+                
             case DELIVERED:
-                return newStatus == RETURNED; // Cho phép chuyển sang returned
+                return newStatus == RETURN_REQUESTED;
+                
+            case RETURN_REQUESTED:
+                return newStatus == RETURNED || newStatus == DELIVERED; // Admin approve/reject
+                
             default:
                 return false;
         }
@@ -73,13 +90,17 @@ public enum OrderStatusEnum {
             case PENDING:
                 return CONFIRMED;
             case CONFIRMED:
-                return PROCESSING;
-            case PROCESSING:
+                return PREPARING;
+            case PREPARING:
                 return SHIPPING;
             case SHIPPING:
                 return DELIVERED;
+            case DELIVERY_FAILED:
+                return SHIPPING; // Retry delivery
             case DELIVERED:
-                return RETURNED; // Có thể chuyển sang returned
+                return RETURN_REQUESTED;
+            case RETURN_REQUESTED:
+                return RETURNED;
             default:
                 return null;
         }
@@ -89,8 +110,40 @@ public enum OrderStatusEnum {
         return status == DELIVERED || status == CANCELLED || status == RETURNED;
     }
 
-    public static boolean canBeCancelled(OrderStatusEnum status) {
-        // Chỉ cho phép hủy đơn hàng ở trạng thái PENDING (chờ xác nhận)
+    // === PERMISSION METHODS ===
+    
+    /**
+     * Kiểm tra khách hàng có thể hủy đơn hàng không
+     */
+    public static boolean canCustomerCancel(OrderStatusEnum status) {
+        return status == PENDING; // Chỉ cho phép hủy khi pending
+    }
+    
+    /**
+     * Kiểm tra admin có thể hủy đơn hàng không
+     */
+    public static boolean canAdminCancel(OrderStatusEnum status) {
+        return status == PENDING || status == CONFIRMED || status == PREPARING;
+    }
+    
+    /**
+     * Kiểm tra khách hàng có thể yêu cầu trả hàng không
+     */
+    public static boolean canCustomerReturn(OrderStatusEnum status) {
+        return status == DELIVERED;
+    }
+    
+    /**
+     * Kiểm tra admin có thể xác nhận đơn hàng không
+     */
+    public static boolean canAdminConfirm(OrderStatusEnum status) {
         return status == PENDING;
+    }
+    
+    /**
+     * Kiểm tra có thể đánh dấu giao hàng thất bại không
+     */
+    public static boolean canMarkDeliveryFailed(OrderStatusEnum status) {
+        return status == SHIPPING;
     }
 } 

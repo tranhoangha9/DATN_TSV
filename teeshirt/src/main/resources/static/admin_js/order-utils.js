@@ -4,11 +4,13 @@ function getOrderStatusVN(status) {
     const map = {
         'pending': 'Chờ xác nhận',
         'confirmed': 'Đã xác nhận',
-        'processing': 'Đang xử lý',
-        'shipping': 'Đang giao',
-        'delivered': 'Đã giao',
-        'cancelled': 'Đã huỷ',
-        'returned': 'Trả hàng'
+        'preparing': 'Đang chuẩn bị',
+        'shipping': 'Đang giao hàng',
+        'delivered': 'Đã giao hàng',
+        'delivery_failed': 'Giao hàng thất bại',
+        'return_requested': 'Yêu cầu hoàn trả',
+        'returned': 'Đã hoàn trả',
+        'cancelled': 'Đã huỷ'
     };
     return map[status] || status;
 }
@@ -25,13 +27,15 @@ function getOrderTypeVN(type) {
 // Hàm lấy màu badge cho trạng thái
 function getStatusColor(status) {
     switch (status) {
-        case 'pending': return 'secondary';
-        case 'confirmed': return 'info';
-        case 'processing': return 'info';
+        case 'pending': return 'warning';
+        case 'preparing': return 'info';
+        case 'confirmed': return 'success';
         case 'shipping': return 'primary';
         case 'delivered': return 'success';
+        case 'delivery_failed': return 'danger';
+        case 'return_requested': return 'warning';
+        case 'returned': return 'secondary';
         case 'cancelled': return 'danger';
-        case 'returned': return 'warning';
         default: return 'secondary';
     }
 }

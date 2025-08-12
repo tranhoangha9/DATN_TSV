@@ -42,10 +42,18 @@ import com.datn.teeshirt.Service.CustomerAddressService;
 import com.datn.teeshirt.Service.CustomerService;
 import com.datn.teeshirt.Service.OrderService;
 import com.datn.teeshirt.Service.ReturnRequestService;
+import com.datn.teeshirt.Service.OrderPermissionService;
+import com.datn.teeshirt.Service.OrderTrackingService;
 
 @Controller
 @RequestMapping("/account")
 public class AccountController {
+
+    @Autowired
+    private OrderPermissionService orderPermissionService;
+    
+    @Autowired
+    private OrderTrackingService orderTrackingService;
 
     @Autowired
     private CustomUserDetailsService customUserDetailsService;
@@ -282,33 +290,31 @@ public class AccountController {
         return ResponseEntity.ok(new ResponseObject("ok", "Lấy đơn hàng thành công", orderResponses));
     }
 
-    // API: Hủy đơn hàng
+    // API: Hủy đơn hàng (Updated with new workflow)
     @PostMapping("/orders/{orderId}/cancel")
     @ResponseBody
-    public ResponseEntity<ResponseObject> cancelOrder(@PathVariable("orderId") Long orderId) {
+    public ResponseEntity<ResponseObject> cancelOrder(
+            @PathVariable("orderId") Long orderId,
+            @RequestParam(value = "reason", required = false) String reason) {
         Customer currentCustomer = customUserDetailsService.getCustomerInfo();
         if (currentCustomer == null) {
             return ResponseEntity.ok(new ResponseObject("false", "Không tìm thấy thông tin khách hàng", null));
         }
 
         try {
-            Order order = orderService.getOrderById(orderId)
-                    .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy đơn hàng"));
+            // Sử dụng OrderService mới với validation
+            String cancelReason = reason != null ? reason : "Khách hàng hủy đơn hàng";
+            orderService.customerCancelOrder(orderId, currentCustomer.getCustomerId(), cancelReason);
             
-            // Kiểm tra xem đơn hàng có thuộc về customer này không
-            if (!order.getCustomer().getCustomerId().equals(currentCustomer.getCustomerId())) {
-                return ResponseEntity.ok(new ResponseObject("false", "Bạn không có quyền hủy đơn hàng này", null));
-            }
-            
-            // Hủy đơn hàng
-            orderService.cancelOrder(orderId, "Hủy bởi khách hàng");
             return ResponseEntity.ok(new ResponseObject("ok", "Hủy đơn hàng thành công", null));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.ok(new ResponseObject("false", e.getMessage(), null));
         } catch (Exception e) {
-            return ResponseEntity.ok(new ResponseObject("false", "Không thể hủy đơn hàng này: " + e.getMessage(), null));
+            return ResponseEntity.ok(new ResponseObject("false", "Có lỗi xảy ra khi hủy đơn hàng: " + e.getMessage(), null));
         }
     }
 
-    // API: Lấy chi tiết đơn hàng
+    // API: Lấy chi tiết đơn hàng (Enhanced with permissions)
     @GetMapping("/orders/{orderId}/detail")
     @ResponseBody
     public ResponseEntity<ResponseObject> getOrderDetail(@PathVariable("orderId") Long orderId) {
@@ -322,11 +328,57 @@ public class AccountController {
             if (!order.getCustomer().getCustomerId().equals(currentCustomer.getCustomerId())) {
                 return ResponseEntity.ok(new ResponseObject("false", "Bạn không có quyền xem đơn hàng này", null));
             }
+            
             // Convert to DTO to avoid circular reference
             OrderDetailDTO dto = orderService.convertToOrderDetailDTO(order);
-            return ResponseEntity.ok(new ResponseObject("ok", "Lấy chi tiết đơn hàng thành công", dto));
+            
+            // Add permission info cho UI
+            Map<String, Object> result = new HashMap<>();
+            result.put("order", dto);
+            result.put("canCancel", orderPermissionService.canCustomerCancelOrder(order, currentCustomer.getCustomerId()));
+            result.put("canReturn", orderPermissionService.canCustomerRequestReturn(order, currentCustomer.getCustomerId()));
+            
+            // Add tracking info
+            if ("delivered".equals(order.getStatus())) {
+                result.put("trackingInfo", orderTrackingService.getTrackingDisplayInfo(order));
+                result.put("daysLeftForReturn", orderTrackingService.getDaysLeftForReturn(order));
+            }
+            
+            return ResponseEntity.ok(new ResponseObject("ok", "Lấy chi tiết đơn hàng thành công", result));
         } catch (Exception e) {
             return ResponseEntity.ok(new ResponseObject("false", "Không tìm thấy đơn hàng: " + e.getMessage(), null));
+        }
+    }
+    
+    // API: Check order permissions
+    @GetMapping("/orders/{orderId}/permissions")
+    @ResponseBody
+    public ResponseEntity<ResponseObject> getOrderPermissions(@PathVariable("orderId") Long orderId) {
+        Customer currentCustomer = customUserDetailsService.getCustomerInfo();
+        if (currentCustomer == null) {
+            return ResponseEntity.ok(new ResponseObject("false", "Không tìm thấy thông tin khách hàng", null));
+        }
+        
+        try {
+            Order order = orderService.getOrderById(orderId)
+                    .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy đơn hàng"));
+            if (!order.getCustomer().getCustomerId().equals(currentCustomer.getCustomerId())) {
+                return ResponseEntity.ok(new ResponseObject("false", "Bạn không có quyền xem đơn hàng này", null));
+            }
+            
+            Map<String, Object> permissions = new HashMap<>();
+            permissions.put("canCancel", orderPermissionService.canCustomerCancelOrder(order, currentCustomer.getCustomerId()));
+            permissions.put("canReturn", orderPermissionService.canCustomerRequestReturn(order, currentCustomer.getCustomerId()));
+            permissions.put("status", order.getStatus());
+            
+            if ("delivered".equals(order.getStatus())) {
+                permissions.put("daysLeftForReturn", orderTrackingService.getDaysLeftForReturn(order));
+                permissions.put("returnDeadline", orderTrackingService.getReturnDeadline(order));
+            }
+            
+            return ResponseEntity.ok(new ResponseObject("ok", "Lấy thông tin quyền hạn thành công", permissions));
+        } catch (Exception e) {
+            return ResponseEntity.ok(new ResponseObject("false", "Lỗi: " + e.getMessage(), null));
         }
     }
 
@@ -494,5 +546,145 @@ public class AccountController {
         }
         customerAddressService.setDefaultAddress(currentCustomer.getCustomerId(), addressId);
         return ResponseEntity.ok("Cập nhật địa chỉ mặc định thành công");
+    }
+    
+    // === NEW WORKFLOW API ENDPOINTS ===
+    
+    
+    /**
+     * Kiểm tra xem customer có thể hủy đơn hàng không
+     */
+    @GetMapping("/orders/{orderId}/can-cancel")
+    @ResponseBody
+    public ResponseEntity<?> canCancelOrder(@PathVariable Long orderId) {
+        Map<String, Object> response = new HashMap<>();
+        
+        try {
+            Customer currentCustomer = customUserDetailsService.getCustomerInfo();
+            if (currentCustomer == null) {
+                response.put("canCancel", false);
+                response.put("reason", "Chưa đăng nhập");
+                return ResponseEntity.ok(response);
+            }
+            
+            Order order = orderService.getOrderById(orderId)
+                    .orElse(null);
+            if (order == null) {
+                response.put("canCancel", false);
+                response.put("reason", "Không tìm thấy đơn hàng");
+                return ResponseEntity.ok(response);
+            }
+            
+            boolean canCancel = orderPermissionService.canCustomerCancelOrder(order, currentCustomer.getCustomerId());
+            response.put("canCancel", canCancel);
+            
+            if (!canCancel) {
+                if (!"pending".equals(order.getStatus())) {
+                    response.put("reason", "Chỉ có thể hủy đơn hàng ở trạng thái 'Chờ xác nhận'");
+                } else {
+                    response.put("reason", "Không có quyền hủy đơn hàng này");
+                }
+            }
+            
+            return ResponseEntity.ok(response);
+            
+        } catch (Exception e) {
+            response.put("canCancel", false);
+            response.put("reason", e.getMessage());
+            return ResponseEntity.ok(response);
+        }
+    }
+    
+    /**
+     * Kiểm tra xem customer có thể yêu cầu trả hàng không
+     */
+    @GetMapping("/orders/{orderId}/can-return")
+    @ResponseBody
+    public ResponseEntity<?> canRequestReturn(@PathVariable Long orderId) {
+        Map<String, Object> response = new HashMap<>();
+        
+        try {
+            Customer currentCustomer = customUserDetailsService.getCustomerInfo();
+            if (currentCustomer == null) {
+                response.put("canReturn", false);
+                response.put("reason", "Chưa đăng nhập");
+                return ResponseEntity.ok(response);
+            }
+            
+            Order order = orderService.getOrderById(orderId)
+                    .orElse(null);
+            if (order == null) {
+                response.put("canReturn", false);
+                response.put("reason", "Không tìm thấy đơn hàng");
+                return ResponseEntity.ok(response);
+            }
+            
+            boolean canReturn = orderPermissionService.canCustomerRequestReturn(order, currentCustomer.getCustomerId());
+            response.put("canReturn", canReturn);
+            
+            if (canReturn) {
+                // Lấy thông tin deadline
+                long daysLeft = orderTrackingService.getDaysLeftForReturn(order);
+                response.put("daysLeft", daysLeft);
+                response.put("message", "Còn " + daysLeft + " ngày để yêu cầu trả hàng");
+            } else {
+                if (!"delivered".equals(order.getStatus())) {
+                    response.put("reason", "Chỉ có thể trả hàng khi đơn hàng đã giao thành công");
+                } else if (!orderTrackingService.canReturn(order)) {
+                    response.put("reason", "Đã hết hạn trả hàng (7 ngày từ khi nhận hàng)");
+                } else {
+                    response.put("reason", "Không có quyền trả hàng cho đơn hàng này");
+                }
+            }
+            
+            return ResponseEntity.ok(response);
+            
+        } catch (Exception e) {
+            response.put("canReturn", false);
+            response.put("reason", e.getMessage());
+            return ResponseEntity.ok(response);
+        }
+    }
+    
+    /**
+     * Lấy thông tin tracking của đơn hàng
+     */
+    @GetMapping("/orders/{orderId}/tracking")
+    @ResponseBody
+    public ResponseEntity<?> getOrderTracking(@PathVariable Long orderId) {
+        Map<String, Object> response = new HashMap<>();
+        
+        try {
+            Customer currentCustomer = customUserDetailsService.getCustomerInfo();
+            if (currentCustomer == null) {
+                return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Chưa đăng nhập");
+            }
+            
+            Order order = orderService.getOrderById(orderId)
+                    .orElse(null);
+            if (order == null || !order.getCustomer().getCustomerId().equals(currentCustomer.getCustomerId())) {
+                return ResponseEntity.notFound().build();
+            }
+            
+            // Lấy tracking info
+            String trackingInfo = orderTrackingService.getTrackingDisplayInfo(order);
+            response.put("trackingInfo", trackingInfo);
+            
+            // Delivery failure info nếu có
+            if ("delivery_failed".equals(order.getStatus())) {
+                String failureReason = orderTrackingService.getLatestDeliveryFailureReason(order);
+                int attemptCount = orderTrackingService.getDeliveryAttemptCount(orderId);
+                
+                response.put("deliveryFailed", true);
+                response.put("failureReason", failureReason);
+                response.put("attemptCount", attemptCount);
+            }
+            
+            return ResponseEntity.ok(response);
+            
+        } catch (Exception e) {
+            response.put("error", e.getMessage());
+            return ResponseEntity.badRequest().body(response);
+        }
     }
 }

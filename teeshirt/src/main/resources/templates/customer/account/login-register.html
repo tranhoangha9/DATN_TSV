@@ -51,9 +51,10 @@
                                 <div class="container">
                                     <div class="login-register-wrap">
                                         <form id="loginForm" class="login-form" action="/perform-login" method="post">
-                                            <h2 class="text-center mb-4">Đăng Nhập</h2>
-                                            <div th:if="${param.error}" class="error-message">
-                                                Sai tài khoản hoặc mật khẩu!
+                                            <h2 class="text-center mb-4">Đăng Nhập Khách Hàng</h2>
+                                            <div th:if="${param.error}" class="error-message" style="display: block;">
+                                                <i class="fas fa-exclamation-triangle"></i> 
+                                                Email hoặc mật khẩu không đúng! Vui lòng kiểm tra lại.
                                             </div>
                                             <div class="wrap-input1">
                                                 <input type="text" class="input1" id="loginEmail" name="username"
@@ -73,8 +74,9 @@
                                                 </div>
                                                 <a class="stext-107 hov-cl1" href="/account/forgot-password">Quên Mật Khẩu?</a>
                                             </div>
-                                            <button type="submit" class="btn login-btn w-100">Đăng Nhập</button>
+                                            <button type="submit" class="btn login-btn w-100">Đăng Nhập Khách Hàng</button>
                                             <div class="text-center mt-3">
+                                                <p class="text-muted small">Bạn là admin? <a href="/admin/login" class="text-primary">Đăng nhập admin tại đây</a></p>
                                                 <p>Hoặc đăng nhập bằng</p>
                                                 <div class="social-login">
                                                     <a href="#" class="social-btn google-btn"><i

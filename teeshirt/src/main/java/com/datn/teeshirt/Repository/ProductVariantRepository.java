@@ -66,4 +66,8 @@ public interface ProductVariantRepository extends JpaRepository<ProductVariant, 
            "ORDER BY pv.quantityInStock ASC " +
            "LIMIT :limit")
     List<Map<String, Object>> findLowStockProducts(@Param("limit") int limit);
+    
+    // Method cho return request
+    @Query("SELECT pv FROM ProductVariant pv WHERE pv.quantityInStock > 0 AND pv.isActive = true AND pv.deletedAt IS NULL")
+    List<ProductVariant> findByQuantityInStockGreaterThanAndIsActiveTrueAndDeletedAtIsNull(Integer quantity);
 }

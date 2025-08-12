@@ -20,6 +20,7 @@ import com.datn.teeshirt.DTO.CategoryDTO;
 import com.datn.teeshirt.DTO.ProductDTO;
 import com.datn.teeshirt.DTO.ProductVariantDTO;
 import com.datn.teeshirt.Service.ProductService;
+import com.datn.teeshirt.Utils.SecurityUtils;
 
 @Controller
 @RequestMapping("/admin/product")
@@ -36,6 +37,12 @@ public class AdminProductController {
             @RequestParam(name = "page", defaultValue = "0") int page,
             @RequestParam(name = "size", defaultValue = "10") int size,
             Model model) {
+        
+        // Kiểm tra quyền admin
+        if (!SecurityUtils.isAdmin()) {
+            return "redirect:/admin/order/counter-sale";
+        }
+        
         Boolean statusValue = null;
         if ("in-stock".equals(status))
             statusValue = true;
@@ -164,4 +171,6 @@ public class AdminProductController {
             return "redirect:/admin/product/add-product";
         }
     }
+
+
 }

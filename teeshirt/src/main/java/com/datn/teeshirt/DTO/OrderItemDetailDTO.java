@@ -9,6 +9,7 @@ public class OrderItemDetailDTO {
     private String variantName;
     private String colorName;
     private String sizeName;
+    private String sku;
     private Integer quantity;
     private BigDecimal price;
     private BigDecimal priceAtPurchase;
@@ -35,6 +36,9 @@ public class OrderItemDetailDTO {
     
     public String getSizeName() { return sizeName; }
     public void setSizeName(String sizeName) { this.sizeName = sizeName; }
+    
+    public String getSku() { return sku; }
+    public void setSku(String sku) { this.sku = sku; }
     
     public Integer getQuantity() { return quantity; }
     public void setQuantity(Integer quantity) { this.quantity = quantity; }

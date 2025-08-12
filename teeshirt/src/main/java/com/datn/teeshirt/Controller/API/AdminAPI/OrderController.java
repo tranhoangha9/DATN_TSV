@@ -24,12 +24,20 @@ import com.datn.teeshirt.Controller.ResponseObject;
 import com.datn.teeshirt.DTO.OrderCreateRequestDTO;
 import com.datn.teeshirt.DTO.OrderDetailDTO;
 import com.datn.teeshirt.Entity.Order;
+import com.datn.teeshirt.Entity.OrderItem;
+import com.datn.teeshirt.Entity.ProductVariant;
+import com.datn.teeshirt.Repository.OrderItemRepository;
+import com.datn.teeshirt.Repository.ProductVariantRepository;
 import com.datn.teeshirt.Service.OrderService;
+
+import java.util.ArrayList;
 
 @RestController
 @RequestMapping("/api/counter-sale/orders")
 public class OrderController {
     @Autowired private OrderService orderService;
+    @Autowired private ProductVariantRepository productVariantRepository;
+    @Autowired private OrderItemRepository orderItemRepository;
 
     // Tạo đơn hàng mới
     @PostMapping
@@ -55,6 +63,54 @@ public class OrderController {
             return ResponseEntity.ok(new ResponseObject("ok", "Lấy chi tiết đơn hàng thành công", dto));
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(new ResponseObject("error", "Lấy chi tiết đơn hàng thất bại: " + e.getMessage(), null));
+        }
+    }
+
+    // API để kiểm tra tồn kho của variant
+    @GetMapping("/check-stock/{variantId}")
+    public ResponseEntity<ResponseObject> checkVariantStock(@PathVariable Long variantId) {
+        try {
+            ProductVariant variant = productVariantRepository.findById(variantId)
+                    .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy biến thể sản phẩm"));
+            
+            Map<String, Object> stockInfo = new HashMap<>();
+            stockInfo.put("variantId", variant.getVariantId());
+            stockInfo.put("sku", variant.getSku());
+            stockInfo.put("quantityInStock", variant.getQuantityInStock());
+            stockInfo.put("productName", variant.getProduct() != null ? variant.getProduct().getName() : "Unknown");
+            
+            return ResponseEntity.ok(new ResponseObject("ok", "Kiểm tra tồn kho thành công", stockInfo));
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(new ResponseObject("error", "Kiểm tra tồn kho thất bại: " + e.getMessage(), null));
+        }
+    }
+
+    // API để kiểm tra OrderItems của một đơn hàng
+    @GetMapping("/{orderId}/items")
+    public ResponseEntity<ResponseObject> getOrderItems(@PathVariable Long orderId) {
+        try {
+            List<OrderItem> orderItems = orderItemRepository.findByOrder_OrderId(orderId);
+            
+            List<Map<String, Object>> itemsInfo = new ArrayList<>();
+            for (OrderItem item : orderItems) {
+                Map<String, Object> itemInfo = new HashMap<>();
+                itemInfo.put("orderItemId", item.getOrderItemId());
+                itemInfo.put("quantity", item.getQuantity());
+                itemInfo.put("price", item.getPrice());
+                
+                if (item.getVariant() != null) {
+                    itemInfo.put("variantId", item.getVariant().getVariantId());
+                    itemInfo.put("sku", item.getVariant().getSku());
+                    itemInfo.put("productName", item.getVariant().getProduct() != null ? 
+                        item.getVariant().getProduct().getName() : "Unknown");
+                }
+                
+                itemsInfo.add(itemInfo);
+            }
+            
+            return ResponseEntity.ok(new ResponseObject("ok", "Lấy OrderItems thành công", itemsInfo));
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(new ResponseObject("error", "Lấy OrderItems thất bại: " + e.getMessage(), null));
         }
     }
 

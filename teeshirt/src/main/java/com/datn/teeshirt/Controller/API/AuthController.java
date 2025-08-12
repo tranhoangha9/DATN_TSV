@@ -15,7 +15,7 @@ import com.datn.teeshirt.DTO.AuthRequestDTO;
 import com.datn.teeshirt.DTO.CustomerDTO;
 import com.datn.teeshirt.DTO.CustomerRegisterDTO;
 import com.datn.teeshirt.DTO.ForgotPasswrdRequestDTO;
-import com.datn.teeshirt.Service.AuthService;
+import com.datn.teeshirt.Service.CustomerAuthService;
 import com.datn.teeshirt.Service.EmailService;
 
 import jakarta.validation.Valid;
@@ -25,7 +25,7 @@ import jakarta.validation.Valid;
 public class AuthController {
 
     @Autowired
-    private AuthService authService;
+    private CustomerAuthService customerAuthService;
 
     @Autowired
     EmailService forgotPasswordService;
@@ -33,7 +33,7 @@ public class AuthController {
     @PostMapping("/register")
     public ResponseEntity<ResponseObject> register(@RequestBody CustomerRegisterDTO registerDTO) {
         try {
-            CustomerDTO customerDTO = authService.register(registerDTO);
+            CustomerDTO customerDTO = customerAuthService.register(registerDTO);
             return ResponseEntity.ok(new ResponseObject("ok", "Đăng ký thành công!", customerDTO));
         } catch (Exception e) {
             return ResponseEntity.ok(new ResponseObject("false", "Đăng ký thất bại!", null));
@@ -42,7 +42,7 @@ public class AuthController {
 
     @PostMapping("/login")
     public ResponseEntity<CustomerDTO> login(@Valid @RequestBody AuthRequestDTO authRequestDTO) {
-        CustomerDTO customerDTO = authService.login(authRequestDTO);
+        CustomerDTO customerDTO = customerAuthService.login(authRequestDTO);
         return ResponseEntity.ok(customerDTO);
     }
 

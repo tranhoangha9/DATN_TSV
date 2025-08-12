@@ -23,6 +23,7 @@ public class ProductDTO {
     private BigDecimal basePrice;
     private BigDecimal finalPrice;
     private Boolean status;
+    private String sku; // Thêm trường SKU
     private List<CategoryDTO> categories;
     private List<ProductVariantDTO> variants;
     private List<ProductImageDTO> images;

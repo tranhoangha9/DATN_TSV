@@ -4,18 +4,19 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Login</title>
+    <title>Admin Login - Tee Shirt Vibe</title>
     <link href='https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css' rel='stylesheet'>
     <link href='https://cdn.boxicons.com/fonts/basic/boxicons.min.css' rel='stylesheet'>
     <link rel="stylesheet" href="/admin_css/dangNhap.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
 </head>
 
 <body>
     <main class="wraapper">
         <form action="/admin/perform-admin-login" method="post">
-            <h1>Đăng nhập</h1>
+            <h1>Đăng nhập Admin</h1>
             <div class="input-box">
-                <input type="text" placeholder="Tên đăng nhập" name="username" required>
+                <input type="text" placeholder="Email đăng nhập" name="username" required>
                 <i class='bx bx-user-square'></i>
             </div>
             <div class="input-box">
@@ -23,14 +24,18 @@
                 <i class='bx bx-show' id="eyeIcon"></i>
             </div>
             <div class="remember-forgot">
-                <label><input type="checkbox" name="remember-me"> Remember me</label>
-                <a href="#">Forgot password</a>
+                <label><input type="checkbox" name="remember-me"> Ghi nhớ đăng nhập</label>
+                <a href="#">Quên mật khẩu?</a>
             </div>
             <div th:if="${param.error}" class="error-message"
-                style="display:block; color:red; text-align:center; margin-bottom:10px;">
-                Sai tài khoản hoặc mật khẩu!
+                style="display:block; color:red; text-align:center; margin-bottom:10px; padding: 10px; background-color: #ffe6e6; border-radius: 5px;">
+                <i class="fas fa-exclamation-triangle"></i>
+                Email hoặc mật khẩu không đúng! Vui lòng kiểm tra lại.
             </div>
-            <button type="submit" class="btn">Login</button>
+            <button type="submit" class="btn">Đăng nhập Admin</button>
+            <div class="text-center mt-3">
+                <p class="text-muted small">Bạn là khách hàng? <a href="/account/login" class="text-primary">Đăng nhập khách hàng tại đây</a></p>
+            </div>
         </form>
     </main>
     <script>

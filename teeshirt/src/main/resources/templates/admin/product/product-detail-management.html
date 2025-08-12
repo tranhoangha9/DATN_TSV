@@ -311,6 +311,7 @@
                     transform: translateX(100%);
                     opacity: 0;
                 }
+
                 to {
                     transform: translateX(0);
                     opacity: 1;
@@ -337,9 +338,14 @@
     <main class="product-manage-page w-100 p-4">
         <div class="page-header d-flex justify-content-between align-items-center mb-3">
             <h3 class="page-title mb-0">Sửa sản phẩm</h3>
-            <button class="btn btn-success" id="update-product-btn">
-                Cập nhật
-            </button>
+            <div class="d-flex gap-2">
+                <button class="btn btn-success" id="update-product-btn">
+                    Cập nhật
+                </button>
+                <a th:href="@{/product/detail/{id}(id=${product.productId})}" class="btn btn-primary">
+                    <i class="fas fa-eye"></i> Xem sản phẩm
+                </a>
+            </div>
         </div>
 
         <!-- Thông báo -->
@@ -839,6 +845,39 @@
                             </div>
                             <div id="variant-error" class="text-danger mb-2"></div>
                         </form>
+
+                        <!-- QR Code Section -->
+                        <div class="mt-4 p-3 bg-light rounded border">
+                            <h6 class="fw-bold mb-3">
+                                <i class="fas fa-qrcode me-2"></i>QR Code
+                            </h6>
+                            <div class="row align-items-center">
+                                <div class="col-md-8">
+                                    <p class="text-muted mb-2">Tạo QR code cho biến thể này để sử dụng trong quản lý kho
+                                        và bán hàng</p>
+                                    <div class="d-flex gap-2">
+                                        <button type="button" class="btn btn-outline-primary btn-sm"
+                                            id="generateQRCodeBtn">
+                                            <i class="fas fa-qrcode me-1"></i>Tạo QR Code
+                                        </button>
+                                        <button type="button" class="btn btn-outline-success btn-sm"
+                                            id="downloadQRCodeBtn" style="display: none;">
+                                            <i class="fas fa-download me-1"></i>Tải xuống
+                                        </button>
+                                        <button type="button" class="btn btn-outline-info btn-sm" id="printQRCodeBtn"
+                                            style="display: none;">
+                                            <i class="fas fa-print me-1"></i>In
+                                        </button>
+                                    </div>
+                                </div>
+                                <div class="col-md-4 text-center">
+                                    <div id="qrCodeContainer" style="display: none;">
+                                        <img id="qrCodeImage" alt="QR Code" class="img-fluid" style="max-width: 150px;">
+                                        <p class="text-muted small mt-2" id="qrCodeInfo"></p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
                     </div>
                     <div class="modal-footer bg-light border-top">
                         <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
@@ -1039,12 +1078,12 @@
                         <!-- Bước 2: Bảng biến thể -->
                         <div id="variantTableContainer" style="display:none;">
                             <label class="form-label fw-bold">Danh sách biến thể sẽ tạo</label>
-                            
+
                             <!-- Hiển thị lỗi tổng hợp -->
                             <div id="modal-variant-error" class="alert alert-danger mt-2" style="display: none;">
                                 <!-- Lỗi sẽ được hiển thị ở đây -->
                             </div>
-                            
+
                             <div class="table-responsive">
                                 <table class="table table-bordered align-middle text-center">
                                     <thead class="table-light">
@@ -1074,11 +1113,12 @@
                                 <span id="progress-text" class="text-muted small">0%</span>
                             </div>
                             <div class="progress" style="height: 8px;">
-                                <div id="upload-progress" class="progress-bar progress-bar-striped progress-bar-animated" 
-                                     role="progressbar" style="width: 0%"></div>
+                                <div id="upload-progress"
+                                    class="progress-bar progress-bar-striped progress-bar-animated" role="progressbar"
+                                    style="width: 0%"></div>
                             </div>
                         </div>
-                        
+
                         <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
                             <i class="fas fa-times me-2"></i>Đóng
                         </button>
@@ -1094,7 +1134,7 @@
             <!-- TinyMCE -->
             <script
                 src="https://cdn.tiny.cloud/1/et9y6eu5ib5fny3s9tq79yff3wkv7jvtmjb30kmw42aouimt/tinymce/7/tinymce.min.js">   </script>
-            
+
             <!-- Utility Files -->
             <script src="/admin_js/product_js/utils.js"></script>
             <script src="/admin_js/product_js/validation.js"></script>
@@ -1102,12 +1142,13 @@
             <script src="/admin_js/product_js/modal-handlers.js"></script>
             <script src="/admin_js/product_js/product-form.js"></script>
             <script src="/admin_js/product_js/category-tree.js"></script>
-            
+
             <!-- Main Files -->
             <script src="/admin_js/product_js/product-detail.js"></script>
             <script src="/admin_js/product_js/variant-combination.js"></script>
             <script src="/admin_js/product_js/variant-table.js"></script>
             <script src="/admin_js/product_js/variant-generation.js"></script>
+            <script src="/admin_js/qr-code-generator.js"></script>
             <script>
                 // Khởi tạo TinyMCE cho các textarea
                 document.addEventListener('DOMContentLoaded', function () {
@@ -1170,6 +1211,71 @@
                         checkbox.addEventListener('change', updateCategoryCount);
                     });
 
+                    // QR Code functionality
+                    let currentQRCodeUrl = '';
+                    let currentVariantId = null;
+
+                    // Generate QR Code button
+                    document.getElementById('generateQRCodeBtn').addEventListener('click', async function () {
+                        const variantId = document.getElementById('variantId').value;
+                        if (!variantId) {
+                            alert('Vui lòng chọn biến thể trước khi tạo QR code');
+                            return;
+                        }
+
+                        try {
+                            this.disabled = true;
+                            this.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i>Đang tạo...';
+
+                            const qrCodeUrl = await QRCodeGenerator.generateQRCodeForVariant(variantId);
+                            currentQRCodeUrl = qrCodeUrl;
+                            currentVariantId = variantId;
+
+                            // Hiển thị QR code
+                            document.getElementById('qrCodeImage').src = qrCodeUrl;
+                            document.getElementById('qrCodeContainer').style.display = 'block';
+                            document.getElementById('downloadQRCodeBtn').style.display = 'inline-block';
+                            document.getElementById('printQRCodeBtn').style.display = 'inline-block';
+
+                            // Hiển thị thông tin
+                            const sku = document.getElementById('variantSku').value;
+                            const barcode = document.getElementById('variantBarcode').value;
+                            document.getElementById('qrCodeInfo').textContent = `SKU: ${sku} | Barcode: ${barcode}`;
+
+                        } catch (error) {
+                            console.error('Lỗi tạo QR code:', error);
+                            alert('Lỗi tạo QR code: ' + error.message);
+                        } finally {
+                            this.disabled = false;
+                            this.innerHTML = '<i class="fas fa-qrcode me-1"></i>Tạo QR Code';
+                        }
+                    });
+
+                    // Download QR Code button
+                    document.getElementById('downloadQRCodeBtn').addEventListener('click', function () {
+                        if (currentQRCodeUrl) {
+                            const sku = document.getElementById('variantSku').value;
+                            QRCodeGenerator.downloadQRCode(currentQRCodeUrl, sku);
+                        }
+                    });
+
+                    // Print QR Code button
+                    document.getElementById('printQRCodeBtn').addEventListener('click', function () {
+                        if (currentQRCodeUrl) {
+                            QRCodeGenerator.printQRCode(currentQRCodeUrl);
+                        }
+                    });
+
+                    // Reset QR code when modal is opened
+                    const variantDetailModal = document.getElementById('variantDetailModal');
+                    variantDetailModal.addEventListener('show.bs.modal', function () {
+                        // Reset QR code display
+                        document.getElementById('qrCodeContainer').style.display = 'none';
+                        document.getElementById('downloadQRCodeBtn').style.display = 'none';
+                        document.getElementById('printQRCodeBtn').style.display = 'none';
+                        currentQRCodeUrl = '';
+                        currentVariantId = null;
+                    });
                     // Khởi tạo số lượng danh mục
                     updateCategoryCount();
                 });

@@ -514,11 +514,14 @@ public class ProductService {
         // Tính finalPrice: giá sau giảm thấp nhất trong các variant (nếu có), hoặc
         // basePrice
         BigDecimal finalPrice = null;
+        String sku = null;
         if (product.getVariants() != null && !product.getVariants().isEmpty()) {
             finalPrice = product.getVariants().stream()
                     .map(this::getVariantEffectivePrice)
                     .min(Comparator.naturalOrder())
                     .orElse(product.getBasePrice());
+            // Lấy SKU từ variant đầu tiên
+            sku = product.getVariants().get(0).getSku();
         } else {
             finalPrice = product.getBasePrice();
         }
@@ -531,6 +534,7 @@ public class ProductService {
                 .basePrice(product.getBasePrice())
                 .finalPrice(finalPrice)
                 .status(product.getStatus())
+                .sku(sku) // Thêm SKU
                 .materialId(product.getMaterial() != null ? product.getMaterial().getMaterialId() : null)
                 .materialName(product.getMaterial() != null ? product.getMaterial().getName() : null)
                 .categories(productCategories)

@@ -7,46 +7,16 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Tee Shirt Vibe - Dashboard</title>
     <th:block th:fragment="styles">
-        <style>
-            .stat-card {
-                transition: transform 0.2s;
-            }
-            .stat-card:hover {
-                transform: translateY(-2px);
-            }
-            .loading {
-                opacity: 0.6;
-                pointer-events: none;
-            }
-            .chart-container {
-                position: relative;
-                height: 300px;
-            }
-            .table-row-link {
-                cursor: pointer;
-                transition: background-color 0.2s;
-            }
-            .table-row-link:hover {
-                background-color: rgba(0, 123, 255, 0.1) !important;
-            }
-            .table-row-link a {
-                color: inherit;
-                text-decoration: none;
-            }
-            .table-row-link a:hover {
-                color: #007bff;
-                text-decoration: underline;
-            }
-        </style>
+        <link rel="stylesheet" href="/admin_css/dashboard.css" />
     </th:block>
 </head>
 
 <body>
     <!-- Main Content -->
-    <main class="w-100 p-4">
+    <main class="w-100 p-4 dashboard-container">
         <!-- Header -->
         <div class="d-flex justify-content-between align-items-center mb-4">
-            <h2>Dashboard</h2>
+            <h2 class="mb-0">Dashboard</h2>
             <div class="d-flex gap-2">
                 <select id="timeFilter" class="form-select" onchange="updateDashboard()">
                     <option value="today">Hôm nay</option>
@@ -64,7 +34,7 @@
                     <div class="card-body">
                         <h5 class="card-title">Tổng doanh thu</h5>
                         <p class="card-text" id="totalRevenue">Đang tải...</p>
-                        <small class="text-muted">Tổng doanh thu trong kỳ</small>
+                        <small class="text-muted">Chỉ đơn hàng đã xác nhận thanh toán</small>
                     </div>
                 </div>
             </div>
@@ -133,11 +103,25 @@
             </div>
         </div>
 
+        <!-- Order Status Distribution Cards -->
+        <div class="row mb-4">
+            <div class="col-12">
+                <div class="card table-card">
+                    <div class="card-body">
+                        <h5 class="card-title">Phân bố trạng thái đơn hàng</h5>
+                        <div class="order-status-grid" id="orderStatusGrid">
+                            <!-- Order status cards will be loaded here -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
         <!-- Charts -->
         <div class="row mb-4">
             <!-- Revenue Chart -->
             <div class="col-md-8">
-                <div class="card">
+                <div class="card chart-card">
                     <div class="card-body">
                         <h5 class="card-title">Doanh thu theo thời gian</h5>
                         <div class="chart-container">
@@ -148,7 +132,7 @@
             </div>
             <!-- Order Status Chart -->
             <div class="col-md-4">
-                <div class="card">
+                <div class="card chart-card">
                     <div class="card-body">
                         <h5 class="card-title">Phân bố trạng thái đơn hàng</h5>
                         <div class="chart-container">
@@ -163,7 +147,7 @@
         <div class="row mb-4">
             <!-- Top Selling Products -->
             <div class="col-md-6">
-                <div class="card">
+                <div class="card table-card">
                     <div class="card-body">
                         <h5 class="card-title">Sản phẩm bán chạy</h5>
                         <div class="table-responsive">
@@ -187,7 +171,7 @@
             </div>
             <!-- Low Stock Products -->
             <div class="col-md-6">
-                <div class="card">
+                <div class="card table-card">
                     <div class="card-body">
                         <h5 class="card-title">Sản phẩm tồn kho thấp</h5>
                         <div class="table-responsive">
@@ -214,7 +198,7 @@
         <!-- Recent Activities -->
         <div class="row">
             <div class="col-12">
-                <div class="card">
+                <div class="card table-card">
                     <div class="card-body">
                         <h5 class="card-title">Đơn hàng gần đây</h5>
                         <div class="table-responsive">
@@ -244,312 +228,7 @@
     <!-- Scripts -->
     <th:block th:fragment="scripts">
         <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-        <script>
-            let revenueChart, orderStatusChart;
-            
-            // Initialize charts
-            function initializeCharts() {
-                // Revenue Chart
-                const revenueCtx = document.getElementById('revenueChart').getContext('2d');
-                revenueChart = new Chart(revenueCtx, {
-                    type: 'line',
-                    data: {
-                        labels: [],
-                        datasets: [
-                            {
-                                label: 'Doanh thu tại quầy',
-                                data: [],
-                                borderColor: '#1E90FF',
-                                backgroundColor: 'rgba(30, 144, 255, 0.2)',
-                                fill: true
-                            },
-                            {
-                                label: 'Doanh thu online',
-                                data: [],
-                                borderColor: '#FF6347',
-                                backgroundColor: 'rgba(255, 99, 71, 0.2)',
-                                fill: true
-                            }
-                        ]
-                    },
-                    options: {
-                        responsive: true,
-                        maintainAspectRatio: false,
-                        scales: {
-                            y: {
-                                beginAtZero: true,
-                                title: {
-                                    display: true,
-                                    text: 'Doanh thu (VNĐ)'
-                                }
-                            },
-                            x: {
-                                title: {
-                                    display: true,
-                                    text: 'Ngày'
-                                }
-                            }
-                        },
-                        plugins: {
-                            legend: {
-                                position: 'top'
-                            }
-                        }
-                    }
-                });
-
-                // Order Status Chart
-                const orderStatusCtx = document.getElementById('orderStatusChart').getContext('2d');
-                orderStatusChart = new Chart(orderStatusCtx, {
-                    type: 'pie',
-                    data: {
-                        labels: [],
-                        datasets: [{
-                            label: 'Trạng thái đơn hàng',
-                            data: [],
-                            backgroundColor: ['#FFCE56', '#36A2EB', '#4BC0C0', '#FF6384', '#9966FF'],
-                            borderColor: ['#D4A017', '#2E8BC0', '#3BA3A3', '#D53F5A', '#7A5FD4'],
-                            borderWidth: 1
-                        }]
-                    },
-                    options: {
-                        responsive: true,
-                        maintainAspectRatio: false,
-                        plugins: {
-                            legend: {
-                                position: 'top'
-                            }
-                        }
-                    }
-                });
-            }
-
-            // Format currency
-            function formatCurrency(amount) {
-                return new Intl.NumberFormat('vi-VN', {
-                    style: 'currency',
-                    currency: 'VND'
-                }).format(amount);
-            }
-
-            // Format number
-            function formatNumber(number) {
-                return new Intl.NumberFormat('vi-VN').format(number);
-            }
-
-            // Load dashboard data
-            async function loadDashboardData(period = 'today') {
-                try {
-                    setLoading(true);
-                    
-                    // Load stats
-                    const statsResponse = await fetch(`/admin/api/dashboard/stats?period=${period}`);
-                    const stats = await statsResponse.json();
-                    updateStatsCards(stats);
-                    
-                    // Load charts
-                    await loadRevenueChart(7);
-                    await loadOrderStatusChart();
-                    
-                    // Load tables
-                    await loadTopProducts();
-                    await loadLowStockProducts();
-                    await loadRecentOrders();
-                    
-                } catch (error) {
-                    console.error('Error loading dashboard data:', error);
-                    showError('Có lỗi xảy ra khi tải dữ liệu dashboard');
-                } finally {
-                    setLoading(false);
-                }
-            }
-
-            // Update stats cards
-            function updateStatsCards(stats) {
-                document.getElementById('totalRevenue').textContent = formatCurrency(stats.totalRevenue || 0);
-                document.getElementById('totalOrders').textContent = formatNumber(stats.totalOrders || 0);
-                document.getElementById('productsSold').textContent = formatNumber(stats.productsSold || 0);
-                document.getElementById('newCustomers').textContent = formatNumber(stats.newCustomers || 0);
-                document.getElementById('counterOrders').textContent = formatNumber(stats.counterOrders || 0);
-                document.getElementById('onlineOrders').textContent = formatNumber(stats.onlineOrders || 0);
-                document.getElementById('lowStockProducts').textContent = formatNumber(stats.lowStockProducts || 0);
-                document.getElementById('averageOrderValue').textContent = formatCurrency(stats.averageOrderValue || 0);
-            }
-
-            // Load revenue chart
-            async function loadRevenueChart(days) {
-                try {
-                    const response = await fetch(`/admin/api/dashboard/revenue-chart?days=${days}`);
-                    const data = await response.json();
-                    
-                    revenueChart.data.labels = data.labels || [];
-                    revenueChart.data.datasets[0].data = data.counterRevenue || [];
-                    revenueChart.data.datasets[1].data = data.onlineRevenue || [];
-                    revenueChart.update();
-                } catch (error) {
-                    console.error('Error loading revenue chart:', error);
-                }
-            }
-
-            // Load order status chart
-            async function loadOrderStatusChart() {
-                try {
-                    const response = await fetch('/admin/api/dashboard/order-status-chart');
-                    const data = await response.json();
-                    
-                    orderStatusChart.data.labels = data.labels || [];
-                    orderStatusChart.data.datasets[0].data = data.data || [];
-                    orderStatusChart.update();
-                } catch (error) {
-                    console.error('Error loading order status chart:', error);
-                }
-            }
-
-            // Load top products
-            async function loadTopProducts() {
-                try {
-                    const response = await fetch('/admin/api/dashboard/top-products?limit=5');
-                    const data = await response.json();
-                    
-                    const tbody = document.getElementById('topProductsTable');
-                    tbody.innerHTML = '';
-                    
-                    if (data.products && data.products.length > 0) {
-                        data.products.forEach(product => {
-                            const row = document.createElement('tr');
-                            row.className = 'table-row-link';
-                            row.innerHTML = `
-                                <td><a href="/admin/product/detail/${product.productId}">${product.productName || 'N/A'}</a></td>
-                                <td>${formatNumber(product.totalSold || 0)}</td>
-                                <td>${formatCurrency(product.totalRevenue || 0)}</td>
-                            `;
-                            tbody.appendChild(row);
-                        });
-                    } else {
-                        tbody.innerHTML = '<tr><td colspan="3" class="text-center">Không có dữ liệu</td></tr>';
-                    }
-                } catch (error) {
-                    console.error('Error loading top products:', error);
-                }
-            }
-
-            // Load low stock products
-            async function loadLowStockProducts() {
-                try {
-                    const response = await fetch('/admin/api/dashboard/low-stock-products?limit=5');
-                    const data = await response.json();
-                    
-                    const tbody = document.getElementById('lowStockTable');
-                    tbody.innerHTML = '';
-                    
-                    if (data.products && data.products.length > 0) {
-                        data.products.forEach(product => {
-                            const row = document.createElement('tr');
-                            row.className = 'table-row-link';
-                            row.innerHTML = `
-                                <td><a href="/admin/product/detail/${product.productId}">${product.productName || 'N/A'}</a></td>
-                                <td>${product.colorName || ''} - ${product.sizeName || ''}</td>
-                                <td class="text-warning">${product.stock || 0}</td>
-                            `;
-                            tbody.appendChild(row);
-                        });
-                    } else {
-                        tbody.innerHTML = '<tr><td colspan="3" class="text-center">Không có sản phẩm tồn kho thấp</td></tr>';
-                    }
-                } catch (error) {
-                    console.error('Error loading low stock products:', error);
-                }
-            }
-
-            // Load recent orders
-            async function loadRecentOrders() {
-                try {
-                    const response = await fetch('/admin/api/dashboard/recent-orders?limit=10');
-                    const data = await response.json();
-                    
-                    const tbody = document.getElementById('recentOrdersTable');
-                    tbody.innerHTML = '';
-                    
-                    if (data.orders && data.orders.length > 0) {
-                        data.orders.forEach(order => {
-                            const row = document.createElement('tr');
-                            row.className = 'table-row-link';
-                            row.innerHTML = `
-                                <td><a href="/admin/order/${order.orderId}">#${order.orderId}</a></td>
-                                <td>${order.customerName || 'Khách lẻ'}</td>
-                                <td>${formatCurrency(order.totalAmount || 0)}</td>
-                                <td><span class="badge bg-${getStatusColor(order.status)}">${getStatusText(order.status)}</span></td>
-                                <td>${formatDateTime(order.createdAt)}</td>
-                            `;
-                            tbody.appendChild(row);
-                        });
-                    } else {
-                        tbody.innerHTML = '<tr><td colspan="5" class="text-center">Không có đơn hàng gần đây</td></tr>';
-                    }
-                } catch (error) {
-                    console.error('Error loading recent orders:', error);
-                }
-            }
-
-            // Helper functions
-            function setLoading(loading) {
-                const cards = document.querySelectorAll('.stat-card');
-                cards.forEach(card => {
-                    if (loading) {
-                        card.classList.add('loading');
-                    } else {
-                        card.classList.remove('loading');
-                    }
-                });
-            }
-
-            function showError(message) {
-                // You can implement a toast notification here
-                console.error(message);
-            }
-
-            function getStatusColor(status) {
-                const statusColors = {
-                    'pending': 'warning',
-                    'confirmed': 'info',
-                    'processing': 'info',
-                    'shipping': 'primary',
-                    'delivered': 'success',
-                    'cancelled': 'danger'
-                };
-                return statusColors[status] || 'secondary';
-            }
-
-            function getStatusText(status) {
-                const statusTexts = {
-                    'pending': 'Chờ xử lý',
-                    'confirmed': 'Đã xác nhận',
-                    'processing': 'Đang xử lý',
-                    'shipping': 'Đang giao',
-                    'delivered': 'Đã giao',
-                    'cancelled': 'Đã hủy'
-                };
-                return statusTexts[status] || status;
-            }
-
-            function formatDateTime(dateTimeString) {
-                if (!dateTimeString) return 'N/A';
-                const date = new Date(dateTimeString);
-                return date.toLocaleString('vi-VN');
-            }
-
-            // Update dashboard based on time filter
-            function updateDashboard() {
-                const timeFilter = document.getElementById('timeFilter').value;
-                loadDashboardData(timeFilter);
-            }
-
-            // Initialize dashboard on page load
-            document.addEventListener('DOMContentLoaded', function() {
-                initializeCharts();
-                loadDashboardData();
-            });
-        </script>
+        <script src="/admin_js/dashboard.js"></script>
     </th:block>
 </body>
 </html>

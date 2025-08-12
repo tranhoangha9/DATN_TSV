@@ -19,6 +19,8 @@ public interface CustomerRepository extends JpaRepository<Customer, Long> {
     
     @Query("SELECT COUNT(DISTINCT c.customerId) FROM Customer c " +
            "JOIN c.orders o " +
-           "WHERE o.createdAt BETWEEN :startDate AND :endDate")
+           "WHERE o.createdAt BETWEEN :startDate AND :endDate " +
+           "AND o.status IN ('confirmed', 'processing', 'shipping', 'completed') " +
+           "AND o.status NOT IN ('cancelled', 'refunded')")
     Long countActiveCustomers(@Param("startDate") LocalDateTime startDate, @Param("endDate") LocalDateTime endDate);
 }

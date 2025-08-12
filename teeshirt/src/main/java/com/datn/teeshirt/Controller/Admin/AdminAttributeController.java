@@ -5,6 +5,7 @@ import java.util.Map;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
+
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
@@ -22,6 +23,7 @@ import com.datn.teeshirt.DTO.SizeDTO;
 import com.datn.teeshirt.Service.ColorService;
 import com.datn.teeshirt.Service.MaterialService;
 import com.datn.teeshirt.Service.SizeService;
+import com.datn.teeshirt.Utils.SecurityUtils;
 
 import jakarta.validation.Valid;
 
@@ -45,6 +47,11 @@ public class AdminAttributeController {
             @RequestParam(value = "search", required = false) String search,
             @RequestParam(value = "page", defaultValue = "0") int page,
             Model model) {
+
+        // Kiểm tra quyền admin
+        if (!SecurityUtils.isAdmin()) {
+            return "redirect:/admin/order/counter-sale";
+        }
 
         Page<SizeDTO> sizes = sizeService.searchSizes(search, page, 10);
         Page<ColorDTO> colors = colorService.searchColors(search, page, 10);
@@ -323,4 +330,6 @@ public class AdminAttributeController {
 
         return response;
     }
+
+
 }

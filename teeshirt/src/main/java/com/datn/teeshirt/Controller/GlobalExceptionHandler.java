@@ -9,6 +9,9 @@ import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
 
+import com.datn.teeshirt.Exception.BusinessException;
+import com.datn.teeshirt.Exception.ValidationException;
+
 @ControllerAdvice
 public class GlobalExceptionHandler {
 
@@ -26,6 +29,28 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(MaxUploadSizeExceededException.class)
     public ResponseEntity<ResponseObject> handleMaxUploadSizeExceeded(MaxUploadSizeExceededException e) {
         return ResponseEntity.ok(new ResponseObject("error", "File quá lớn. Kích thước tối đa: 5MB", null));
+    }
+
+    /**
+     * Xử lý lỗi business logic
+     */
+    @ExceptionHandler(BusinessException.class)
+    public ResponseEntity<ResponseObject> handleBusinessException(BusinessException e) {
+        Map<String, Object> errorData = new HashMap<>();
+        errorData.put("errorCode", e.getErrorCode());
+        errorData.put("message", e.getMessage());
+        return ResponseEntity.ok(new ResponseObject("error", e.getMessage(), errorData));
+    }
+
+    /**
+     * Xử lý lỗi validation
+     */
+    @ExceptionHandler(ValidationException.class)
+    public ResponseEntity<ResponseObject> handleValidationException(ValidationException e) {
+        if (e.hasFieldErrors()) {
+            return ResponseEntity.ok(new ResponseObject("error", "Dữ liệu không hợp lệ", e.getFieldErrors()));
+        }
+        return ResponseEntity.ok(new ResponseObject("error", e.getMessage(), null));
     }
 
     /**

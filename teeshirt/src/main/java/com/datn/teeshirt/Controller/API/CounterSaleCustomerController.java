@@ -73,6 +73,41 @@ public class CounterSaleCustomerController {
             return ResponseEntity.badRequest().body(new ResponseObject("error", "Lỗi khi tạo khách hàng: " + e.getMessage(), null));
         }
     }
+    
+    // Khách hàng tự đăng ký bằng số điện thoại và email
+    @PostMapping("/register")
+    public ResponseEntity<ResponseObject> registerCustomer(@RequestBody Map<String, String> customerData) {
+        try {
+            String phone = customerData.get("phone");
+            String email = customerData.get("email");
+            String name = customerData.get("name");
+            
+            // Kiểm tra số điện thoại và email đã tồn tại chưa
+            if (phone != null && !phone.trim().isEmpty()) {
+                List<CustomerDTO> existingByPhone = customerService.searchCustomers(phone);
+                if (!existingByPhone.isEmpty()) {
+                    return ResponseEntity.ok(new ResponseObject("error", "Số điện thoại đã được sử dụng", null));
+                }
+            }
+            
+            if (email != null && !email.trim().isEmpty()) {
+                if (customerService.findByEmail(email).isPresent()) {
+                    return ResponseEntity.ok(new ResponseObject("error", "Email đã được sử dụng", null));
+                }
+            }
+            
+            // Tạo khách hàng mới
+            CustomerDTO customerDTO = new CustomerDTO();
+            customerDTO.setName(name);
+            customerDTO.setPhoneNumber(phone);
+            customerDTO.setEmail(email);
+            
+            CustomerDTO createdCustomer = customerService.createCustomer(customerDTO);
+            return ResponseEntity.ok(new ResponseObject("ok", "Đăng ký thành công! Mật khẩu mặc định: 123456", createdCustomer));
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(new ResponseObject("error", "Lỗi khi đăng ký: " + e.getMessage(), null));
+        }
+    }
 
     // Lấy địa chỉ của khách hàng
     @GetMapping("/{customerId}/addresses")

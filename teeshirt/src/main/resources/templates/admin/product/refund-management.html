@@ -247,6 +247,77 @@
                         <div class="mb-3">
                             <label class="form-label">Chi tiết lý do</label>
                             <textarea class="form-control" rows="3"
+
+        <!-- Process Refund Modal -->
+        <div class="modal fade" id="processRefundModal" tabindex="-1">
+            <div class="modal-dialog">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title"><i class="fas fa-money-bill-wave me-2"></i>Xử lý hoàn tiền thủ công</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="mb-3">
+                            <label class="form-label">Số tiền hoàn trả</label>
+                            <input type="number" class="form-control" id="refundAmount" readonly>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Phương thức hoàn tiền</label>
+                            <select class="form-select" id="refundMethod">
+                                <option value="bank_transfer">Chuyển khoản ngân hàng</option>
+                                <option value="cash">Tiền mặt</option>
+                                <option value="vnpay">Hoàn qua VNPay</option>
+                                <option value="other">Phương thức khác</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Mã giao dịch (nếu có)</label>
+                            <input type="text" class="form-control" id="transactionId" placeholder="Nhập mã giao dịch...">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Ghi chú</label>
+                            <textarea class="form-control" rows="3" id="refundNote" placeholder="Ghi chú về việc hoàn tiền..."></textarea>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
+                        <button type="button" class="btn btn-success">Xác nhận hoàn tiền</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Process Exchange Modal -->
+        <div class="modal fade" id="processExchangeModal" tabindex="-1">
+            <div class="modal-dialog">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title"><i class="fas fa-exchange-alt me-2"></i>Xử lý đổi hàng thủ công</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="mb-3">
+                            <label class="form-label">Chọn sản phẩm đổi</label>
+                            <select class="form-select" id="exchangeProduct">
+                                <option value="">Chọn sản phẩm...</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Số lượng đổi</label>
+                            <input type="number" class="form-control" id="exchangeQuantity" min="1" value="1">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Ghi chú</label>
+                            <textarea class="form-control" rows="3" id="exchangeNote" placeholder="Ghi chú về việc đổi hàng..."></textarea>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
+                        <button type="button" class="btn btn-success">Xác nhận đổi hàng</button>
+                    </div>
+                </div>
+            </div>
+        </div>
                                 placeholder="Nhập chi tiết lý do từ chối..."></textarea>
                         </div>
                     </div>
