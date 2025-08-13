@@ -108,11 +108,10 @@ function updateNextStepButton(currentStatus) {
             updateOrderStatusTo('delivered');
         };
     } else if (currentStatus === 'delivery_failed') {
-        // Xử lý đặc biệt cho trạng thái delivery_failed
-        nextStepBtn.style.display = 'inline-block';
-        nextStepText.textContent = 'Thử giao lại';
+        // Xử lý mới cho trạng thái delivery_failed - KHÔNG CÓ GIAO LẠI
+        nextStepBtn.style.display = 'none'; // Ẩn nút next step
         
-        // Tạo nút "yêu cầu hoàn trả" nếu chưa có
+        // Tạo nút "Yêu cầu hoàn trả" nếu chưa có
         let returnRequestBtn = document.getElementById('returnRequestBtn');
         if (!returnRequestBtn) {
             returnRequestBtn = document.createElement('button');
@@ -122,29 +121,17 @@ function updateNextStepButton(currentStatus) {
             returnRequestBtn.onclick = function() {
                 openReturnRequestModal();
             };
-            nextStepBtn.parentNode.appendChild(returnRequestBtn);
+            // Thêm vào container phù hợp
+            const buttonContainer = document.querySelector('.btn-group') || nextStepBtn.parentNode;
+            buttonContainer.appendChild(returnRequestBtn);
         }
         returnRequestBtn.style.display = 'inline-block';
         
-        // Sử dụng onclick cho thử giao lại
-        nextStepBtn.onclick = function() {
-            console.log('Button clicked - retry delivery');
-            if (confirm('Bạn có chắc muốn thử giao hàng lại?')) {
-                retryDelivery();
-            }
-        };
+        // Kiểm tra và hiển thị nút "Hoàn tiền" nếu đã thanh toán online
+        checkAndShowRefundButton();
         
-        // Ẩn nút "giao hàng thất bại" nếu có
-        let deliveryFailedBtnToHide = document.getElementById('deliveryFailedBtn');
-        if (deliveryFailedBtnToHide) {
-            deliveryFailedBtnToHide.style.display = 'none';
-        }
-        
-        // Ẩn nút "yêu cầu hoàn trả" nếu có
-        let returnRequestBtnToHide2 = document.getElementById('returnRequestBtn');
-        if (returnRequestBtnToHide2) {
-            returnRequestBtnToHide2.style.display = 'none';
-        }
+        // Ẩn các nút không cần thiết
+        hideUnnecessaryButtons();
     } else {
         // Hiển thị nút và cập nhật text cho các trạng thái khác
         nextStepBtn.style.display = 'inline-block';
@@ -230,108 +217,61 @@ let isUpdatingStatus = false;
 
 // Chuyển sang trạng thái tiếp theo
 async function updateOrderStatusNext() {
-    // Prevent multiple clicks
-    if (isUpdatingStatus) {
-        console.log('Update already in progress, ignoring click');
-        return;
-    }
-
-    console.log('updateOrderStatusNext called');
-    console.log('Current status:', currentOrderStatus);
-    console.log('Order ID:', window.orderId);
-
     if (!window.orderId) {
-        showToast('Không tìm thấy ID đơn hàng!', 'error');
+        showToast('Không thể xác định ID đơn hàng', 'danger');
         return;
     }
 
-    const currentStatus = currentOrderStatus;
-    const availableNextStatuses = getAvailableNextStatuses(currentStatus);
+    if (!currentOrderStatus) {
+        showToast('Không thể xác định trạng thái hiện tại', 'danger');
+        return;
+    }
 
-    console.log('Available next statuses:', availableNextStatuses);
-
+    const availableNextStatuses = getAvailableNextStatuses(currentOrderStatus);
     if (availableNextStatuses.length === 0) {
-        showToast('Không thể chuyển trạng thái tiếp theo!', 'warning');
+        showToast('Không có trạng thái tiếp theo', 'warning');
         return;
     }
 
     const nextStatus = availableNextStatuses[0];
     const nextStatusObj = ORDER_STATUSES.find(s => s.key === nextStatus);
 
-    console.log('Next status:', nextStatus);
-    console.log('Next status object:', nextStatusObj);
-
-    // Nếu trạng thái tiếp theo là "returned", không xử lý ở đây
-    if (nextStatus === 'returned') {
-        console.log('Next status is returned, should not be handled here');
+    if (!nextStatusObj) {
+        showToast('Trạng thái tiếp theo không hợp lệ', 'danger');
         return;
     }
 
-    if (!confirm(`Bạn có chắc muốn chuyển trạng thái sang "${nextStatusObj.label}"?`)) {
-        return;
-    }
-
-    // Set flag to prevent multiple clicks
-    isUpdatingStatus = true;
-
-    // Disable button
-    const nextStepBtn = document.getElementById('nextStepBtn');
-    if (nextStepBtn) {
-        nextStepBtn.disabled = true;
-        nextStepBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i>Đang cập nhật...';
-    }
-
-    try {
-        const requestBody = {
-            status: nextStatus,
-            note: `Chuyển từ ${getStatusLabel(currentStatus)} sang ${nextStatusObj.label}`
-        };
-
-        console.log('Request body:', requestBody);
-
+    // Hiển thị confirm dialog
+    if (confirm(`Bạn có chắc muốn ${nextStatusObj.nextLabel.toLowerCase()}?`)) {
+        try {
         const response = await fetch(`/api/admin/orders/${window.orderId}/status`, {
             method: 'PUT',
             headers: {
                 'Content-Type': 'application/json',
             },
-            body: JSON.stringify(requestBody)
+                body: JSON.stringify({
+                    status: nextStatus,
+                    note: `Chuyển từ ${getOrderStatusVN(currentOrderStatus)} sang ${nextStatusObj.label}`
+                })
         });
 
-        console.log('Response status:', response.status);
-        const result = await response.json();
-        console.log('Response result:', result);
+            const data = await response.json();
 
-        if (result.status === 'ok') {
-            showToast('Cập nhật trạng thái thành công!', 'success');
+            if (data.status === 'ok') {
+                showToast('Cập nhật trạng thái thành công', 'success');
             // Cập nhật trạng thái hiện tại
             currentOrderStatus = nextStatus;
-            updateNextStepButton(currentOrderStatus);
-            // Reload trang để cập nhật thông tin
-            setTimeout(() => {
+                // Refresh trang để cập nhật thông tin
                 location.reload();
-            }, 1000);
         } else {
-            showToast(result.message || 'Cập nhật trạng thái thất bại!', 'error');
-            // Re-enable button
-            if (nextStepBtn) {
-                nextStepBtn.disabled = false;
-                updateNextStepButton(currentOrderStatus);
-            }
+                showToast(data.message || 'Cập nhật trạng thái thất bại', 'danger');
         }
     } catch (error) {
         console.error('Error updating order status:', error);
-        showToast('Lỗi khi cập nhật trạng thái!', 'error');
-        // Re-enable button
-        if (nextStepBtn) {
-            nextStepBtn.disabled = false;
-            updateNextStepButton(currentOrderStatus);
+            showToast('Lỗi khi cập nhật trạng thái', 'danger');
         }
-    } finally {
-        // Reset flag
-        isUpdatingStatus = false;
     }
 }
-
 
 // Biến để tránh multiple clicks cho ghi chú
 let isUpdatingNote = false;
@@ -488,13 +428,14 @@ document.addEventListener('DOMContentLoaded', function () {
     console.log('Status element:', statusElement);
     if (statusElement) {
         currentOrderStatus = statusElement.dataset.currentStatus;
+        window.currentOrderStatus = currentOrderStatus;
         console.log('Current order status:', currentOrderStatus);
         console.log('Status element dataset:', statusElement.dataset);
         updateNextStepButton(currentOrderStatus);
     } else {
         console.error('Status element not found');
         // Fallback: lấy từ URL hoặc set default
-        currentOrderStatus = 'delivered'; // Giả sử đây là trạng thái mặc định
+        currentOrderStatus = 'pending'; // Giả sử đây là trạng thái mặc định
         console.log('Using fallback status:', currentOrderStatus);
         updateNextStepButton(currentOrderStatus);
         
@@ -503,105 +444,533 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     // Khởi tạo các event listeners
-    initializeEventListeners();
+    setupEventListeners();
 
     // Load timeline
     loadOrderTimeline();
 });
 
-// Lấy trạng thái order từ API
-async function getOrderStatusFromAPI() {
-    if (!window.orderId) return;
+/**
+ * Thiết lập các event listeners
+ */
+function setupEventListeners() {
+    // Nút xem lịch sử
+    const historyBtn = document.getElementById('historyBtn');
+    if (historyBtn) {
+        historyBtn.addEventListener('click', function() {
+            openHistoryModal();
+        });
+    }
     
-    try {
-        const response = await fetch(`/api/admin/orders/${window.orderId}`);
-        const result = await response.json();
-        if (result.status === 'ok' && result.data) {
-            const actualStatus = result.data.status;
-            console.log('Actual order status from API:', actualStatus);
-            console.log('Current fallback status:', currentOrderStatus);
-            
-            if (actualStatus !== currentOrderStatus) {
-                console.log('Status mismatch! Updating...');
-                currentOrderStatus = actualStatus;
-                updateNextStepButton(currentOrderStatus);
-            }
-        } else {
-            console.error('Failed to get order status from API');
-        }
-    } catch (error) {
-        console.error('Error getting order status:', error);
+    // Nút thêm ghi chú
+    const addNoteBtn = document.getElementById('addNoteBtn');
+    if (addNoteBtn) {
+        addNoteBtn.addEventListener('click', function() {
+            openNoteModal();
+        });
+    }
+    
+    // Nút lưu ghi chú
+    const saveNoteBtn = document.getElementById('saveNoteBtn');
+    if (saveNoteBtn) {
+        saveNoteBtn.addEventListener('click', function() {
+            saveOrderNote();
+        });
+    }
+    
+    // Nút hủy đơn hàng
+    const cancelOrderBtn = document.getElementById('cancelOrderBtn');
+    if (cancelOrderBtn) {
+        cancelOrderBtn.addEventListener('click', function() {
+            openCancelOrderModal();
+        });
+    }
+    
+    // Nút xác nhận hủy đơn hàng
+    const confirmCancelBtn = document.getElementById('confirmCancelBtn');
+    if (confirmCancelBtn) {
+        confirmCancelBtn.addEventListener('click', function() {
+            confirmCancelOrder();
+        });
+    }
+    
+    // === EVENT LISTENERS MỚI ===
+    
+    // Nút xác nhận giao hàng thất bại
+    const confirmDeliveryFailureBtn = document.getElementById('confirmDeliveryFailureBtn');
+    if (confirmDeliveryFailureBtn) {
+        confirmDeliveryFailureBtn.addEventListener('click', function() {
+            handleDeliveryFailureSubmit();
+        });
+    }
+    
+    // Nút xác nhận hoàn tiền
+    const confirmRefundBtn = document.getElementById('confirmRefundBtn');
+    if (confirmRefundBtn) {
+        confirmRefundBtn.addEventListener('click', function() {
+            handleRefundSubmit();
+        });
+    }
+    
+    // Xử lý thay đổi lý do giao hàng thất bại
+    const failureReasonSelect = document.getElementById('failureReason');
+    if (failureReasonSelect) {
+        failureReasonSelect.addEventListener('change', function() {
+            handleFailureReasonChange();
+        });
     }
 }
 
-// Load timeline của đơn hàng
+/**
+ * Mở modal lịch sử trạng thái đơn hàng
+ */
+function openHistoryModal() {
+    try {
+        console.log('Opening history modal for order:', window.orderId);
+        
+        // Load lịch sử trạng thái đơn hàng
+        loadOrderStatusHistory();
+        
+        // Mở modal
+        const modal = new bootstrap.Modal(document.getElementById('historyModal'));
+        modal.show();
+    } catch (error) {
+        console.error('Error opening history modal:', error);
+        showToast('Lỗi khi mở modal lịch sử', 'danger');
+    }
+}
+
+/**
+ * Load lịch sử trạng thái đơn hàng
+ */
+async function loadOrderStatusHistory() {
+    try {
+        console.log('Loading order status history for order:', window.orderId);
+        
+        const response = await fetch(`/api/admin/orders/${window.orderId}/status-history`);
+        const data = await response.json();
+        
+        if (data.status === 'ok' && data.data) {
+            const statusHistory = data.data;
+            console.log('Status history loaded:', statusHistory);
+            
+            // Hiển thị lịch sử trong bảng
+            displayStatusHistory(statusHistory);
+        } else {
+            console.log('Failed to load status history:', data);
+            showToast('Không thể load lịch sử trạng thái', 'warning');
+        }
+    } catch (error) {
+        console.error('Error loading status history:', error);
+        showToast('Lỗi khi load lịch sử trạng thái', 'danger');
+    }
+}
+
+/**
+ * Hiển thị lịch sử trạng thái trong bảng
+ */
+function displayStatusHistory(statusHistory) {
+    const tableBody = document.getElementById('historyTableBody');
+    if (!tableBody) {
+        console.error('History table body not found');
+        return;
+    }
+    
+    // Clear bảng cũ
+    tableBody.innerHTML = '';
+    
+    if (!statusHistory || statusHistory.length === 0) {
+        tableBody.innerHTML = `
+            <tr>
+                <td colspan="4" class="text-center text-muted">
+                    <i class="fas fa-info-circle me-2"></i>
+                    Chưa có lịch sử trạng thái
+                </td>
+            </tr>
+        `;
+        return;
+    }
+    
+    // Hiển thị từng bản ghi trạng thái
+    statusHistory.forEach((status, index) => {
+        const row = document.createElement('tr');
+        
+        // Format thời gian
+        const createdAt = new Date(status.createdAt);
+        const timeString = createdAt.toLocaleString('vi-VN');
+        
+        // Format trạng thái
+        const statusDisplay = getOrderStatusVN(status.statusName);
+        const statusClass = getStatusBadgeClass(status.statusName);
+        
+        // Format người thay đổi
+        const updatedBy = status.updatedBy || 'Hệ thống';
+        
+        // Format ghi chú
+        const note = status.note || 'Không có ghi chú';
+        
+        row.innerHTML = `
+            <td>
+                <i class="fas fa-clock me-1"></i>
+                ${timeString}
+            </td>
+            <td>
+                <span class="badge ${statusClass}">
+                    ${statusDisplay}
+                </span>
+            </td>
+            <td>
+                <i class="fas fa-user me-1"></i>
+                ${updatedBy}
+            </td>
+            <td>
+                <i class="fas fa-comment me-1"></i>
+                ${note}
+            </td>
+        `;
+        
+        tableBody.appendChild(row);
+    });
+    
+    console.log('Status history displayed successfully');
+}
+
+/**
+ * Mở modal ghi chú và load ghi chú hiện tại
+ */
+function openNoteModal() {
+    try {
+        console.log('Opening note modal for order:', window.orderId);
+        
+        // Load ghi chú hiện tại của đơn hàng
+        loadCurrentOrderNote();
+        
+        // Mở modal
+        const modal = new bootstrap.Modal(document.getElementById('noteModal'));
+        modal.show();
+    } catch (error) {
+        console.error('Error opening note modal:', error);
+        showToast('Lỗi khi mở modal ghi chú', 'danger');
+    }
+}
+
+/**
+ * Load ghi chú hiện tại của đơn hàng
+ */
+async function loadCurrentOrderNote() {
+    try {
+        const response = await fetch(`/api/admin/orders/${window.orderId}`);
+        const data = await response.json();
+        
+        if (data.status === 'ok' && data.data) {
+            const order = data.data;
+            const currentNote = order.note || 'Chưa có ghi chú';
+            
+            // Hiển thị ghi chú hiện tại
+            const currentNoteText = document.getElementById('currentNoteText');
+            if (currentNoteText) {
+                currentNoteText.innerHTML = currentNote.replace(/\n/g, '<br>');
+            }
+            
+            // Ẩn/hiện phần ghi chú hiện tại
+            const currentNoteDisplay = document.getElementById('currentNoteDisplay');
+            if (currentNoteDisplay) {
+                if (order.note && order.note.trim() !== '') {
+                    currentNoteDisplay.style.display = 'block';
+                } else {
+                    currentNoteDisplay.style.display = 'none';
+                }
+            }
+            
+            console.log('Current note loaded:', currentNote);
+        }
+    } catch (error) {
+        console.error('Error loading current note:', error);
+        // Hiển thị ghi chú mặc định nếu có lỗi
+        const currentNoteText = document.getElementById('currentNoteText');
+        if (currentNoteText) {
+            currentNoteText.innerHTML = 'Không thể load ghi chú hiện tại';
+        }
+    }
+}
+
+/**
+ * Lưu ghi chú đơn hàng
+ */
+async function saveOrderNote() {
+    try {
+        const newNote = document.getElementById('orderNote').value.trim();
+        
+        if (!newNote) {
+            showToast('Vui lòng nhập ghi chú', 'warning');
+            return;
+        }
+        
+        console.log('Saving note for order:', window.orderId);
+        console.log('New note:', newNote);
+        
+        // Gọi API để cập nhật ghi chú
+        const response = await fetch(`/api/admin/orders/${window.orderId}/note`, {
+            method: 'PUT',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                note: newNote
+            })
+        });
+        
+        const data = await response.json();
+        
+        if (data.status === 'ok') {
+            showToast('Ghi chú đã được lưu thành công', 'success');
+            
+            // Đóng modal
+            const modal = bootstrap.Modal.getInstance(document.getElementById('noteModal'));
+            modal.hide();
+            
+            // Clear form
+            document.getElementById('orderNote').value = '';
+            
+            // Refresh trang để cập nhật ghi chú
+            location.reload();
+        } else {
+            showToast(data.message || 'Lỗi khi lưu ghi chú', 'danger');
+        }
+    } catch (error) {
+        console.error('Error saving note:', error);
+        showToast('Lỗi khi lưu ghi chú', 'danger');
+    }
+}
+
+/**
+ * Xử lý thay đổi lý do giao hàng thất bại
+ */
+function handleFailureReasonChange() {
+    const failureReason = document.getElementById('failureReason').value;
+    const returnToInventoryCheckbox = document.getElementById('returnToInventory');
+    
+    if (failureReason === 'LOST_PACKAGE') {
+        // Nếu mất hàng thì không thể trả kho
+        returnToInventoryCheckbox.checked = false;
+        returnToInventoryCheckbox.disabled = true;
+    } else {
+        // Các trường hợp khác có thể trả kho
+        returnToInventoryCheckbox.disabled = false;
+        returnToInventoryCheckbox.checked = true;
+    }
+}
+
+/**
+ * Xử lý submit form giao hàng thất bại
+ */
+async function handleDeliveryFailureSubmit() {
+    const failureReason = document.getElementById('failureReason').value;
+    const failureNote = document.getElementById('failureNote').value;
+    
+    if (!failureReason) {
+        showToast('Vui lòng chọn lý do giao hàng thất bại', 'warning');
+        return;
+    }
+    
+    try {
+        // Sử dụng API cập nhật trạng thái thông thường
+        const response = await fetch(`/api/admin/orders/${window.orderId}/status`, {
+            method: 'PUT',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                status: 'delivery_failed',
+                note: `Giao hàng thất bại - Lý do: ${failureReason}. ${failureNote}`
+            })
+        });
+        
+        const data = await response.json();
+        
+        if (data.status === 'ok') {
+            showToast('Xử lý giao hàng thất bại thành công', 'success');
+            // Đóng modal
+            bootstrap.Modal.getInstance(document.getElementById('deliveryFailureModal')).hide();
+            // Refresh trang để cập nhật thông tin
+            location.reload();
+        } else {
+            showToast(data.message || 'Xử lý giao hàng thất bại thất bại', 'danger');
+        }
+    } catch (error) {
+        console.error('Error handling delivery failure:', error);
+        showToast('Lỗi khi xử lý giao hàng thất bại', 'danger');
+    }
+}
+
+// Lấy trạng thái order từ API
+async function getOrderStatusFromAPI() {
+    if (!window.orderId) {
+        console.error('No order ID available');
+        return;
+    }
+    
+    try {
+        const response = await fetch(`/api/admin/orders/${window.orderId}/status`);
+        const data = await response.json();
+        
+        if (data.status === 'ok' && data.data) {
+            currentOrderStatus = data.data.status;
+            console.log('Order status from API:', currentOrderStatus);
+                updateNextStepButton(currentOrderStatus);
+        } else {
+            console.error('Failed to get order status from API:', data);
+        }
+    } catch (error) {
+        console.error('Error fetching order status:', error);
+    }
+}
+
+// Load timeline đơn hàng
 async function loadOrderTimeline() {
     if (!window.orderId) {
-        console.error('Order ID not available');
+        console.error('No order ID available for timeline');
         return;
     }
 
     try {
         const response = await fetch(`/api/admin/orders/${window.orderId}/status-history`);
-        const result = await response.json();
-        console.log('Timeline response:', result);
-        if (result.status === 'ok' && result.data) {
+        const data = await response.json();
 
-            renderOrderTimeline(result.data);
+            if (data.status === 'ok' && data.data) {
+        console.log('Timeline data received:', data.data);
+        renderOrderTimeline(data.data);
         } else {
-            console.error('Failed to load timeline:', result.message);
+        console.error('Failed to load order timeline:', data);
         }
     } catch (error) {
-        console.error('Error loading timeline:', error);
+        console.error('Error loading order timeline:', error);
     }
 }
 
-// Render timeline
-function renderOrderTimeline(statusHistory) {
+// Render timeline đơn hàng
+function renderOrderTimeline(timelineData) {
     const timelineContainer = document.getElementById('orderTimeline');
     if (!timelineContainer) {
-        console.error('Timeline container not found');
+        console.log('Timeline container not found, skipping timeline render');
         return;
     }
 
-    if (!statusHistory || statusHistory.length === 0) {
-        timelineContainer.innerHTML = '<p class="text-muted">Chưa có lịch sử trạng thái</p>';
-        return;
-    }
-
-    // Sắp xếp theo thời gian cũ nhất trước (để hiển thị timeline đúng thứ tự)
-    const sortedHistory = statusHistory.sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt));
-
-    let timelineHtml = '<div class="timeline';
-    
-    // Thêm class để CSS biết khi nào cần center và khi nào cần scroll
-    if (sortedHistory.length > 3) {
-        timelineHtml += ' has-many-items';
-    }
-    
-    timelineHtml += '">';
-    
-    sortedHistory.forEach((status, index) => {
-        const isActive = index === sortedHistory.length - 1; // Trạng thái mới nhất (cuối cùng)
-        const statusLabel = getStatusLabel(status.statusName);
-        const date = new Date(status.createdAt).toLocaleDateString('vi-VN');
+    if (!timelineData || timelineData.length === 0) {
+        // Tạo timeline mặc định từ trạng thái hiện tại
+        const currentStatus = window.currentOrderStatus || 'pending';
+        const currentStatusText = getOrderStatusVN(currentStatus);
+        const currentTime = new Date().toLocaleString('vi-VN');
         
-        // Chọn icon phù hợp với trạng thái
-        const statusIcon = getStatusIcon(status.statusName);
-
-        timelineHtml += `
-            <div class="timeline-item ${isActive ? 'active' : 'completed'}">
-                <div class="timeline-dot">
-                    <i class="${statusIcon}"></i>
+        timelineContainer.innerHTML = `
+            <div class="timeline-container">
+                <div class="timeline-item current">
+                    <div class="timeline-marker">
+                        <div class="marker-icon" style="background-color: #007bff">
+                            <i class="${getStatusIcon(currentStatus)}"></i>
+                        </div>
+                    </div>
+                    <div class="timeline-content">
+                        <div class="status-title">${currentStatusText}</div>
+                        <div class="status-time">${currentTime}</div>
+                    </div>
                 </div>
-                <div class="timeline-label">${statusLabel}</div>
-                <div class="timeline-date">${date}</div>
+            </div>
+        `;
+        return;
+    }
+
+    // Định nghĩa các trạng thái chính theo thứ tự
+    const mainStatuses = [
+        { status: 'pending', text: 'Chờ xác nhận', icon: 'fas fa-clock', color: '#6c757d' },
+        { status: 'confirmed', text: 'Đã xác nhận', icon: 'fas fa-check', color: '#28a745' },
+        { status: 'preparing', text: 'Đang chuẩn bị hàng', icon: 'fas fa-box', color: '#17a2b8' },
+        { status: 'shipping', text: 'Đang giao hàng', icon: 'fas fa-truck', color: '#ffc107' },
+        { status: 'delivered', text: 'Đã giao hàng', icon: 'fas fa-home', color: '#28a745' },
+        { status: 'delivery_failed', text: 'Giao hàng thất bại', icon: 'fas fa-exclamation-triangle', color: '#dc3545' }
+    ];
+    
+    const currentOrderStatus = window.currentOrderStatus;
+    
+    let timelineHTML = '<div class="timeline-container">';
+    mainStatuses.forEach((statusInfo, index) => {
+        const status = statusInfo.status;
+        const statusText = statusInfo.text;
+        const icon = statusInfo.icon;
+        const color = statusInfo.color;
+        
+        let itemClass = 'timeline-item';
+        let isCurrent = status === currentOrderStatus;
+        let isCompleted = isStatusCompleted(status, currentOrderStatus);
+        
+        if (isCurrent) {
+            itemClass += ' current';
+        } else if (isCompleted) {
+            itemClass += ' completed';
+        } else {
+            itemClass += ' upcoming';
+        }
+        
+        if (status === 'delivery_failed') {
+            itemClass += ' failed';
+        }
+        
+        const statusTime = getStatusTime(status, timelineData);
+        
+        timelineHTML += `
+            <div class="${itemClass}">
+                <div class="timeline-marker">
+                    <div class="marker-icon" style="background-color: ${color}">
+                        <i class="${icon}"></i>
+                </div>
+                    ${index < mainStatuses.length - 1 ? '<div class="marker-line"></div>' : ''}
+                </div>
+                <div class="timeline-content">
+                    <div class="status-title">${statusText}</div>
+                    <div class="status-time">${statusTime || 'Chưa đến'}</div>
+                </div>
             </div>
         `;
     });
-    timelineHtml += '</div>';
+    timelineHTML += '</div>';
+    
+    timelineContainer.innerHTML = timelineHTML;
+}
 
-    timelineContainer.innerHTML = timelineHtml;
+// Hàm lấy thời gian cho từng trạng thái
+function getStatusTime(status, timelineData) {
+    if (!timelineData || timelineData.length === 0) return '';
+    
+    const statusItem = timelineData.find(item => 
+        (item.status || item.statusName) === status
+    );
+    
+    if (statusItem) {
+        const createdAt = statusItem.createdAt || statusItem.updatedAt;
+        return formatDateTime(createdAt);
+    }
+    
+    return '';
+}
+
+// Hàm kiểm tra trạng thái đã hoàn thành
+function isStatusCompleted(status, currentOrderStatus) {
+    const statusOrder = [
+        'pending',
+        'confirmed', 
+        'preparing',
+        'shipping',
+        'delivered',
+        'delivery_failed',
+        'returned',
+        'cancelled'
+    ];
+    
+    const statusIndex = statusOrder.indexOf(status);
+    const currentIndex = statusOrder.indexOf(currentOrderStatus);
+    
+    // Trạng thái được coi là hoàn thành nếu nó đứng trước trạng thái hiện tại
+    return statusIndex < currentIndex;
 }
 
 // Hàm trả về icon phù hợp với trạng thái
@@ -812,9 +1181,9 @@ function openDeliveryFailedModal() {
                             <i class="fas fa-info-circle me-2"></i>
                             <strong>Lưu ý:</strong> Khi xác nhận giao hàng thất bại, hệ thống sẽ tự động:
                             <ul class="mb-0 mt-2">
-                                <li>Log chi tiết sự kiện với thời gian và người xác nhận</li>
-                                <li><span class="text-muted">Xử lý hoàn tiền (tạm thời chưa tự động - cần xử lý thủ công)</span></li>
-                                <li>Gửi thông báo cho khách hàng qua email/SMS</li>
+                                <li>Cập nhật trạng thái đơn hàng thành "Giao hàng thất bại"</li>
+                                <li>Tự động quyết định có trả kho hay không dựa trên lý do</li>
+                                <li>Ghi chú chi tiết lý do thất bại</li>
                             </ul>
                         </div>
                         
@@ -825,42 +1194,42 @@ function openDeliveryFailedModal() {
                             </label>
                             <div class="delivery-failed-reasons">
                                 <div class="form-check mb-2">
-                                    <input class="form-check-input" type="radio" name="deliveryFailedReason" id="reason1" value="lost_package">
+                                    <input class="form-check-input" type="radio" name="deliveryFailedReason" id="reason1" value="Mất hàng">
                                     <label class="form-check-label" for="reason1">
                                         <i class="fas fa-box-open me-2 text-warning"></i>
                                         <strong>Mất hàng</strong>
-                                        <small class="text-muted d-block">Hàng bị mất trong quá trình vận chuyển → Tự động hoàn tiền + bồi thường</small>
+                                        <small class="text-muted d-block">Hàng bị mất trong quá trình vận chuyển → Không trả kho</small>
                                     </label>
                                 </div>
                                 
                                 <div class="form-check mb-2">
-                                    <input class="form-check-input" type="radio" name="deliveryFailedReason" id="reason2" value="customer_rejected">
+                                    <input class="form-check-input" type="radio" name="deliveryFailedReason" id="reason2" value="Khách từ chối nhận">
                                     <label class="form-check-label" for="reason2">
                                         <i class="fas fa-user-times me-2 text-danger"></i>
                                         <strong>Khách từ chối nhận</strong>
-                                        <small class="text-muted d-block">Khách hàng không nhận hàng → Xử lý theo chính sách</small>
+                                        <small class="text-muted d-block">Khách hàng không nhận hàng → Tự động trả kho</small>
                                     </label>
                                 </div>
                                 
                                 <div class="form-check mb-2">
-                                    <input class="form-check-input" type="radio" name="deliveryFailedReason" id="reason3" value="other">
+                                    <input class="form-check-input" type="radio" name="deliveryFailedReason" id="reason3" value="Lý do khác">
                                     <label class="form-check-label" for="reason3">
                                         <i class="fas fa-ellipsis-h me-2 text-secondary"></i>
                                         <strong>Lý do khác</strong>
-                                        <small class="text-muted d-block">Các lý do khác không thuộc nhóm trên</small>
+                                        <small class="text-muted d-block">Các lý do khác → Tự động trả kho</small>
                                     </label>
                                 </div>
                             </div>
                         </div>
                         
-                        <div class="mb-3" id="otherReasonDiv" style="display: none;">
-                            <label for="otherReasonInput" class="form-label fw-bold">
+                        <div class="mb-3">
+                            <label for="failureNote" class="form-label fw-bold">
                                 <i class="fas fa-edit me-2"></i>
-                                Mô tả chi tiết:
+                                Ghi chú chi tiết:
                             </label>
                             <textarea 
                                 class="form-control" 
-                                id="otherReasonInput" 
+                                id="failureNote" 
                                 rows="3" 
                                 placeholder="Nhập mô tả chi tiết lý do giao hàng thất bại..."
                                 maxlength="500"
@@ -870,52 +1239,13 @@ function openDeliveryFailedModal() {
                             </div>
                         </div>
                         
-                        <div class="mb-3" id="nextActionDiv" style="display: none;">
-                            <label class="form-label fw-bold">
-                                <i class="fas fa-arrow-right me-2"></i>
-                                Hành động tiếp theo:
-                            </label>
-                            <div class="form-check" id="retryDeliveryOption">
-                                <input class="form-check-input" type="radio" name="nextAction" id="action1" value="retry_delivery" checked>
-                                <label class="form-check-label" for="action1">
-                                    <i class="fas fa-redo me-2 text-primary"></i>
-                                    <strong>Giao lại</strong>
-                                    <small class="text-muted d-block">Thử giao hàng lại cho khách</small>
-                                </label>
-                            </div>
-                            <div class="form-check" id="returnToWarehouseOption">
-                                <input class="form-check-input" type="radio" name="nextAction" id="action2" value="return_to_warehouse">
-                                <label class="form-check-label" for="action2">
-                                    <i class="fas fa-warehouse me-2 text-warning"></i>
-                                    <strong>Trả về kho</strong>
-                                    <small class="text-muted d-block">Đưa hàng về kho để xử lý</small>
-                                </label>
-                            </div>
-                        </div>
-                        
-                        <div class="alert alert-warning">
-                            <i class="fas fa-exclamation-triangle me-2"></i>
-                            <strong>Quy trình xử lý tự động:</strong>
-                            <div class="mt-2">
-                                <div class="row">
-                                    <div class="col-md-6">
-                                        <small><strong>Online Payment:</strong></small>
-                                        <ul class="mb-0 mt-1">
-                                            <li><span class="text-muted">Hoàn tiền 100% về tài khoản (cần xử lý thủ công)</span></li>
-                                            <li>Bồi thường 10% giá trị đơn hàng</li>
-                                            <li>Gửi lại sản phẩm mới (nếu khách yêu cầu)</li>
+                        <div class="alert alert-info mt-3">
+                            <i class="fas fa-info-circle me-2"></i>
+                            <strong>Lưu ý:</strong> Hệ thống sẽ tự động quyết định có trả kho hay không dựa trên lý do bạn chọn:
+                            <ul class="mb-0 mt-2">
+                                <li><strong>Mất hàng:</strong> Không trả kho (hàng đã mất)</li>
+                                <li><strong>Khách từ chối/Lý do khác:</strong> Tự động trả kho</li>
                                         </ul>
-                                    </div>
-                                    <div class="col-md-6">
-                                        <small><strong>COD:</strong></small>
-                                        <ul class="mb-0 mt-1">
-                                            <li>Không thu tiền</li>
-                                            <li>Gửi lại sản phẩm mới</li>
-                                            <li>Bồi thường 10% giá trị đơn hàng</li>
-                                        </ul>
-                                    </div>
-                                </div>
-                            </div>
                         </div>
                     </div>
                     <div class="modal-footer">
@@ -923,7 +1253,7 @@ function openDeliveryFailedModal() {
                             <i class="fas fa-times me-1"></i>
                             Hủy
                         </button>
-                        <button type="button" class="btn btn-danger" id="confirmDeliveryFailedBtn" onclick="confirmDeliveryFailed()">
+                        <button type="button" class="btn btn-danger" id="confirmDeliveryFailedBtn">
                             <i class="fas fa-check me-1"></i>
                             Xác nhận & Xử lý
                         </button>
@@ -935,6 +1265,12 @@ function openDeliveryFailedModal() {
         
         // Thêm event listeners
         setupDeliveryFailedModalEvents();
+        
+        // Thêm event listener cho nút xác nhận
+        const confirmBtn = modal.querySelector('#confirmDeliveryFailedBtn');
+        if (confirmBtn) {
+            confirmBtn.addEventListener('click', confirmDeliveryFailed);
+        }
     }
     
     // Hiển thị modal
@@ -946,58 +1282,28 @@ function openDeliveryFailedModal() {
 function setupDeliveryFailedModalEvents() {
     const modal = document.getElementById('deliveryFailedModal');
     
-    // Xử lý khi chọn radio button
-    const reasonRadios = modal.querySelectorAll('input[name="deliveryFailedReason"]');
-    reasonRadios.forEach(radio => {
-        radio.addEventListener('change', function() {
-            const otherReasonDiv = document.getElementById('otherReasonDiv');
-            const nextActionDiv = document.getElementById('nextActionDiv');
-            const retryDeliveryOption = document.getElementById('retryDeliveryOption');
-            const returnToWarehouseOption = document.getElementById('returnToWarehouseOption');
-            
-            if (this.value === 'other') {
-                otherReasonDiv.style.display = 'block';
-                nextActionDiv.style.display = 'block';
-                
-                // Kiểm tra số lần giao thất bại để quyết định hiển thị nút giao lại
-                checkAndUpdateRetryOption(retryDeliveryOption);
-                
-            } else if (this.value === 'lost_package') {
-                otherReasonDiv.style.display = 'none';
-                nextActionDiv.style.display = 'block';
-                
-                // Mất hàng → Ẩn nút "Trả về kho"
-                if (returnToWarehouseOption) {
-                    returnToWarehouseOption.style.display = 'none';
-                }
-                
-                // Kiểm tra số lần giao thất bại để quyết định hiển thị nút giao lại
-                checkAndUpdateRetryOption(retryDeliveryOption);
-                
-            } else {
-                otherReasonDiv.style.display = 'none';
-                nextActionDiv.style.display = 'block';
-                
-                // Hiển thị lại nút "Trả về kho" cho các lý do khác
-                if (returnToWarehouseOption) {
-                    returnToWarehouseOption.style.display = 'block';
-                }
-                
-                // Kiểm tra số lần giao thất bại để quyết định hiển thị nút giao lại
-                checkAndUpdateRetryOption(retryDeliveryOption);
-            }
-        });
-    });
-    
     // Xử lý đếm ký tự cho textarea
-    const otherReasonInput = document.getElementById('otherReasonInput');
+    const failureNote = document.getElementById('failureNote');
     const charCount = document.getElementById('charCount');
     
-    if (otherReasonInput && charCount) {
-        otherReasonInput.addEventListener('input', function() {
+    if (failureNote && charCount) {
+        failureNote.addEventListener('input', function() {
             charCount.textContent = this.value.length;
         });
     }
+    
+    // Xử lý khi chọn radio button để hiển thị/ẩn ghi chú
+    const reasonRadios = modal.querySelectorAll('input[name="deliveryFailedReason"]');
+    reasonRadios.forEach(radio => {
+        radio.addEventListener('change', function() {
+            const failureNoteDiv = document.getElementById('failureNote').closest('.mb-3');
+            if (this.value === 'Lý do khác') {
+                failureNoteDiv.style.display = 'block';
+            } else {
+                failureNoteDiv.style.display = 'block';
+            }
+        });
+    });
 }
 
 // Hàm kiểm tra và cập nhật tùy chọn giao lại dựa trên số lần giao thất bại
@@ -1086,42 +1392,12 @@ function showDeliveryFailedWarning() {
 // Hàm xác nhận giao hàng thất bại
 async function confirmDeliveryFailed() {
     const selectedReason = document.querySelector('input[name="deliveryFailedReason"]:checked');
+    const failureNote = document.getElementById('failureNote').value.trim();
     
     if (!selectedReason) {
         showToast('Vui lòng chọn lý do giao hàng thất bại!', 'warning');
         return;
     }
-    
-    let reason = selectedReason.value;
-    let reasonText = '';
-    let nextAction = '';
-    
-    // Xác định text lý do
-    switch (reason) {
-        case 'lost_package':
-            reasonText = 'Mất hàng';
-            break;
-        case 'customer_rejected':
-            reasonText = 'Khách từ chối nhận';
-            break;
-        case 'other':
-            const otherInput = document.getElementById('otherReasonInput');
-            if (!otherInput.value.trim()) {
-                showToast('Vui lòng nhập mô tả chi tiết lý do!', 'warning');
-                return;
-            }
-            reasonText = `Lý do khác: ${otherInput.value.trim()}`;
-            break;
-    }
-    
-    // Lấy hành động tiếp theo
-    const selectedAction = document.querySelector('input[name="nextAction"]:checked');
-    if (selectedAction) {
-        nextAction = selectedAction.value;
-    }
-    
-    // Kiểm tra xem có thể giao lại không
-    const canRetry = await checkCanRetryDelivery();
     
     try {
         // Disable button để tránh double click
@@ -1131,21 +1407,16 @@ async function confirmDeliveryFailed() {
             confirmBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i>Đang xử lý...';
         }
         
-        // Tạo log chi tiết với thông tin đầy đủ
+        // Tạo ghi chú chi tiết
+        const reasonText = selectedReason.value;
+        const note = failureNote ? ` - ${failureNote}` : '';
         const currentTime = new Date().toLocaleString('vi-VN');
-        const adminUser = getCurrentAdminUser(); // Lấy thông tin admin hiện tại
-        const evidence = `Xác nhận bởi: ${adminUser.name} (${adminUser.email}) lúc ${currentTime}`;
+        const evidence = `Xác nhận bởi: Admin lúc ${currentTime}`;
         
-        // Thêm thông tin về khả năng giao lại
-        const retryInfo = canRetry ? '' : ' - KHÔNG THỂ GIAO LẠI (đã thất bại quá 2 lần)';
-        const manualRefundNote = ' - HOÀN TIỀN CẦN XỬ LÝ THỦ CÔNG (chưa implement API tự động)';
-        const detailedNote = `GIAO HÀNG THẤT BẠI - Lý do: ${reasonText} - Hành động: ${getNextActionText(nextAction)}${retryInfo}${manualRefundNote} - ${evidence}`;
+        const detailedNote = `GIAO HÀNG THẤT BẠI - Lý do: ${reasonText}${note} - ${evidence}`;
         
         // Cập nhật trạng thái
         await updateOrderStatusTo('delivery_failed', detailedNote);
-        
-        // Xử lý tài chính và thông báo
-        await handleDeliveryFailedBusinessLogic(reasonText, reason);
         
         // Đóng modal
         const modal = bootstrap.Modal.getInstance(document.getElementById('deliveryFailedModal'));
@@ -1154,14 +1425,12 @@ async function confirmDeliveryFailed() {
         }
         
         // Hiển thị thông báo thành công
-        if (canRetry) {
-            showToast('Đã cập nhật trạng thái giao hàng thất bại và xử lý nghiệp vụ!', 'success');
-        } else {
-            showToast('Đã cập nhật trạng thái giao hàng thất bại. Đơn hàng không thể giao lại nữa!', 'warning');
-        }
+        showToast('Đã cập nhật trạng thái giao hàng thất bại thành công!', 'success');
         
-        // Hiển thị tùy chọn tiếp theo nếu cần
-        showNextActionOptions(nextAction, reasonText, canRetry);
+        // Reload trang để cập nhật thông tin
+        setTimeout(() => {
+            location.reload();
+        }, 1000);
         
     } catch (error) {
         console.error('Error updating to delivery failed:', error);
@@ -1170,256 +1439,21 @@ async function confirmDeliveryFailed() {
         // Re-enable button
         if (confirmBtn) {
             confirmBtn.disabled = false;
-            confirmBtn.innerHTML = '<i class="fas fa-check me-1"></i>Xác nhận';
+            confirmBtn.innerHTML = '<i class="fas fa-check me-1"></i>Xác nhận & Xử lý';
         }
     }
 }
 
-// Hàm kiểm tra xem có thể giao lại không
-async function checkCanRetryDelivery() {
-    try {
-        const orderInfo = await getOrderInfo();
-        if (!orderInfo) {
-            return true; // Nếu không lấy được thông tin, mặc định cho phép giao lại
-        }
-        
-        const deliveryFailedCount = await countDeliveryFailedAttempts(orderInfo.orderId);
-        return deliveryFailedCount < 2;
-        
-    } catch (error) {
-        console.error('Error checking can retry delivery:', error);
-        return true; // Nếu có lỗi, mặc định cho phép giao lại
-    }
-}
+// Các function không cần thiết đã được xóa để đơn giản hóa workflow
 
-// Hàm hiển thị tùy chọn tiếp theo
-function showNextActionOptions(nextAction, reasonText, canRetry = true) {
-    let message = `Đơn hàng đã được cập nhật thành "Giao hàng thất bại" với lý do: ${reasonText}`;
-    
-    if (nextAction === 'retry_delivery' && canRetry) {
-        message += '\n\nBạn có muốn thử giao hàng lại không?';
-        
-        if (confirm(message)) {
-            // Chuyển về trạng thái shipping để giao lại
-            retryDelivery();
-        }
-    } else if (nextAction === 'retry_delivery' && !canRetry) {
-        // Không thể giao lại
-        message += '\n\nĐơn hàng đã giao thất bại quá 2 lần, không thể giao lại nữa.';
-        message += '\nVui lòng xử lý theo chính sách hoàn trả hoặc liên hệ khách hàng.';
-        showToast(message, 'warning');
-        
-    } else if (nextAction === 'return_to_warehouse') {
-        message += '\n\nHàng sẽ được trả về kho để xử lý.';
-        showToast(message, 'info');
-    }
-}
+// Function xử lý logic nghiệp vụ đã được đơn giản hóa
 
-// Hàm xử lý logic nghiệp vụ khi giao hàng thất bại
-async function handleDeliveryFailedBusinessLogic(reasonText, reasonCode) {
-    try {
-        // Lấy thông tin đơn hàng
-        const orderInfo = await getOrderInfo();
-        if (!orderInfo) {
-            throw new Error('Không thể lấy thông tin đơn hàng');
-        }
-        
-        // 1. Log sự kiện giao hàng thất bại
-        await logDeliveryFailedEvent(orderInfo, reasonText, reasonCode);
-        
-        // 2. Xử lý tài chính (TẠM THỜI BỎ QUA - chưa implement API hoàn tiền)
-        // await handleFinancialRefund(orderInfo, reasonText);
-        console.log('Tạm thời bỏ qua phần tự động hoàn tiền - chưa implement API hoàn tiền');
-        
-        // 3. Gửi thông báo cho khách hàng
-        await sendCustomerNotification(orderInfo, reasonText);
-        
-        console.log('Đã xử lý xong tất cả nghiệp vụ cho giao hàng thất bại');
-        
-    } catch (error) {
-        console.error('Error handling delivery failed business logic:', error);
-        throw error;
-    }
-}
+// Function log sự kiện đã được xóa để đơn giản hóa workflow
 
-// Hàm log sự kiện giao hàng thất bại
-async function logDeliveryFailedEvent(orderInfo, reasonText, reasonCode) {
-    try {
-        const logData = {
-            orderId: orderInfo.orderId,
-            eventType: 'DELIVERY_FAILED',
-            reason: reasonText,
-            reasonCode: reasonCode,
-            timestamp: new Date().toISOString(),
-            adminUser: getCurrentAdminUser(),
-            orderDetails: {
-                customerId: orderInfo.customerId,
-                customerName: orderInfo.customerName,
-                totalAmount: orderInfo.totalAmount,
-                paymentType: orderInfo.paymentType,
-                paymentStatus: orderInfo.paymentStatus
-            }
-        };
-        
-        // Gọi API để log vào hệ thống
-        const response = await fetch('/api/admin/orders/log-event', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-            },
-            body: JSON.stringify(logData)
-        });
-        
-        if (!response.ok) {
-            console.warn('Không thể log sự kiện vào hệ thống, nhưng vẫn tiếp tục xử lý');
-        }
-        
-        console.log('Đã log sự kiện giao hàng thất bại:', logData);
-        
-    } catch (error) {
-        console.error('Error logging delivery failed event:', error);
-        // Không throw error để không ảnh hưởng đến luồng chính
-    }
-}
-
-// Hàm xử lý hoàn tiền
-async function handleFinancialRefund(orderInfo, reasonText) {
-    try {
-        const { paymentType, paymentStatus, totalAmount, orderId } = orderInfo;
-        
-        if (paymentType === 'VNPAY' && paymentStatus === 'completed') {
-            // Khách đã thanh toán online → Hoàn tiền
-            console.log('Xử lý hoàn tiền cho đơn hàng online:', orderId);
-            
-            const refundData = {
-                orderId: orderId,
-                amount: totalAmount,
-                reason: `Giao hàng thất bại: ${reasonText}`,
-                refundMethod: 'VNPAY_REFUND',
-                adminUser: getCurrentAdminUser()
-            };
-            
-            // Gọi API hoàn tiền
-            const response = await fetch('/api/admin/orders/refund', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                },
-                body: JSON.stringify(refundData)
-            });
-            
-            if (response.ok) {
-                const result = await response.json();
-                console.log('Hoàn tiền thành công:', result);
-                
-                // Cập nhật trạng thái thanh toán
-                await updatePaymentStatus(orderId, 'refunded');
-                
-            } else {
-                console.error('Lỗi khi hoàn tiền:', response.statusText);
-                // Ghi log lỗi để xử lý sau
-                await logRefundError(orderId, totalAmount, reasonText);
-            }
-            
-        } else if (paymentType === 'COD') {
-            // Khách thanh toán COD → Không thu tiền, đơn được đóng
-            console.log('Đơn hàng COD, không cần hoàn tiền:', orderId);
-            
-            // Cập nhật trạng thái thanh toán
-            await updatePaymentStatus(orderId, 'cancelled');
-            
-        } else {
-            console.log('Trạng thái thanh toán không rõ ràng:', { paymentType, paymentStatus });
-        }
-        
-    } catch (error) {
-        console.error('Error handling financial refund:', error);
-        // Không throw error để không ảnh hưởng đến luồng chính
-    }
-}
+// Function xử lý hoàn tiền đã được xóa để đơn giản hóa workflow
 
 // Hàm gửi thông báo cho khách hàng
-async function sendCustomerNotification(orderInfo, reasonText) {
-    try {
-        const { orderId, customerName, customerEmail, customerPhone, totalAmount, paymentType } = orderInfo;
-        
-        // Tạo nội dung thông báo
-        let messageContent = '';
-        let subject = '';
-        
-        if (reasonText === 'Mất hàng') {
-            subject = `Thông báo quan trọng về đơn hàng #${orderId}`;
-            messageContent = `
-                <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-                    <h2 style="color: #dc3545;">Chúng tôi rất tiếc thông báo</h2>
-                    <p>Kính gửi <strong>${customerName}</strong>,</p>
-                    <p>Chúng tôi rất tiếc phải thông báo rằng đơn hàng <strong>#${orderId}</strong> của bạn đã bị thất lạc trong quá trình vận chuyển.</p>
-                    
-                    <div style="background: #f8f9fa; padding: 20px; border-radius: 8px; margin: 20px 0;">
-                        <h3 style="color: #495057; margin-top: 0;">Chi tiết đơn hàng:</h3>
-                        <p><strong>Mã đơn hàng:</strong> #${orderId}</p>
-                        <p><strong>Giá trị:</strong> ${formatCurrency(totalAmount)}</p>
-                        <p><strong>Phương thức thanh toán:</strong> ${getPaymentTypeText(paymentType)}</p>
-                    </div>
-                    
-                    <h3 style="color: #28a745;">Chúng tôi sẽ xử lý như sau:</h3>
-                    <ul>
-                        <li>Gửi lại sản phẩm mới hoàn toàn</li>
-                        <li>Hoặc hoàn tiền 100% nếu bạn không muốn nhận lại</li>
-                        <li>Bồi thường thêm 10% giá trị đơn hàng</li>
-                    </ul>
-                    
-                    <p>Chúng tôi xin lỗi vì sự bất tiện này và cam kết sẽ cải thiện dịch vụ vận chuyển.</p>
-                    
-                    <p>Trân trọng,<br>
-                    <strong>Đội ngũ TeeShirtVibe</strong></p>
-                </div>
-            `;
-        } else {
-            subject = `Cập nhật trạng thái đơn hàng #${orderId}`;
-            messageContent = `
-                <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-                    <h2 style="color: #ffc107;">Cập nhật đơn hàng</h2>
-                    <p>Kính gửi <strong>${customerName}</strong>,</p>
-                    <p>Đơn hàng <strong>#${orderId}</strong> của bạn đã được cập nhật trạng thái thành "Giao hàng thất bại".</p>
-                    
-                    <div style="background: #f8f9fa; padding: 20px; border-radius: 8px; margin: 20px 0;">
-                        <h3 style="color: #495057; margin-top: 0;">Lý do:</h3>
-                        <p>${reasonText}</p>
-                    </div>
-                    
-                    <p>Chúng tôi sẽ liên hệ với bạn trong thời gian sớm nhất để xử lý.</p>
-                    
-                    <p>Trân trọng,<br>
-                    <strong>Đội ngũ TeeShirtVibe</strong></p>
-                </div>
-            `;
-        }
-        
-        // Gửi email
-        if (customerEmail) {
-            await sendEmailNotification(customerEmail, subject, messageContent);
-        }
-        
-        // Gửi SMS (nếu có)
-        if (customerPhone) {
-            await sendSMSNotification(customerPhone, `Đơn hàng #${orderId} giao thất bại. Chúng tôi sẽ liên hệ sớm nhất.`);
-        }
-        
-        // Gửi notification trong app (nếu có)
-        await sendAppNotification(orderInfo.customerId, {
-            title: 'Cập nhật đơn hàng',
-            body: `Đơn hàng #${orderId} đã được cập nhật trạng thái`,
-            data: { orderId, status: 'delivery_failed' }
-        });
-        
-        console.log('Đã gửi thông báo cho khách hàng:', { customerEmail, customerPhone });
-        
-    } catch (error) {
-        console.error('Error sending customer notification:', error);
-        // Không throw error để không ảnh hưởng đến luồng chính
-    }
-}
+// Function gửi thông báo đã được xóa để đơn giản hóa workflow
 
 // Các hàm utility
 function getCurrentAdminUser() {
@@ -1749,146 +1783,288 @@ async function updateOrderStatusTo(targetStatus, note = '') {
     }
 }
 
-// Test function để debug các trạng thái khác nhau
-function testOrderStatuses() {
-    console.log('=== TESTING ORDER STATUSES ===');
-    
-    const testStatuses = ['pending', 'confirmed', 'preparing', 'shipping', 'delivered'];
-    
-    testStatuses.forEach(status => {
-        console.log(`\n--- Testing status: ${status} ---`);
-        const availableNextStatuses = getAvailableNextStatuses(status);
-        console.log(`Available next statuses:`, availableNextStatuses);
+/**
+ * Kiểm tra và hiển thị nút hoàn tiền nếu đơn hàng đã thanh toán online
+ */
+async function checkAndShowRefundButton() {
+    try {
+        console.log('=== CHECKING REFUND BUTTON ===');
+        console.log('Order ID:', window.orderId);
+        console.log('Current Order Status:', window.currentOrderStatus);
         
-        if (availableNextStatuses.length > 0) {
-            const nextStatus = availableNextStatuses[0];
-            const nextStatusObj = ORDER_STATUSES.find(s => s.key === nextStatus);
-            console.log(`Next status: ${nextStatus}`);
-            console.log(`Next status object:`, nextStatusObj);
-            if (nextStatusObj) {
-                console.log(`Button text would be: ${nextStatusObj.nextLabel}`);
+        // Kiểm tra trạng thái đơn hàng trước
+        if (window.currentOrderStatus !== 'delivery_failed') {
+            console.log('❌ Refund button hidden - Order status is not delivery_failed (current:', window.currentOrderStatus, ')');
+            hideRefundButton();
+            return;
+        }
+        
+        const response = await fetch(`/api/admin/orders/${window.orderId}/payment-info`);
+        const data = await response.json();
+        
+        console.log('Payment info response:', data);
+        
+        if (data.status === 'ok' && data.data) {
+            const paymentInfo = data.data;
+            console.log('Payment info:', paymentInfo);
+            
+            // Validation đầy đủ cho nút hoàn tiền:
+            // 1. Đơn hàng giao thất bại (đã kiểm tra ở trên)
+            // 2. Đã thanh toán VNPay thành công
+            // 3. Không phải COD (khi nhận hàng)
+            
+            const isDeliveryFailed = window.currentOrderStatus === 'delivery_failed';
+            const isVNPayCompleted = paymentInfo.paymentType === 'VNPAY' && paymentInfo.paymentStatus === 'completed';
+            const isNotCOD = paymentInfo.paymentType !== 'COD';
+            
+            console.log('Validation results:');
+            console.log('- Is Delivery Failed:', isDeliveryFailed);
+            console.log('- Is VNPay Completed:', isVNPayCompleted);
+            console.log('- Is Not COD:', isNotCOD);
+            
+            if (isDeliveryFailed && isVNPayCompleted && isNotCOD) {
+                console.log('✅ All conditions met - Showing refund button');
+                showRefundButton();
+            } else {
+                console.log('❌ Refund button hidden - Conditions not met:');
+                if (!isDeliveryFailed) console.log('  - Order not delivery_failed');
+                if (!isVNPayCompleted) console.log('  - Not VNPay completed');
+                if (!isNotCOD) console.log('  - Is COD payment');
+                hideRefundButton();
             }
         } else {
-            console.log('No next statuses available');
+            console.log('❌ Payment info not available:', data);
+            hideRefundButton();
         }
-    });
+    } catch (error) {
+        console.error('❌ Error checking payment info:', error);
+        hideRefundButton();
+    }
 }
 
-// Gọi test function khi page load để debug
-document.addEventListener('DOMContentLoaded', function() {
-    // Test các trạng thái
-    setTimeout(() => {
-        testOrderStatuses();
-    }, 1000);
-});
-
-// === MODAL LỊCH SỬ ĐƠN HÀNG ===
+/**
+ * Hiển thị nút hoàn tiền
+ */
+function showRefundButton() {
+    const refundBtn = document.getElementById('refundBtn');
+    if (refundBtn) {
+        refundBtn.style.display = 'inline-block';
+        console.log('✅ Refund button shown');
+    } else {
+        console.error('❌ Refund button not found in HTML');
+    }
+}
 
 /**
- * Mở modal lịch sử đơn hàng
+ * Ẩn nút hoàn tiền
  */
-function openHistoryModal() {
-    const orderId = getOrderIdFromPage();
-    if (!orderId) {
-        showToast('Không thể xác định ID đơn hàng', 'error');
-        return;
+function hideRefundButton() {
+    const refundBtn = document.getElementById('refundBtn');
+    if (refundBtn) {
+        refundBtn.style.display = 'none';
+        console.log('🔒 Refund button hidden');
+    }
+}
+
+/**
+ * Ẩn các nút không cần thiết
+ */
+function hideUnnecessaryButtons() {
+    // Ẩn nút "giao hàng thất bại" nếu có
+    let deliveryFailedBtn = document.getElementById('deliveryFailedBtn');
+    if (deliveryFailedBtn) {
+        deliveryFailedBtn.style.display = 'none';
     }
     
-    // Load dữ liệu lịch sử
-    loadOrderHistory(orderId);
+    // Ẩn nút "yêu cầu hoàn trả" nếu có (sẽ được tạo lại ở trên)
+    let returnRequestBtn = document.getElementById('returnRequestBtn');
+    if (returnRequestBtn) {
+        returnRequestBtn.style.display = 'none';
+    }
 }
 
 /**
- * Load lịch sử đơn hàng từ API
+ * Mở modal xử lý giao hàng thất bại
  */
-async function loadOrderHistory(orderId) {
+function openDeliveryFailureModal() {
+    const modal = new bootstrap.Modal(document.getElementById('deliveryFailureModal'));
+    modal.show();
+}
+
+/**
+ * Mở modal hoàn tiền
+ */
+function openRefundModal() {
+    // Lấy thông tin payment trước khi mở modal
+    fetchPaymentInfoAndOpenRefundModal();
+}
+
+/**
+ * Lấy thông tin payment và mở modal hoàn tiền
+ */
+async function fetchPaymentInfoAndOpenRefundModal() {
     try {
-        // Hiển thị loading
-        document.getElementById('historyTableBody').innerHTML = '<tr><td colspan="4" class="text-center"><i class="fas fa-spinner fa-spin"></i> Đang tải...</td></tr>';
-        
-        const response = await fetch(`/api/admin/orders/${orderId}/status-history`);
+        const response = await fetch(`/api/admin/orders/${window.orderId}/payment-info`);
         const data = await response.json();
         
         if (data.status === 'ok' && data.data) {
-            const statusHistory = data.data;
-            
-            if (statusHistory.length === 0) {
-                // Không có lịch sử
-                document.getElementById('historyTableBody').innerHTML = '<tr><td colspan="4" class="text-center text-muted">Chưa có lịch sử trạng thái</td></tr>';
-                return;
-            }
-            
-            // Sắp xếp theo thời gian (mới nhất trước)
-            statusHistory.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
-            
-            // Render bảng
-            renderHistoryTable(statusHistory);
-            
+            const paymentInfo = data.data;
+            populateRefundModal(paymentInfo);
+            const modal = new bootstrap.Modal(document.getElementById('refundModal'));
+            modal.show();
         } else {
-            throw new Error(data.message || 'Không thể tải lịch sử');
+            showToast('Không thể lấy thông tin thanh toán', 'danger');
         }
-        
     } catch (error) {
-        console.error('Error loading order history:', error);
-        document.getElementById('historyTableBody').innerHTML = '<tr><td colspan="4" class="text-center text-danger">Lỗi khi tải lịch sử</td></tr>';
+        console.error('Error fetching payment info:', error);
+        showToast('Lỗi khi lấy thông tin thanh toán', 'danger');
     }
 }
 
 /**
- * Render bảng lịch sử
+ * Điền thông tin vào modal hoàn tiền
  */
-function renderHistoryTable(statusHistory) {
-    const tableBody = document.getElementById('historyTableBody');
-    
-    const tableHtml = statusHistory.map(status => {
-        const statusLabel = getOrderStatusVN(status.statusName);
-        const statusColor = getStatusColor(status.statusName);
+function populateRefundModal(paymentInfo) {
+    // Hiển thị thông tin thanh toán
+    document.getElementById('paymentInfo').innerHTML = `
+        <div class="alert alert-info">
+            <strong>Thông tin thanh toán:</strong><br>
+            Phương thức: ${getPaymentTypeVN(paymentInfo.paymentType)}<br>
+            Số tiền: ${formatCurrency(paymentInfo.amount)}<br>
+            Trạng thái: <span class="badge bg-success">${getPaymentStatusVN(paymentInfo.paymentStatus)}</span>
+        </div>
+    `;
+}
+
+/**
+ * Xử lý xác nhận hoàn tiền
+ */
+async function handleRefundSubmit() {
+    try {
+        console.log('Confirming refund for order:', window.orderId);
         
-        return `
-            <tr>
-                <td>
-                    <i class="fas fa-clock me-2 text-muted"></i>
-                    ${formatDateTime(status.createdAt)}
-                </td>
-                <td>
-                    <span>${statusLabel}</span>
-                </td>
-                <td>
-                    ${status.updatedBy || '<span class="text-muted">Hệ thống</span>'}
-                </td>
-                <td>
-                    ${status.note || '<span class="text-muted">Không có ghi chú</span>'}
-                </td>
-            </tr>
-        `;
-    }).join('');
-    
-    tableBody.innerHTML = tableHtml;
+        const response = await fetch(`/api/admin/orders/${window.orderId}/refund`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                refundAmount: 0, // Không cần số tiền cụ thể
+                reason: 'Đã hoàn tiền cho khách hàng',
+                note: 'Xác nhận hoàn tiền thành công'
+            })
+        });
+        
+        console.log('Response status:', response.status);
+        
+        const data = await response.json();
+        console.log('Response data:', data);
+        
+        if (data.status === 'ok') {
+            showToast('Xác nhận hoàn tiền thành công', 'success');
+            // Đóng modal
+            bootstrap.Modal.getInstance(document.getElementById('refundModal')).hide();
+            // Refresh trang để cập nhật thông tin
+            location.reload();
+        } else {
+            showToast(data.message || 'Xác nhận hoàn tiền thất bại', 'danger');
+        }
+    } catch (error) {
+        console.error('Error confirming refund:', error);
+        showToast('Lỗi khi xác nhận hoàn tiền', 'danger');
+    }
+}
+
+// === REFUND MODAL FUNCTIONS ===
+
+// Function để test nút hoàn tiền (tạm thời) - ĐÃ XÓA
+// Nút hoàn tiền giờ chỉ hiển thị khi đáp ứng đủ điều kiện
+
+/**
+ * Lấy class CSS cho badge trạng thái
+ */
+function getStatusBadgeClass(status) {
+    switch (status) {
+        case 'pending':
+            return 'bg-warning';
+        case 'confirmed':
+            return 'bg-info';
+        case 'preparing':
+            return 'bg-primary';
+        case 'shipping':
+            return 'bg-primary';
+        case 'delivered':
+            return 'bg-success';
+        case 'cancelled':
+            return 'bg-danger';
+        case 'delivery_failed':
+            return 'bg-danger';
+        case 'return_requested':
+            return 'bg-warning';
+        case 'returned':
+            return 'bg-secondary';
+        default:
+            return 'bg-secondary';
+    }
 }
 
 /**
- * Lấy ID đơn hàng từ trang
+ * Hiển thị toast message
  */
-function getOrderIdFromPage() {
-    // Thử lấy từ data attribute
-    const orderDataElement = document.querySelector('[data-order-id]');
-    if (orderDataElement) {
-        return orderDataElement.getAttribute('data-order-id');
-    }
+function showToast(message, type = 'info') {
+    // Tạo toast element
+    const toastContainer = document.getElementById('toastContainer') || createToastContainer();
+
+    const toastHtml = `
+        <div class="toast align-items-center text-white bg-${type === 'error' ? 'danger' : type === 'success' ? 'success' : type === 'warning' ? 'warning' : 'info'} border-0" role="alert" aria-live="assertive" aria-atomic="true">
+            <div class="d-flex">
+                <div class="toast-body">
+                    ${message}
+                </div>
+                <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+            </div>
+        </div>
+    `;
+
+    toastContainer.insertAdjacentHTML('beforeend', toastHtml);
     
-    // Thử lấy từ URL
-    const urlParams = new URLSearchParams(window.location.search);
-    const orderId = urlParams.get('orderId');
-    if (orderId) {
-        return orderId;
-    }
+    // Hiển thị toast
+    const toastElement = toastContainer.lastElementChild;
+    const toast = new bootstrap.Toast(toastElement);
+    toast.show();
     
-    // Thử lấy từ path
-    const pathParts = window.location.pathname.split('/');
-    const orderIdIndex = pathParts.indexOf('order-detail');
-    if (orderIdIndex !== -1 && pathParts[orderIdIndex + 1]) {
-        return pathParts[orderIdIndex + 1];
-    }
-    
-    return null;
+    // Tự động ẩn sau 3 giây
+    setTimeout(() => {
+        toast.hide();
+        toastElement.remove();
+    }, 3000);
 }
+
+/**
+ * Tạo toast container nếu chưa có
+ */
+function createToastContainer() {
+    const container = document.createElement('div');
+    container.id = 'toastContainer';
+    container.className = 'toast-container position-fixed top-0 end-0 p-3';
+    container.style.zIndex = '9999';
+    document.body.appendChild(container);
+    return container;
+}
+
+// Lấy class CSS cho status badge
+function getStatusBadgeClass(status) {
+    switch (status) {
+        case 'pending': return 'bg-warning';
+        case 'confirmed': return 'bg-info';
+        case 'preparing': return 'bg-primary';
+        case 'shipping': return 'bg-primary';
+        case 'delivered': return 'bg-success';
+        case 'delivery_failed': return 'bg-danger';
+        case 'return_requested': return 'bg-warning';
+        case 'returned': return 'bg-secondary';
+        case 'cancelled': return 'bg-danger';
+        default: return 'bg-secondary';
+    }
+}
+

@@ -40,6 +40,11 @@ public class OrderDetailDTO {
     private String paymentType;
     private String paymentStatus;
     private BigDecimal paymentAmount;
+    private LocalDateTime paymentDate;
+    private String transactionId;
+    private String paymentDetails;
+    
+    // Refund info sẽ được lưu trong paymentDetails
     
     // Additional fields for customer view (simplified)
     private List<Map<String, Object>> items;
@@ -125,6 +130,31 @@ public class OrderDetailDTO {
     
     public BigDecimal getPaymentAmount() { return paymentAmount; }
     public void setPaymentAmount(BigDecimal paymentAmount) { this.paymentAmount = paymentAmount; }
+    
+    public LocalDateTime getPaymentDate() { return paymentDate; }
+    public void setPaymentDate(LocalDateTime paymentDate) { this.paymentDate = paymentDate; }
+    
+    public String getTransactionId() { return transactionId; }
+    public void setTransactionId(String transactionId) { this.transactionId = transactionId; }
+    
+    public String getPaymentDetails() { return paymentDetails; }
+    public void setPaymentDetails(String paymentDetails) { this.paymentDetails = paymentDetails; }
+    
+    // Refund info methods - sử dụng paymentDetails để lưu thông tin
+    public BigDecimal getRefundAmount() { return null; } // Không sử dụng
+    public void setRefundAmount(BigDecimal refundAmount) { } // Không sử dụng
+    
+    public String getRefundReason() { return null; } // Không sử dụng
+    public void setRefundReason(String refundReason) { } // Không sử dụng
+    
+    public LocalDateTime getRefundDate() { return null; } // Không sử dụng
+    public void setRefundDate(LocalDateTime refundDate) { } // Không sử dụng
+    
+    public String getRefundProcessedBy() { return null; } // Không sử dụng
+    public void setRefundProcessedBy(String refundProcessedBy) { } // Không sử dụng
+    
+    public String getRefundDetails() { return null; } // Không sử dụng
+    public void setRefundDetails(String refundDetails) { } // Không sử dụng
     
 
     

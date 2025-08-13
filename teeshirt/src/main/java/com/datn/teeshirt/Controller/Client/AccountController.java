@@ -36,6 +36,7 @@ import com.datn.teeshirt.Entity.Customer;
 import com.datn.teeshirt.Entity.CustomerAddress;
 import com.datn.teeshirt.Entity.Order;
 import com.datn.teeshirt.Entity.OrderStatus;
+import com.datn.teeshirt.Entity.ReturnRequest;
 import com.datn.teeshirt.Security.CustomUserDetailsService;
 import com.datn.teeshirt.Service.AddressService;
 import com.datn.teeshirt.Service.CustomerAddressService;
@@ -257,6 +258,19 @@ public class AccountController {
                     orderResponse.put("status", order.getStatus());
                     orderResponse.put("finalAmount", order.getFinalAmount());
                     orderResponse.put("createdAt", order.getCreatedAt());
+                    
+                    // Thêm orderItems để tính số lượng
+                    if (order.getOrderItems() != null) {
+                        List<Map<String, Object>> items = order.getOrderItems().stream()
+                            .map(item -> {
+                                Map<String, Object> itemMap = new HashMap<>();
+                                itemMap.put("quantity", item.getQuantity());
+                                return itemMap;
+                            })
+                            .collect(java.util.stream.Collectors.toList());
+                        orderResponse.put("orderItems", items);
+                    }
+                    
                     return orderResponse;
                 })
                 .collect(java.util.stream.Collectors.toList());
@@ -284,6 +298,19 @@ public class AccountController {
                     orderResponse.put("status", order.getStatus());
                     orderResponse.put("finalAmount", order.getFinalAmount());
                     orderResponse.put("createdAt", order.getCreatedAt());
+                    
+                    // Thêm orderItems để tính số lượng
+                    if (order.getOrderItems() != null) {
+                        List<Map<String, Object>> items = order.getOrderItems().stream()
+                            .map(item -> {
+                                Map<String, Object> itemMap = new HashMap<>();
+                                itemMap.put("quantity", item.getQuantity());
+                                return itemMap;
+                            })
+                            .collect(java.util.stream.Collectors.toList());
+                        orderResponse.put("orderItems", items);
+                    }
+                    
                     return orderResponse;
                 })
                 .collect(java.util.stream.Collectors.toList());
@@ -342,6 +369,19 @@ public class AccountController {
             if ("delivered".equals(order.getStatus())) {
                 result.put("trackingInfo", orderTrackingService.getTrackingDisplayInfo(order));
                 result.put("daysLeftForReturn", orderTrackingService.getDaysLeftForReturn(order));
+            }
+            
+            // Add return request info
+            if ("delivered".equals(order.getStatus())) {
+                // Kiểm tra xem đã có return request chưa
+                ReturnRequest existingReturn = returnRequestService.getReturnRequestByOrderId(order.getOrderId());
+                if (existingReturn != null) {
+                    result.put("hasReturnRequest", true);
+                    result.put("returnRequestStatus", existingReturn.getReturnStatus().name());
+                    result.put("returnRequestId", existingReturn.getReturnId());
+                } else {
+                    result.put("hasReturnRequest", false);
+                }
             }
             
             return ResponseEntity.ok(new ResponseObject("ok", "Lấy chi tiết đơn hàng thành công", result));

@@ -1,143 +1,113 @@
-/* --- Timeline Order Status Pro --- */
-.timeline {
+/* --- NEW PERFECT TIMELINE --- */
+.timeline-container {
   display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 48px 24px 32px 24px;
-  width: 100%;
-  max-width: 100%;
-  margin: 0 auto;
+  align-items: flex-start;
+  justify-content: space-between;
+  padding: 30px 20px;
+  background: #ffffff;
+  border: 1px solid #e9ecef;
+  border-radius: 12px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  min-height: 160px;
   position: relative;
-  background: none;
-  overflow-x: auto;
-  overflow-y: hidden;
-  scrollbar-width: thin;
-  scrollbar-color: #ccc #f5f5f5;
-  min-height: 200px;
-}
-
-/* Custom scrollbar cho webkit browsers */
-.timeline::-webkit-scrollbar {
-  height: 8px;
-}
-
-.timeline::-webkit-scrollbar-track {
-  background: #f5f5f5;
-  border-radius: 4px;
-}
-
-.timeline::-webkit-scrollbar-thumb {
-  background: #ccc;
-  border-radius: 4px;
-}
-
-.timeline::-webkit-scrollbar-thumb:hover {
-  background: #999;
 }
 
 .timeline-item {
-  position: relative;
-  flex: 0 0 auto;
   display: flex;
   flex-direction: column;
   align-items: center;
-  min-width: 160px;
-  margin: 0 30px;
-  background: none;
-  z-index: 2;
-  height: 120px; /* Cố định chiều cao để dots luôn thẳng hàng */
-  justify-content: flex-start; /* Căn nội dung từ trên xuống */
+  justify-content: flex-start;
+  position: relative;
+  text-align: center;
+  flex: 1;
+  min-width: 0;
+  padding: 0 10px;
 }
 
-.timeline-item:first-child {
-  margin-left: 0;
-}
-
-.timeline-item:last-child {
-  margin-right: 0;
-}
-
-.timeline-dot {
-  width: 48px;
-  height: 48px;
+.timeline-marker {
+  width: 50px;
+  height: 50px;
   border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-weight: 700;
-  font-size: 18px;
-  border: 4px solid #e0e0e0;
-  background: #f5f5f5;
-  color: #bdbdbd;
-  box-sizing: border-box;
+  margin-bottom: 20px;
   position: relative;
-  z-index: 3;
-  transition: all 0.2s;
+  z-index: 2;
   flex-shrink: 0;
-  margin-top: 0; /* Đảm bảo dot luôn ở vị trí cố định */
+  align-self: center;
 }
 
-.timeline-item.completed .timeline-dot {
-  background: #4caf50;
-  border-color: #4caf50;
-  color: #fff;
-}
-
-.timeline-item.active .timeline-dot {
-  background: #fff;
-  border-color: #4caf50;
-  color: #4caf50;
-}
-
-.timeline-item.upcoming .timeline-dot {
-  background: #f5f5f5;
-  border-color: #e0e0e0;
-  color: #bdbdbd;
-}
-
-.timeline-item:not(:last-child)::after {
-  content: '';
-  position: absolute;
-  top: 24px;
-  left: 50%;
-  width: calc(100% + 60px);
-  height: 8px;
-  background: #e0e0e0;
-  z-index: 1;
-  border-radius: 4px;
-}
-
-.timeline-item.completed:not(:last-child)::after {
-  background: #4caf50;
-}
-
-.timeline-label {
-  font-size: 17px;
-  font-weight: 700;
-  margin-top: 18px;
-  margin-bottom: 2px;
-  color: #222;
-  text-align: center;
-  white-space: normal;
-  word-wrap: break-word;
-  max-width: 140px;
-  line-height: 1.2;
-  flex: 1; /* Cho phép text mở rộng để lấp đầy không gian còn lại */
+.marker-icon {
+  font-size: 18px;
+  width: 100%;
+  height: 100%;
   display: flex;
   align-items: center;
   justify-content: center;
+  border-radius: 50%;
+  border: 3px solid #dee2e6;
+  background: #f8f9fa;
+  color: #6c757d;
+  transition: all 0.2s ease;
 }
 
-.timeline-date {
-  font-size: 13px;
-  color: #888;
-  margin-top: 2px;
+/* Connecting lines between steps */
+.timeline-item:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  top: 25px;
+  left: 50%;
+  width: calc(100% - 50px);
+  height: 2px;
+  background: #dee2e6;
+  z-index: 1;
+  transform: translateX(50%);
+}
+
+
+
+
+
+
+
+.timeline-content {
+  width: 100%;
   text-align: center;
-  white-space: normal;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  align-self: center;
+}
+
+.status-title {
+  font-size: 12px;
+  font-weight: 500;
+  color: #495057;
+  margin-bottom: 8px;
+  line-height: 1.3;
   word-wrap: break-word;
-  max-width: 140px;
+  min-height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  width: 100%;
+}
+
+.status-time {
+  font-size: 10px;
+  color: #6c757d;
   line-height: 1.2;
-  margin-bottom: 8px; /* Thêm margin bottom để căn đều */
+  word-wrap: break-word;
+  min-height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  width: 100%;
 }
 
 /* Đảm bảo timeline luôn ở giữa khi có ít trạng thái */
@@ -149,85 +119,271 @@
   justify-content: flex-start;
 }
 
+/* Hover effects */
+.timeline-item:hover .marker-icon {
+  transform: scale(1.05);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+.timeline-item:hover .status-title {
+  color: #007bff;
+}
+
+
+
+/* Status colors - Perfect alignment */
+.timeline-item.completed .marker-icon {
+  background: #d4edda;
+  border-color: #28a745;
+  color: #28a745;
+}
+
+.timeline-item.current .marker-icon {
+  background: #fff3cd;
+  border-color: #ffc107;
+  color: #856404;
+  transform: scale(1.1);
+}
+
+.timeline-item.failed .marker-icon {
+  background: #f8d7da;
+  border-color: #dc3545;
+  color: #dc3545;
+}
+
+.timeline-item.pending .marker-icon {
+  background: #e2e3e5;
+  border-color: #6c757d;
+  color: #6c757d;
+}
+
+/* Line colors */
+.timeline-item.completed .marker-line {
+  background: #28a745;
+}
+
+.timeline-item.current .marker-line {
+  background: #ffc107;
+}
+
+.timeline-item.failed .marker-line {
+  background: #dc3545;
+}
+
+/* Hover effects */
+.timeline-item:hover .marker-icon {
+  transform: scale(1.05);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+/* Perfect alignment fixes */
+.timeline-item {
+  position: relative;
+}
+
+.timeline-item:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  top: 25px;
+  left: 50%;
+  width: calc(100vw / 6 - 40px);
+  height: 2px;
+  background: #dee2e6;
+  z-index: 1;
+  transform: translateX(50%);
+}
+
+.timeline-item:last-child::after {
+  display: none;
+}
+
+/* Ensure perfect centering */
+.timeline-item > * {
+  flex-shrink: 0;
+}
+
+.timeline-content > * {
+  text-align: center;
+  width: 100%;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .timeline-container {
+    flex-direction: column;
+    gap: 20px;
+    padding: 20px 15px;
+    min-height: auto;
+  }
+  
+  .timeline-item {
+    flex: none;
+    width: 100%;
+    padding: 0;
+  }
+  
+  .timeline-item::after {
+    display: none;
+  }
+}
+
+/* Animation cho trạng thái hiện tại */
+@keyframes pulse {
+  0% {
+    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.4);
+  }
+  50% {
+    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.6);
+  }
+  100% {
+    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.4);
+  }
+}
+
 @media (max-width: 900px) {
-  .timeline {
-    padding: 32px 16px 20px 16px;
-    justify-content: center;
+  .timeline-container {
+    padding: 25px 15px;
+    justify-content: space-between;
   }
   .timeline-item {
-    min-width: 140px;
-    margin: 0 20px;
-    height: 100px; /* Giảm chiều cao cho tablet */
+    min-width: 100px;
+    max-width: 120px;
+    padding: 0 6px;
+    height: 120px;
   }
-  .timeline-item:first-child {
-    margin-left: 0;
-  }
-  .timeline-item:last-child {
-    margin-right: 0;
-  }
-  .timeline-dot {
-    width: 36px;
-    height: 36px;
-    font-size: 16px;
-    border-width: 3px;
-  }
-  .timeline-item:not(:last-child)::after {
-    height: 5px;
-    margin-left: 18px;
-    width: calc(100% + 40px);
-    top: 18px; /* Điều chỉnh cho tablet: 36px/2 - 3px border = 18px */
-  }
-  .timeline-label {
+  .marker-icon {
+    width: 35px;
+    height: 35px;
     font-size: 14px;
-    margin-top: 10px;
-    max-width: 120px;
   }
-  .timeline-date {
-    max-width: 120px;
+  .marker-line {
+    width: 60px;
+  }
+  .timeline-item:not(:last-child) .marker-line {
+    right: -30px;
+    width: 60px;
+  }
+  .status-title {
+    font-size: 12px;
+  }
+  .status-time {
+    font-size: 10px;
   }
 }
 
 @media (max-width: 600px) {
-  .timeline {
+  .timeline-container {
     flex-direction: column;
+    padding: 20px 15px;
+    min-height: auto;
+    gap: 15px;
     align-items: center;
-    padding: 18px 0;
-    overflow-x: visible;
-    overflow-y: visible;
     justify-content: flex-start;
+    overflow-y: auto;
+    overflow-x: hidden;
   }
   .timeline-item {
-    flex-direction: row;
-    align-items: center;
-    min-width: 0;
-    margin: 0 0 24px 0;
-    width: 100%;
-    max-width: 300px;
-    height: auto; /* Bỏ cố định chiều cao trên mobile */
-  }
-  .timeline-dot {
+    min-width: 100%;
+    max-width: 250px;
+    height: auto;
+    padding: 0;
     margin-bottom: 0;
-    margin-right: 12px;
-    flex-shrink: 0;
   }
-  .timeline-label, .timeline-date {
-    text-align: left;
-    margin-left: 8px;
-    max-width: none;
-    flex: none; /* Bỏ flex trên mobile */
-    display: block; /* Bỏ flexbox trên mobile */
+  .timeline-item:last-child {
+    margin-bottom: 0;
   }
-  .timeline-item:not(:last-child)::after {
-    top: 18px; /* Điều chỉnh cho mobile: 36px/2 - 3px border = 18px */
-    left: 24px;
-    width: 5px;
-    height: 36px;
-    max-width: 5px;
-    max-height: 36px;
-    margin-left: 0;
-    transform: translateX(-50%);
+  .timeline-marker {
+    margin-bottom: 8px;
+  }
+  .marker-icon {
+    width: 40px;
+    height: 40px;
+    font-size: 16px;
+  }
+  .marker-line {
+    display: none; /* Ẩn line trên mobile */
+  }
+  .timeline-content {
+    text-align: center;
+    padding: 0;
+  }
+  .status-title {
+    font-size: 14px;
+    margin-bottom: 4px;
+  }
+  .status-time {
+    font-size: 12px;
   }
 }
+/* --- Payment Information Styles --- */
+.payment-info-card {
+    border: none;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+    border-radius: 12px;
+    background: linear-gradient(135deg, #f8f9fa 0%, #ffffff 100%);
+}
+
+.payment-info-item {
+    display: flex;
+    align-items: center;
+    margin-bottom: 12px;
+    padding: 8px 0;
+    border-bottom: 1px solid #f0f0f0;
+}
+
+.payment-info-item:last-child {
+    border-bottom: none;
+    margin-bottom: 0;
+}
+
+.payment-info-item i {
+    width: 20px;
+    text-align: center;
+}
+
+.payment-info-item strong {
+    margin-right: 8px;
+    color: #495057;
+    min-width: 120px;
+}
+
+.payment-method {
+    color: #007bff;
+    font-weight: 600;
+}
+
+.payment-status-badge {
+    font-size: 12px;
+    padding: 6px 12px;
+    border-radius: 20px;
+}
+
+.payment-date {
+    color: #28a745;
+    font-weight: 500;
+}
+
+.payment-amount {
+    font-size: 18px;
+    font-weight: 700;
+}
+
+.transaction-id {
+    font-family: 'Courier New', monospace;
+    background: #f8f9fa;
+    padding: 4px 8px;
+    border-radius: 4px;
+    font-size: 13px;
+}
+
+.payment-details {
+    font-style: italic;
+    background: #f8f9fa;
+    padding: 8px 12px;
+    border-radius: 6px;
+    border-left: 3px solid #6c757d;
+}
+
 /* --- End Timeline Order Status Pro --- */
 
 /* --- Delivery Failed Modal Styles --- */
@@ -962,5 +1118,5 @@
         font-size: 15px;
     }
 }
-
 /* --- End Order History Timeline Styles --- */
+

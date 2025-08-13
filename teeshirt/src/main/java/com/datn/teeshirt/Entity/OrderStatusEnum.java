@@ -69,7 +69,8 @@ public enum OrderStatusEnum {
                 return newStatus == DELIVERED || newStatus == DELIVERY_FAILED;
                 
             case DELIVERY_FAILED:
-                return newStatus == SHIPPING || newStatus == RETURNED; // Thử lại hoặc trả hàng
+                // Không cho phép giao lại, chỉ cho phép chuyển sang RETURNED
+                return newStatus == RETURNED;
                 
             case DELIVERED:
                 return newStatus == RETURN_REQUESTED;
@@ -96,7 +97,7 @@ public enum OrderStatusEnum {
             case SHIPPING:
                 return DELIVERED;
             case DELIVERY_FAILED:
-                return SHIPPING; // Retry delivery
+                return RETURNED; // Không còn giao lại, chuyển sang hoàn trả
             case DELIVERED:
                 return RETURN_REQUESTED;
             case RETURN_REQUESTED:
@@ -145,5 +146,45 @@ public enum OrderStatusEnum {
      */
     public static boolean canMarkDeliveryFailed(OrderStatusEnum status) {
         return status == SHIPPING;
+    }
+}
+
+/**
+ * Enum cho các lý do giao hàng thất bại
+ */
+enum DeliveryFailureReason {
+    LOST_PACKAGE("lost_package", "Mất hàng", false),
+    CUSTOMER_REFUSED("customer_refused", "Khách từ chối nhận", true),
+    OTHER("other", "Lý do khác", true);
+    
+    private final String code;
+    private final String displayName;
+    private final boolean shouldReturnToStock; // Có nên trả về kho không
+    
+    DeliveryFailureReason(String code, String displayName, boolean shouldReturnToStock) {
+        this.code = code;
+        this.displayName = displayName;
+        this.shouldReturnToStock = shouldReturnToStock;
+    }
+    
+    public String getCode() {
+        return code;
+    }
+    
+    public String getDisplayName() {
+        return displayName;
+    }
+    
+    public boolean shouldReturnToStock() {
+        return shouldReturnToStock;
+    }
+    
+    public static DeliveryFailureReason fromCode(String code) {
+        for (DeliveryFailureReason reason : values()) {
+            if (reason.code.equals(code)) {
+                return reason;
+            }
+        }
+        return null;
     }
 } 

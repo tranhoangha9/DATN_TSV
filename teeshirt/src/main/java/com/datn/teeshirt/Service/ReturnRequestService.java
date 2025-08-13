@@ -31,6 +31,9 @@ import com.datn.teeshirt.Repository.ProductVariantRepository;
 import com.datn.teeshirt.Repository.ReturnRequestItemRepository;
 import com.datn.teeshirt.Repository.ReturnRequestRepository;
 import com.datn.teeshirt.Repository.EmployeeRepository;
+import com.datn.teeshirt.Service.OrderPermissionService;
+import com.datn.teeshirt.Service.OrderTrackingService;
+import com.datn.teeshirt.Service.OrderService;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.web.multipart.MultipartFile;
@@ -82,14 +85,15 @@ public class ReturnRequestService {
                 return false;
             }
 
-            // Kiểm tra xem đã có return request cho order này chưa
-            List<ReturnRequest> existingReturns = returnRequestRepository
-                    .findByCustomerIdOrderByRequestDateDesc(customerId);
-            boolean hasExistingReturn = existingReturns.stream()
-                    .anyMatch(r -> r.getOrder().getOrderId().equals(order.getOrderId()) && 
-                             !"rejected".equals(r.getReturnStatus()) && !"cancelled".equals(r.getReturnStatus()));
-            if (hasExistingReturn) {
-                return false; // Đã có return request pending/approved rồi
+            // Kiểm tra đơn hàng đã hoàn trả chưa (chỉ cho phép 1 lần)
+            ReturnRequest existingReturn = returnRequestRepository.findByOrderId(order.getOrderId());
+            if (existingReturn != null) {
+                return false; // Đã có return request rồi
+            }
+            
+            // Kiểm tra trạng thái đơn hàng phải là "delivered"
+            if (!"delivered".equals(order.getStatus())) {
+                return false; // Chỉ cho phép hoàn trả đơn hàng đã giao thành công
             }
 
             Customer customer = customerRepository.findById(customerId).orElse(null);
@@ -162,6 +166,13 @@ public class ReturnRequestService {
 
                     if (orderItem != null && itemDTO.getReturnQuantity() != null &&
                             itemDTO.getReturnQuantity() <= orderItem.getQuantity() && itemDTO.getReturnQuantity() > 0) {
+                        
+                        // Kiểm tra số lượng hoàn trả không được vượt quá số lượng đã mua
+                        if (itemDTO.getReturnQuantity() > orderItem.getQuantity()) {
+                            System.err.println("Số lượng hoàn trả vượt quá số lượng đã mua: " + 
+                                itemDTO.getReturnQuantity() + " > " + orderItem.getQuantity());
+                            continue;
+                        }
 
                         // Xác định ProductCondition từ chuỗi
                         ReturnRequestItem.ProductCondition productCondition = ReturnRequestItem.ProductCondition.NEW;
@@ -244,7 +255,26 @@ public class ReturnRequestService {
                     sb.setLength(sb.length() - 1);
                 dto.setReturnImages(sb.toString());
             }
-            return "ok";
+            
+            // Kiểm tra đơn hàng đã hoàn trả chưa
+            ReturnRequest existingReturn = returnRequestRepository.findByOrderId(dto.getOrderId());
+            if (existingReturn != null) {
+                return "Đơn hàng này đã được hoàn trả rồi";
+            }
+            
+            // Kiểm tra trạng thái đơn hàng
+            Order order = orderRepository.findById(dto.getOrderId()).orElse(null);
+            if (order == null) {
+                return "Không tìm thấy đơn hàng";
+            }
+            
+            if (!"delivered".equals(order.getStatus())) {
+                return "Chỉ cho phép hoàn trả đơn hàng đã giao thành công";
+            }
+            
+            // Gọi method chính để lưu
+            boolean success = createReturnRequest(dto, customerId);
+            return success ? "ok" : "Không thể tạo yêu cầu hoàn trả";
         } catch (Exception e) {
             e.printStackTrace();
             return "Đã xảy ra lỗi khi xử lý dữ liệu yêu cầu hoàn trả";
@@ -565,6 +595,11 @@ public class ReturnRequestService {
     // Lấy chi tiết yêu cầu trả hàng
     public ReturnRequest getReturnRequestDetail(Long id) {
         return returnRequestRepository.findById(id).orElse(null);
+    }
+    
+    // Lấy return request theo orderId
+    public ReturnRequest getReturnRequestByOrderId(Long orderId) {
+        return returnRequestRepository.findByOrderId(orderId);
     }
 
     public List<ReturnRequestDTO> getReturnRequestDTOs(String status) {

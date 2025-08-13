@@ -12,6 +12,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 
 @Repository
 public interface OrderRepository extends JpaRepository<Order, Long> {
@@ -99,6 +100,10 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
     // Đơn hàng giao thất bại gần đây  
     @Query("SELECT o FROM Order o WHERE o.status = 'delivery_failed' AND o.updatedAt > :since")
     List<Order> findRecentDeliveryFailures(@Param("since") LocalDateTime since);
+    
+    // Method để lấy Order với Payments được fetch
+    @Query("SELECT o FROM Order o LEFT JOIN FETCH o.payments WHERE o.orderId = :orderId")
+    Optional<Order> findByIdWithPayments(@Param("orderId") Long orderId);
     
     // Đơn hàng cần attention (pending lâu, delivery failed, return requested)
     @Query("SELECT o FROM Order o WHERE " +

@@ -3,7 +3,6 @@ package com.datn.teeshirt.Service;
 import com.datn.teeshirt.Repository.OrderRepository;
 import com.datn.teeshirt.Repository.ProductVariantRepository;
 import com.datn.teeshirt.Repository.ReturnRequestRepository;
-import com.datn.teeshirt.Repository.PromotionRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -23,9 +22,6 @@ public class NotificationService {
     
     @Autowired
     private ReturnRequestRepository returnRequestRepository;
-    
-    @Autowired
-    private PromotionRepository promotionRepository;
     
     /**
      * Lấy tất cả thông báo hiện tại

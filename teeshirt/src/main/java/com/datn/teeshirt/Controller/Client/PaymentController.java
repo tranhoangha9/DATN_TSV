@@ -219,17 +219,44 @@ public class PaymentController {
             // Tạo đơn hàng với customer thực tế
             var order = orderService.createOrderFromDTO(orderDTO, customer);
             
-            // Tạo payment với trạng thái completed
-            Payment payment = Payment.builder()
-                    .order(order)
-                    .paymentType(Payment.PaymentType.VNPAY)
-                    .amount(new java.math.BigDecimal(amount))
-                    .paymentStatus("completed")
-                    .paymentDate(LocalDateTime.now())
-                    .transactionId(txnRef)
-                    .paymentDetails("Thanh toán VNPay thành công")
-                    .build();
-            paymentRepository.save(payment);
+            // Cập nhật payment thay vì tạo mới - tìm payment pending và cập nhật thành completed
+            System.out.println("=== UPDATING PAYMENT FOR ORDER " + order.getOrderId() + " ===");
+            List<Payment> existingPayments = paymentRepository.findByOrder_OrderId(order.getOrderId());
+            System.out.println("Found " + existingPayments.size() + " existing payments");
+            
+            if (!existingPayments.isEmpty()) {
+                Payment existingPayment = existingPayments.get(0);
+                System.out.println("Payment ID: " + existingPayment.getPaymentId());
+                System.out.println("Old status: " + existingPayment.getPaymentStatus());
+                System.out.println("Old details: " + existingPayment.getPaymentDetails());
+                System.out.println("Old transaction ID: " + existingPayment.getTransactionId());
+                
+                // Cập nhật payment status và thông tin
+                existingPayment.setPaymentStatus("completed");
+                existingPayment.setPaymentDate(LocalDateTime.now());
+                existingPayment.setTransactionId(txnRef);
+                existingPayment.setPaymentDetails("Thanh toán VNPay thành công");
+                paymentRepository.save(existingPayment);
+                
+                System.out.println("Payment updated successfully to completed");
+                System.out.println("New status: " + existingPayment.getPaymentStatus());
+                System.out.println("New details: " + existingPayment.getPaymentDetails());
+                System.out.println("New transaction ID: " + existingPayment.getTransactionId());
+            } else {
+                System.out.println("WARNING: No existing payment found for order " + order.getOrderId());
+                // Fallback: tạo payment mới nếu không tìm thấy
+                Payment payment = Payment.builder()
+                        .order(order)
+                        .paymentType(Payment.PaymentType.VNPAY)
+                        .amount(new java.math.BigDecimal(amount))
+                        .paymentStatus("completed")
+                        .paymentDate(LocalDateTime.now())
+                        .transactionId(txnRef)
+                        .paymentDetails("Thanh toán VNPay thành công")
+                        .build();
+                paymentRepository.save(payment);
+                System.out.println("Created new payment as fallback");
+            }
             
             // Gửi email xác nhận
             if (order.getCustomer() != null && order.getCustomer().getEmail() != null) {

@@ -212,20 +212,35 @@ function renderOrders(orders) {
         const createdAt = formatDateTime(order.createdAt);
         const total = formatCurrency(order.finalAmount);
         
+        // Thông tin thanh toán
+        const paymentInfo = order.paymentType ? `
+            <div class="mt-1">
+                <small class="text-muted">
+                    <i class="fas fa-credit-card me-1"></i>
+                    ${getPaymentTypeVN(order.paymentType)}
+                </small>
+                <br>
+                <span class="badge bg-${getPaymentStatusColor(order.paymentStatus || 'pending')}">
+                    ${getPaymentStatusVN(order.paymentStatus || 'pending')}
+                </span>
+            </div>
+        ` : '';
+        
         tbody.innerHTML += `
             <tr>
                 <td>${idx + 1 + currentPage * pageSize}</td>
-                <td><strong>#ORD${order.orderId}</strong></td>
+                <td><strong>${order.orderId}</strong></td>
                 <td>
                     <div><strong>${customerName}</strong></div>
                     ${customerPhone ? `<small class="text-muted">${customerPhone}</small>` : ''}
                 </td>
                 <td>
-                    <span class="badge ${getStatusColor(order.status)}">${statusVN}</span>
+                    <span class="badge bg-${getStatusColor(order.status)}">${statusVN}</span>
                 </td>
                 <td>${createdAt}</td>
                 <td>
                     <span class="badge bg-${order.orderType === 'online' ? 'info' : 'secondary'}">${orderTypeVN}</span>
+                    ${paymentInfo}
                 </td>
                 <td><strong>${total}</strong></td>
                 <td>

@@ -140,3 +140,170 @@
     text-transform: uppercase;
     letter-spacing: 0.5px;
 }
+
+/* Order Management Styles */
+
+/* Payment Info Card */
+.payment-info-card {
+    border-left: 4px solid #007bff;
+    background-color: #f8f9fa;
+}
+
+.payment-info-card .card-body {
+    padding: 1rem;
+}
+
+/* Refund Info Section */
+.refund-info-section {
+    background: linear-gradient(135deg, #e3f2fd 0%, #bbdefb 100%);
+    border-radius: 8px;
+    padding: 1rem;
+    margin-top: 1rem;
+}
+
+.refund-info-section h6 {
+    color: #1976d2;
+    margin-bottom: 0.75rem;
+}
+
+/* Delivery Failure Modal */
+#deliveryFailureModal .modal-header {
+    background: linear-gradient(135deg, #dc3545 0%, #c82333 100%);
+}
+
+#deliveryFailureModal .alert-danger {
+    border-left: 4px solid #dc3545;
+}
+
+/* Refund Modal */
+#refundModal .modal-header {
+    background: linear-gradient(135deg, #17a2b8 0%, #138496 100%);
+}
+
+#refundModal .alert-info {
+    border-left: 4px solid #17a2b8;
+}
+
+/* Payment Status Badges */
+.badge.bg-success {
+    background-color: #28a745 !important;
+}
+
+.badge.bg-warning {
+    background-color: #ffc107 !important;
+    color: #212529 !important;
+}
+
+.badge.bg-danger {
+    background-color: #dc3545 !important;
+}
+
+.badge.bg-info {
+    background-color: #17a2b8 !important;
+}
+
+.badge.bg-primary {
+    background-color: #007bff !important;
+}
+
+.badge.bg-secondary {
+    background-color: #6c757d !important;
+}
+
+/* Toast Container */
+.toast-container {
+    z-index: 9999;
+}
+
+.toast {
+    min-width: 300px;
+}
+
+.toast.bg-success {
+    background-color: #28a745 !important;
+}
+
+.toast.bg-danger {
+    background-color: #dc3545 !important;
+}
+
+.toast.bg-warning {
+    background-color: #ffc107 !important;
+    color: #212529 !important;
+}
+
+.toast.bg-info {
+    background-color: #17a2b8 !important;
+}
+
+/* Button Group Spacing */
+.btn-group .btn {
+    margin-right: 0.25rem;
+}
+
+.btn-group .btn:last-child {
+    margin-right: 0;
+}
+
+/* Form Controls */
+.form-select:focus,
+.form-control:focus {
+    border-color: #007bff;
+    box-shadow: 0 0 0 0.2rem rgba(0, 123, 255, 0.25);
+}
+
+/* Checkbox Styling */
+.form-check-input:checked {
+    background-color: #007bff;
+    border-color: #007bff;
+}
+
+.form-check-input:disabled {
+    opacity: 0.6;
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+    .payment-info-card .row {
+        flex-direction: column;
+    }
+    
+    .payment-info-card .col-md-6 {
+        margin-bottom: 1rem;
+    }
+    
+    .toast-container {
+        left: 1rem;
+        right: 1rem;
+    }
+    
+    .toast {
+        min-width: auto;
+        width: 100%;
+    }
+}
+
+/* Animation for Modal */
+.modal.fade .modal-dialog {
+    transition: transform 0.3s ease-out;
+    transform: translate(0, -50px);
+}
+
+.modal.show .modal-dialog {
+    transform: none;
+}
+
+/* Hover Effects */
+.btn:hover {
+    transform: translateY(-1px);
+    transition: transform 0.2s ease;
+}
+
+.card:hover {
+    box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+    transition: box-shadow 0.3s ease;
+}
+
+/* Timeline styling đã được di chuyển vào style_order-detail.css */
+
+/* Timeline styling đã được di chuyển vào style_order-detail.css */

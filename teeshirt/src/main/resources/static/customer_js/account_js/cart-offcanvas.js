@@ -30,7 +30,7 @@ async function updateCartBadge() {
         const badge = document.getElementById('cart-badge');
         if (badge) {
             badge.textContent = cartItemQuantity;
-            badge.style.display = cartItemQuantity > 0 ? 'inline-block' : 'none';
+            badge.style.display = cartItemQuantity > 0 ? '' : 'none';
         }
     } catch (error) {
         console.error('Error updating cart badge:', error);

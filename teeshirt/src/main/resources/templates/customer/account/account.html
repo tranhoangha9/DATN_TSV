@@ -18,7 +18,7 @@
   </head>
 
   <body>
-    <main class="container" style="padding-top: 100px">
+    <main class="container" style="padding-top: 20px; padding-bottom: 50px;">
       <div class="row g-3">
         <div
           class="col-3 p-3 nav flex-column nav-pills gap-3"
@@ -546,16 +546,7 @@
                     <input type="text" class="form-control" id="orderSearchInput" placeholder="Tìm kiếm theo mã đơn hàng...">
                   </div>
                 </div>
-                <div class="col-md-6">
-                  <div class="row">
-                    <div class="col-6">
-                      <input type="date" class="form-control" id="dateFromFilter" placeholder="Từ ngày">
-                    </div>
-                    <div class="col-6">
-                      <input type="date" class="form-control" id="dateToFilter" placeholder="Đến ngày">
-                    </div>
-                  </div>
-                </div>
+
               </div>
 
               <!-- Sub-tabs for order history (Updated with new statuses) -->
@@ -621,7 +612,7 @@
                     class="nav-link"
                     id="shipping-tab"
                     data-bs-toggle="tab"
-                    data-bs-target="#shipping"
+                    data-bs-target="#shipped"
                     type="button"
                     role="tab"
                     data-status="shipping"
@@ -731,8 +722,18 @@
                     </div>
                   </div>
                 </div>
-              </div>
-            </div>
+
+                <!-- Returned Orders Tab -->
+                <div class="tab-pane fade" id="returned" role="tabpanel">
+                  <div class="order-list" id="returnedOrders">
+                    <div class="text-center py-5 text-muted">
+                      <i class="fa-solid fa-undo fs-1 mb-3"></i>
+                      <p>Chưa có đơn hàng nào trả hàng</p>
+                    </div>
+                  </div>
+                </div>             
+              </div>            
+             </div>
           </div>
 
           <!-- Modal Chi tiết đơn hàng -->
@@ -884,9 +885,22 @@
                   <form id="returnForm">
                     <input type="hidden" id="returnOrderId" name="orderId" />
                     
+                    <!-- Return Policy Info -->
+                    <div class="mb-4">
+                      <div class="alert alert-warning" role="alert">
+                        <i class="fas fa-exclamation-triangle me-2"></i>
+                        <strong>Chính sách hoàn trả:</strong> Bạn có thể chọn hoàn trả một phần hoặc tất cả sản phẩm trong đơn hàng. </strong>.
+                      </div>
+                    </div>
+                    
                     <!-- Product Selection Section -->
                     <div class="mb-4">
                       <h6 class="fw-bold mb-3">Chọn sản phẩm cần hoàn trả</h6>
+                      <div class="alert alert-light border" role="alert">
+                        <i class="fas fa-lightbulb me-2 text-warning"></i>
+                        <strong>Hướng dẫn:</strong> Tích vào checkbox để chọn sản phẩm cần hoàn trả. 
+                        Bạn có thể chọn hoàn trả một phần hoặc tất cả sản phẩm trong đơn hàng.
+                      </div>
                       <div class="product-selection bg-light rounded-4 p-3">
                         <div class="row g-3">
                           <!-- Danh sách sản phẩm sẽ được render động từ JavaScript -->
@@ -943,19 +957,10 @@
                           ></textarea>
                         </div>
                         <div class="mb-4">
-                          <label class="form-label fw-bold"
-                            >Phương thức hoàn trả</label
-                          >
-                          <select
-                            class="form-select rounded-pill mb-3"
-                            id="returnMethod"
-                            name="returnMethod"
-                            required
-                          >
-                            <option value="">Chọn phương thức hoàn trả</option>
-                            <option value="exchange">Đổi hàng</option>
-                            <option value="refund">Hoàn tiền</option>
-                          </select>
+                          <div class="alert alert-info" role="alert">
+                            <i class="fas fa-info-circle me-2"></i>
+                            <strong>Lưu ý:</strong> Bạn có thể chọn hoàn trả một phần hoặc tất cả sản phẩm trong đơn hàng. </strong>.
+                          </div>
                         </div>
                         <div class="mb-4">
                           <label class="form-label fw-bold"

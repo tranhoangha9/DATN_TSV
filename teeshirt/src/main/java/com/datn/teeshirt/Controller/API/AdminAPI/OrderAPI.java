@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Collectors;
+import java.math.BigDecimal;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
@@ -155,21 +156,136 @@ public class OrderAPI {
             return ResponseEntity.badRequest().body(new ResponseObject("error", "Cập nhật trạng thái thất bại", e.getMessage()));
         }
     }
-
-    @PutMapping("/{orderId}/note")
-    public ResponseEntity<ResponseObject> updateOrderNote(@PathVariable Long orderId, @RequestBody Map<String, String> body) {
+    
+    /**
+     * Xử lý giao hàng thất bại với lý do cụ thể
+     */
+    @PutMapping("/{orderId}/delivery-failed")
+    public ResponseEntity<ResponseObject> handleDeliveryFailure(@PathVariable Long orderId, @RequestBody Map<String, String> body) {
         try {
+            String failureReason = body.get("failureReason");
             String note = body.get("note");
-            if (note == null || note.trim().isEmpty()) {
+            
+            if (failureReason == null || failureReason.trim().isEmpty()) {
+                return ResponseEntity.badRequest().body(new ResponseObject("error", "Lý do giao hàng thất bại không được để trống", null));
+            }
+            
+            // Tạo ghi chú chi tiết
+            String detailedNote = String.format("Lý do: %s. %s", 
+                failureReason, note != null ? note : "");
+            
+            orderService.updateOrderStatus(orderId, "delivery_failed", detailedNote, "admin", false);
+            return ResponseEntity.ok(new ResponseObject("ok", "Xử lý giao hàng thất bại thành công", null));
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(new ResponseObject("error", "Xử lý giao hàng thất bại thất bại", e.getMessage()));
+        }
+    }
+    
+    /**
+     * Lấy lịch sử trạng thái đơn hàng
+     */
+    @GetMapping("/{orderId}/status-history")
+    public ResponseEntity<ResponseObject> getOrderStatusHistory(@PathVariable Long orderId) {
+        try {
+            System.out.println("=== GET ORDER STATUS HISTORY ===");
+            System.out.println("Order ID: " + orderId);
+            
+            // Gọi service để lấy lịch sử trạng thái
+            List<OrderStatus> statusHistory = orderService.getOrderStatusHistory(orderId);
+            System.out.println("Found " + statusHistory.size() + " status records");
+            
+            // Convert to DTO
+            List<Map<String, Object>> historyDTOs = statusHistory.stream()
+                .map(status -> {
+                    Map<String, Object> dto = new HashMap<>();
+                    dto.put("orderStatusId", status.getOrderStatusId());
+                    dto.put("statusName", status.getStatusName());
+                    dto.put("previousStatus", status.getPreviousStatus());
+                    dto.put("updatedBy", status.getUpdatedBy());
+                    dto.put("note", status.getNote());
+                    dto.put("isAutomatic", status.getIsAutomatic());
+                    dto.put("createdAt", status.getCreatedAt());
+                    return dto;
+                })
+                .collect(Collectors.toList());
+            
+            return ResponseEntity.ok(new ResponseObject("ok", "Lấy lịch sử trạng thái thành công", historyDTOs));
+        } catch (Exception e) {
+            System.out.println("ERROR in getOrderStatusHistory: " + e.getMessage());
+            e.printStackTrace();
+            return ResponseEntity.badRequest().body(new ResponseObject("error", "Lấy lịch sử trạng thái thất bại: " + e.getMessage(), null));
+        }
+    }
+    
+    /**
+     * Cập nhật ghi chú đơn hàng
+     */
+    @PutMapping("/{orderId}/note")
+    public ResponseEntity<ResponseObject> updateOrderNote(@PathVariable Long orderId, @RequestBody Map<String, Object> body) {
+        try {
+            System.out.println("=== UPDATE ORDER NOTE ===");
+            System.out.println("Order ID: " + orderId);
+            System.out.println("Request body: " + body);
+            
+            String newNote = (String) body.get("note");
+            if (newNote == null || newNote.trim().isEmpty()) {
                 return ResponseEntity.badRequest().body(new ResponseObject("error", "Ghi chú không được để trống", null));
             }
             
-            orderService.updateOrderNote(orderId, note.trim());
-            return ResponseEntity.ok(new ResponseObject("ok", "Cập nhật ghi chú thành công", null));
+            // Gọi service để cập nhật ghi chú
+            orderService.updateOrderNote(orderId, newNote.trim());
+            System.out.println("Order note updated successfully");
+            
+            return ResponseEntity.ok(new ResponseObject("ok", "Ghi chú đã được cập nhật thành công", null));
         } catch (Exception e) {
+            System.out.println("ERROR in updateOrderNote: " + e.getMessage());
+            e.printStackTrace();
             return ResponseEntity.badRequest().body(new ResponseObject("error", "Cập nhật ghi chú thất bại: " + e.getMessage(), null));
         }
     }
+    
+    /**
+     * Xử lý hoàn tiền cho đơn hàng đã thanh toán online
+     */
+    @PostMapping("/{orderId}/refund")
+    public ResponseEntity<ResponseObject> processRefund(@PathVariable Long orderId, @RequestBody Map<String, Object> body) {
+        try {
+            System.out.println("=== REFUND DEBUG ===");
+            System.out.println("Order ID: " + orderId);
+            System.out.println("Request body: " + body);
+            
+            // Đơn giản hóa - chỉ cần xác nhận hoàn tiền
+            String reason = "Đã hoàn tiền cho khách hàng";
+            String note = "Xác nhận hoàn tiền thành công";
+            
+            System.out.println("Processing refund with reason: " + reason);
+            
+            // Gọi service để cập nhật trạng thái payment
+            orderService.processRefund(orderId, BigDecimal.ZERO, reason, "admin");
+            System.out.println("Refund processed successfully");
+            
+            return ResponseEntity.ok(new ResponseObject("ok", "Xác nhận hoàn tiền thành công", null));
+        } catch (Exception e) {
+            System.out.println("ERROR in processRefund: " + e.getMessage());
+            e.printStackTrace();
+            return ResponseEntity.badRequest().body(new ResponseObject("error", "Xác nhận hoàn tiền thất bại: " + e.getMessage(), null));
+        }
+    }
+    
+    /**
+     * Lấy thông tin payment của đơn hàng
+     */
+    @GetMapping("/{orderId}/payment-info")
+    public ResponseEntity<ResponseObject> getOrderPaymentInfo(@PathVariable Long orderId) {
+        try {
+            Map<String, Object> paymentInfo = orderService.getOrderPaymentInfo(orderId);
+            return ResponseEntity.ok(new ResponseObject("ok", "Lấy thông tin payment thành công", paymentInfo));
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(new ResponseObject("error", "Lấy thông tin payment thất bại", e.getMessage()));
+        }
+    }
+
+    // Method updateOrderNote cũ đã được thay thế bằng method mới ở trên
 
     @GetMapping("/debug/{orderId}")
     public ResponseEntity<ResponseObject> debugOrder(@PathVariable Long orderId) {
@@ -264,45 +380,7 @@ public class OrderAPI {
         }
     }
 
-    @GetMapping("/{orderId}/status-history")
-    public ResponseEntity<ResponseObject> getOrderStatusHistory(@PathVariable Long orderId) {
-        try {
-            System.out.println("=== DEBUG: Getting status history for orderId: " + orderId + " ===");
-            
-            // Kiểm tra xem order có tồn tại không
-            Order order = orderService.getOrderById(orderId).orElse(null);
-            if (order == null) {
-                System.out.println("=== DEBUG: Order not found ===");
-                return ResponseEntity.badRequest().body(new ResponseObject("error", "Không tìm thấy đơn hàng", null));
-            }
-            System.out.println("=== DEBUG: Order found, status: " + order.getStatus() + " ===");
-            
-            List<OrderStatus> statusHistory = orderService.getOrderStatusHistory(orderId);
-            System.out.println("=== DEBUG: Status history count: " + statusHistory.size() + " ===");
-            
-            // Convert to DTO to avoid circular reference
-            List<Map<String, Object>> statusHistoryDTOs = statusHistory.stream()
-                    .map(status -> {
-                        Map<String, Object> statusDTO = new HashMap<>();
-                        statusDTO.put("orderStatusId", status.getOrderStatusId());
-                        statusDTO.put("statusName", status.getStatusName());
-                        statusDTO.put("previousStatus", status.getPreviousStatus());
-                        statusDTO.put("note", status.getNote());
-                        statusDTO.put("updatedBy", status.getUpdatedBy());
-                        statusDTO.put("isAutomatic", status.getIsAutomatic());
-                        statusDTO.put("createdAt", status.getCreatedAt());
-                        return statusDTO;
-                    })
-                    .collect(Collectors.toList());
-            
-            System.out.println("=== DEBUG: Returning " + statusHistoryDTOs.size() + " status history items ===");
-            return ResponseEntity.ok(new ResponseObject("ok", "Lấy lịch sử trạng thái thành công", statusHistoryDTOs));
-        } catch (Exception e) {
-            System.out.println("=== DEBUG: Exception occurred: " + e.getMessage() + " ===");
-            e.printStackTrace();
-            return ResponseEntity.badRequest().body(new ResponseObject("error", "Lỗi khi lấy lịch sử trạng thái", e.getMessage()));
-        }
-    }
+    // Method getOrderStatusHistory duplicate đã được xóa - sử dụng method ở trên
 
     @GetMapping("/{orderId}/available-statuses")
     public ResponseEntity<ResponseObject> getAvailableNextStatuses(@PathVariable Long orderId) {

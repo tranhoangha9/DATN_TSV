@@ -1,5 +1,6 @@
 <!DOCTYPE html>
-<html lang="vi" th:replace="~{/customer/layout/layout::view(title=~{::title}, content=~{::main}, styles=~{::styles}, scripts=~{::scripts})}">
+<html lang="vi"
+    th:replace="~{/customer/layout/layout::view(title=~{::title}, content=~{::main}, styles=~{::styles}, scripts=~{::scripts})}">
 
 <head>
     <meta charset="UTF-8">
@@ -7,44 +8,52 @@
     <title>Trang Chủ | Tee Shirt Vibe</title>
     <th:block th:fragment="styles">
         <link rel="stylesheet" href="/customer_css/style_index.css">
+        <link rel="stylesheet" href="https://unpkg.com/flickity@2/dist/flickity.min.css">
     </th:block>
 </head>
+
 <body>
     <main class="home-page">
         <!-- banner -->
-        <div class="banner">
-            <div id="carouselExampleIndicators" class="carousel slide" data-bs-ride="carousel">
-                <div class="carousel-indicators">
-                    <button type="button" data-bs-target="#carouselExampleIndicators" data-bs-slide-to="0"
-                        class="active" aria-current="true" aria-label="Slide 1"></button>
-                    <button type="button" data-bs-target="#carouselExampleIndicators" data-bs-slide-to="1"
-                        aria-label="Slide 2"></button>
-                    <button type="button" data-bs-target="#carouselExampleIndicators" data-bs-slide-to="2"
-                        aria-label="Slide 3"></button>
-                </div>
-                <div class="carousel-inner">
-                    <div class="carousel-item active">
-                        <img src="/images/slide-01.jpg" class="d-block w-100" alt="...">
+        <section class="carousel"
+            data-flickity='{ "autoPlay": 3000, "wrapAround": true, "pageDots": true, "prevNextButtons": false }'>
+            <div class="carousel-cell">
+                <div class="banner">
+                    <div class="banner-image">
+                        <img src="/images/slide-01.jpg" alt="Banner">
                     </div>
-                    <div class="carousel-item">
-                        <img src="/images/slide-06.jpg" class="d-block w-100" alt="...">
-                    </div>
-                    <div class="carousel-item">
-                        <img src="/images/slide-03.jpg" class="d-block w-100" alt="...">
+                    <div class="banner-content">
+                        <span class="banner-content_1">Spring - Summer 2025</span>
+                        <span class="banner-content_2">Lookbook Collection</span>
+                        <a href="#" class="btn-shopping-now">Shopping Now</a>
                     </div>
                 </div>
-                <button class="carousel-control-prev" type="button" data-bs-target="#carouselExampleIndicators"
-                    data-bs-slide="prev">
-                    <span class="carousel-control-prev-icon" aria-hidden="true"></span>
-                    <span class="visually-hidden">Previous</span>
-                </button>
-                <button class="carousel-control-next" type="button" data-bs-target="#carouselExampleIndicators"
-                    data-bs-slide="next">
-                    <span class="carousel-control-next-icon" aria-hidden="true"></span>
-                    <span class="visually-hidden">Next</span>
-                </button>
             </div>
-        </div>
+            <div class="carousel-cell">
+                <div class="banner">
+                    <div class="banner-image">
+                        <img src="/images/slide-03.jpg" alt="Banner">
+                    </div>
+                    <div class="banner-content">
+                        <span class="banner-content_1">Spring - Summer 2025</span>
+                        <span class="banner-content_2">Lookbook Collection</span>
+                        <a href="#" class="btn-shopping-now">Shopping Now</a>
+                    </div>
+                </div>
+            </div>
+            <div class="carousel-cell">
+                <div class="banner">
+                    <div class="banner-image">
+                        <img src="/images/slide-06.jpg" alt="Banner">
+                    </div>
+                    <div class="banner-content">
+                        <span class="banner-content_1">Spring - Summer 2025</span>
+                        <span class="banner-content_2">Lookbook Collection</span>
+                        <a href="#" class="btn-shopping-now">Shopping Now</a>
+                    </div>
+                </div>
+            </div>
+        </section>
         <section class="container mt-5">
             <section class="new-product">
                 <h2 class="text-left new-product-header">Sản phẩm mới</h2>
@@ -53,25 +62,31 @@
                         <!-- Sản phẩm -->
                         <div class="product col">
                             <div class="product-pic hov-img0">
-                                <img th:src="${product.images != null and #lists.size(product.images) > 0 ? product.images[0].imageUrl : '/images/no-image.png'}" alt="IMG-PRODUCT">
+                                <img th:src="${product.images != null and #lists.size(product.images) > 0 ? product.images[0].imageUrl : '/images/no-image.png'}"
+                                    alt="IMG-PRODUCT">
                                 <a href="#" class="product-btn">Quick View</a>
                             </div>
                             <div class="product-txt">
                                 <div class="product-txt-child1 flex-col-l">
                                     <a th:href="@{|/product/detail/${product.productId}|}"
-                                       class="stext-104 cl4 hov-cl1 trans-04 js-name-b2 p-b-6" th:text="${product.name}"></a>
+                                        class="stext-104 cl4 hov-cl1 trans-04 js-name-b2 p-b-6"
+                                        th:text="${product.name}"></a>
                                     <span class="stext-105 cl3"
                                         th:if="${product.finalPrice != null and product.finalPrice < product.basePrice}"
                                         style="color: red; font-weight: bold;"
-                                        th:text="${#numbers.formatDecimal(product.finalPrice, 0, 'COMMA', 0, 'POINT') + ' VNĐ'}">Giá sau giảm</span>
+                                        th:text="${#numbers.formatDecimal(product.finalPrice, 0, 'COMMA', 0, 'POINT') + ' VNĐ'}">Giá
+                                        sau giảm</span>
                                     <span class="stext-105 cl3"
                                         th:if="${product.finalPrice == null or product.finalPrice >= product.basePrice}"
-                                        th:text="${#numbers.formatDecimal(product.basePrice, 0, 'COMMA', 0, 'POINT') + ' VNĐ'}">Giá sản phẩm</span>
+                                        th:text="${#numbers.formatDecimal(product.basePrice, 0, 'COMMA', 0, 'POINT') + ' VNĐ'}">Giá
+                                        sản phẩm</span>
                                     <span class="stext-105 cl3 text-decoration-line-through ms-2"
                                         th:if="${product.finalPrice != null and product.finalPrice < product.basePrice}"
                                         style="color: #888;"
-                                        th:text="${#numbers.formatDecimal(product.basePrice, 0, 'COMMA', 0, 'POINT') + ' VNĐ'}">Giá gốc</span>
-                                    <span class="stext-105 cl3" th:if="${product.variants == null or #lists.size(product.variants) == 0}">
+                                        th:text="${#numbers.formatDecimal(product.basePrice, 0, 'COMMA', 0, 'POINT') + ' VNĐ'}">Giá
+                                        gốc</span>
+                                    <span class="stext-105 cl3"
+                                        th:if="${product.variants == null or #lists.size(product.variants) == 0}">
                                         Liên hệ
                                     </span>
                                 </div>
@@ -93,25 +108,31 @@
                         <!-- Sản phẩm -->
                         <div class="product col">
                             <div class="product-pic hov-img0">
-                                <img th:src="${product.images != null and #lists.size(product.images) > 0 ? product.images[0].imageUrl : '/images/no-image.png'}" alt="IMG-PRODUCT">
+                                <img th:src="${product.images != null and #lists.size(product.images) > 0 ? product.images[0].imageUrl : '/images/no-image.png'}"
+                                    alt="IMG-PRODUCT">
                                 <a href="#" class="product-btn">Quick View</a>
                             </div>
                             <div class="product-txt">
                                 <div class="product-txt-child1 flex-col-l">
                                     <a th:href="@{|/product/detail/${product.productId}|}"
-                                       class="stext-104 cl4 hov-cl1 trans-04 js-name-b2 p-b-6" th:text="${product.name}"></a>
+                                        class="stext-104 cl4 hov-cl1 trans-04 js-name-b2 p-b-6"
+                                        th:text="${product.name}"></a>
                                     <span class="stext-105 cl3"
                                         th:if="${product.finalPrice != null and product.finalPrice < product.basePrice}"
                                         style="color: red; font-weight: bold;"
-                                        th:text="${#numbers.formatDecimal(product.finalPrice, 0, 'COMMA', 0, 'POINT') + ' VNĐ'}">Giá sau giảm</span>
+                                        th:text="${#numbers.formatDecimal(product.finalPrice, 0, 'COMMA', 0, 'POINT') + ' VNĐ'}">Giá
+                                        sau giảm</span>
                                     <span class="stext-105 cl3"
                                         th:if="${product.finalPrice == null or product.finalPrice >= product.basePrice}"
-                                        th:text="${#numbers.formatDecimal(product.basePrice, 0, 'COMMA', 0, 'POINT') + ' VNĐ'}">Giá sản phẩm</span>
+                                        th:text="${#numbers.formatDecimal(product.basePrice, 0, 'COMMA', 0, 'POINT') + ' VNĐ'}">Giá
+                                        sản phẩm</span>
                                     <span class="stext-105 cl3 text-decoration-line-through ms-2"
                                         th:if="${product.finalPrice != null and product.finalPrice < product.basePrice}"
                                         style="color: #888;"
-                                        th:text="${#numbers.formatDecimal(product.basePrice, 0, 'COMMA', 0, 'POINT') + ' VNĐ'}">Giá gốc</span>
-                                    <span class="stext-105 cl3" th:if="${product.variants == null or #lists.size(product.variants) == 0}">
+                                        th:text="${#numbers.formatDecimal(product.basePrice, 0, 'COMMA', 0, 'POINT') + ' VNĐ'}">Giá
+                                        gốc</span>
+                                    <span class="stext-105 cl3"
+                                        th:if="${product.variants == null or #lists.size(product.variants) == 0}">
                                         Liên hệ
                                     </span>
                                 </div>
@@ -133,25 +154,31 @@
                         <!-- Sản phẩm -->
                         <div class="product col">
                             <div class="product-pic hov-img0">
-                                <img th:src="${product.images != null and #lists.size(product.images) > 0 ? product.images[0].imageUrl : '/images/no-image.png'}" alt="IMG-PRODUCT">
+                                <img th:src="${product.images != null and #lists.size(product.images) > 0 ? product.images[0].imageUrl : '/images/no-image.png'}"
+                                    alt="IMG-PRODUCT">
                                 <a href="#" class="product-btn">Quick View</a>
                             </div>
                             <div class="product-txt">
                                 <div class="product-txt-child1 flex-col-l">
                                     <a th:href="@{|/product/detail/${product.productId}|}"
-                                       class="stext-104 cl4 hov-cl1 trans-04 js-name-b2 p-b-6" th:text="${product.name}"></a>
+                                        class="stext-104 cl4 hov-cl1 trans-04 js-name-b2 p-b-6"
+                                        th:text="${product.name}"></a>
                                     <span class="stext-105 cl3"
                                         th:if="${product.finalPrice != null and product.finalPrice < product.basePrice}"
                                         style="color: red; font-weight: bold;"
-                                        th:text="${#numbers.formatDecimal(product.finalPrice, 0, 'COMMA', 0, 'POINT') + ' VNĐ'}">Giá sau giảm</span>
+                                        th:text="${#numbers.formatDecimal(product.finalPrice, 0, 'COMMA', 0, 'POINT') + ' VNĐ'}">Giá
+                                        sau giảm</span>
                                     <span class="stext-105 cl3"
                                         th:if="${product.finalPrice == null or product.finalPrice >= product.basePrice}"
-                                        th:text="${#numbers.formatDecimal(product.basePrice, 0, 'COMMA', 0, 'POINT') + ' VNĐ'}">Giá sản phẩm</span>
+                                        th:text="${#numbers.formatDecimal(product.basePrice, 0, 'COMMA', 0, 'POINT') + ' VNĐ'}">Giá
+                                        sản phẩm</span>
                                     <span class="stext-105 cl3 text-decoration-line-through ms-2"
                                         th:if="${product.finalPrice != null and product.finalPrice < product.basePrice}"
                                         style="color: #888;"
-                                        th:text="${#numbers.formatDecimal(product.basePrice, 0, 'COMMA', 0, 'POINT') + ' VNĐ'}">Giá gốc</span>
-                                    <span class="stext-105 cl3" th:if="${product.variants == null or #lists.size(product.variants) == 0}">
+                                        th:text="${#numbers.formatDecimal(product.basePrice, 0, 'COMMA', 0, 'POINT') + ' VNĐ'}">Giá
+                                        gốc</span>
+                                    <span class="stext-105 cl3"
+                                        th:if="${product.variants == null or #lists.size(product.variants) == 0}">
                                         Liên hệ
                                     </span>
                                 </div>
@@ -166,7 +193,7 @@
                     </th:block>
                 </div>
             </section>
-            <section class="special" style="margin-top: 70px;">
+            <section class="special mt-5 mb-5">
                 <h2 class="text-center mb-5">Tại sao chọn Tee Shirt Vibe?</h2>
                 <div class="row text-center">
                     <!-- Đặc trưng 1 -->
@@ -206,6 +233,7 @@
         </section>
     </main>
     <th:block th:fragment="scripts">
+        <script src="https://unpkg.com/flickity@2/dist/flickity.pkgd.min.js"></script>
     </th:block>
 </body>
 

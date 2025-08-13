@@ -19,19 +19,19 @@ const initApp = () => {
         });
     }
 
-    // Header scroll effect
-    const header = document.getElementById('main-header');
-    if (header) {
-        window.addEventListener('scroll', function () {
-            if (window.scrollY > 50) {
-                header.classList.add('scrolled');
-                header.classList.remove('transparent-header');
-            } else {
-                header.classList.remove('scrolled');
-                header.classList.add('transparent-header');
-            }
-        });
-    }
+    // // Header scroll effect
+    // const header = document.getElementById('main-header');
+    // if (header) {
+    //     window.addEventListener('scroll', function () {
+    //         if (window.scrollY > 50) {
+    //             header.classList.add('scrolled');
+    //             header.classList.remove('transparent-header');
+    //         } else {
+    //             header.classList.remove('scrolled');
+    //             header.classList.add('transparent-header');
+    //         }
+    //     });
+    // }
 
     // Search functionality
     const button = document.getElementById("btn-search-product");

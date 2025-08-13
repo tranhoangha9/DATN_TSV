@@ -113,6 +113,103 @@ public class OrderService {
     public Optional<Order> getOrderById(Long orderId) {
         return orderRepository.findById(orderId);
     }
+    
+    @Transactional(readOnly = true)
+    public Optional<Order> getOrderByIdWithPayments(Long orderId) {
+        Optional<Order> orderOpt = orderRepository.findByIdWithPayments(orderId);
+        
+        if (orderOpt.isPresent()) {
+            Order order = orderOpt.get();
+            System.out.println("=== ORDER FETCH DEBUG ===");
+            System.out.println("Order ID: " + order.getOrderId());
+            System.out.println("Order Status: " + order.getStatus());
+            System.out.println("Order Type: " + order.getOrderType());
+            System.out.println("Payments Count: " + (order.getPayments() != null ? order.getPayments().size() : "null"));
+            
+            if (order.getPayments() != null && !order.getPayments().isEmpty()) {
+                var payment = order.getPayments().get(0);
+                System.out.println("First Payment ID: " + payment.getPaymentId());
+                System.out.println("First Payment Type: " + payment.getPaymentType());
+                System.out.println("First Payment Status: " + payment.getPaymentStatus());
+                System.out.println("First Payment Amount: " + payment.getAmount());
+            }
+            System.out.println("=== ORDER FETCH DEBUG END ===");
+        }
+        
+        return orderOpt;
+    }
+    
+    // Method helper để lấy payment đúng cho order
+    private Payment getBestPaymentForOrder(Order order) {
+        if (order.getPayments() == null || order.getPayments().isEmpty()) {
+            return null;
+        }
+        
+        // Ưu tiên 1: Payment có status completed
+        var completedPayment = order.getPayments().stream()
+            .filter(p -> "completed".equals(p.getPaymentStatus()))
+            .findFirst();
+        
+        if (completedPayment.isPresent()) {
+            System.out.println("Found completed payment: " + completedPayment.get().getPaymentId());
+            return completedPayment.get();
+        }
+        
+        // Ưu tiên 2: Payment có paymentDate (đã được xử lý)
+        var processedPayment = order.getPayments().stream()
+            .filter(p -> p.getPaymentDate() != null)
+            .max((p1, p2) -> p1.getPaymentDate().compareTo(p2.getPaymentDate()));
+        
+        if (processedPayment.isPresent()) {
+            System.out.println("Found processed payment: " + processedPayment.get().getPaymentId());
+            return processedPayment.get();
+        }
+        
+        // Ưu tiên 3: Payment mới nhất (theo ID)
+        var latestPayment = order.getPayments().stream()
+            .max((p1, p2) -> p1.getPaymentId().compareTo(p2.getPaymentId()));
+        
+        if (latestPayment.isPresent()) {
+            System.out.println("Found latest payment: " + latestPayment.get().getPaymentId());
+            return latestPayment.get();
+        }
+        
+        // Fallback: Payment đầu tiên
+        var firstPayment = order.getPayments().get(0);
+        System.out.println("Using first payment: " + firstPayment.getPaymentId());
+        return firstPayment;
+    }
+    
+    // Method test để kiểm tra payment trực tiếp
+    public void debugPaymentForOrder(Long orderId) {
+        System.out.println("=== DIRECT PAYMENT DEBUG ===");
+        System.out.println("Checking payment for Order ID: " + orderId);
+        
+        Optional<Order> orderOpt = orderRepository.findByIdWithPayments(orderId);
+        if (orderOpt.isPresent()) {
+            Order order = orderOpt.get();
+            System.out.println("Order found: " + order.getOrderId());
+            
+            if (order.getPayments() != null && !order.getPayments().isEmpty()) {
+                System.out.println("Payments found: " + order.getPayments().size());
+                order.getPayments().forEach(payment -> {
+                    System.out.println("--- Payment Details ---");
+                    System.out.println("Payment ID: " + payment.getPaymentId());
+                    System.out.println("Payment Type: " + payment.getPaymentType());
+                    System.out.println("Payment Status: " + payment.getPaymentStatus());
+                    System.out.println("Payment Amount: " + payment.getAmount());
+                    System.out.println("Transaction ID: " + payment.getTransactionId());
+                    System.out.println("Payment Date: " + payment.getPaymentDate());
+                    System.out.println("Payment Details: " + payment.getPaymentDetails());
+                });
+            } else {
+                System.out.println("No payments found for this order");
+            }
+        } else {
+            System.out.println("Order not found");
+        }
+        System.out.println("=== DIRECT PAYMENT DEBUG END ===");
+    }
 
     public List<Order> getOrdersByCustomerId(Long customerId) {
         return orderRepository.findByCustomerCustomerId(customerId);
@@ -412,15 +509,14 @@ public class OrderService {
             case "delivered":
                 // Set delivered date và return deadline vào Orders.note
                 orderTrackingService.markDelivered(order.getOrderId(), updatedBy);
-                
+     
                 // Cập nhật COD payment status
                 updateCODPaymentStatus(order);
                 break;
                 
             case "delivery_failed":
-                // Lưu thông tin giao hàng thất bại
-                String failureReason = note != null ? note : "Không rõ lý do";
-                orderTrackingService.markDeliveryFailed(order.getOrderId(), failureReason, updatedBy);
+                // Xử lý giao hàng thất bại mới
+                handleDeliveryFailure(order, note, updatedBy);
                 break;
                 
             case "cancelled":
@@ -435,6 +531,45 @@ public class OrderService {
                 returnInventoryToStock(order, "Trả hàng");
                 break;
         }
+    }
+    
+    /**
+     * Xử lý giao hàng thất bại với logic mới
+     */
+    private void handleDeliveryFailure(Order order, String note, String updatedBy) {
+        // Lưu thông tin giao hàng thất bại
+        String failureReason = note != null ? note : "Không rõ lý do";
+        orderTrackingService.markDeliveryFailed(order.getOrderId(), failureReason, updatedBy);
+        
+        // Phân tích lý do để quyết định có trả kho hay không
+        if (shouldReturnToStockForDeliveryFailure(note)) {
+            returnInventoryToStock(order, "Giao hàng thất bại: " + failureReason);
+        }
+    }
+    
+    /**
+     * Kiểm tra xem có nên trả kho khi giao hàng thất bại không
+     */
+    private boolean shouldReturnToStockForDeliveryFailure(String note) {
+        if (note == null || note.trim().isEmpty()) {
+            return false;
+        }
+        
+        String lowerNote = note.toLowerCase();
+        
+        // Các lý do KHÔNG trả kho
+        if (lowerNote.contains("mất hàng") || lowerNote.contains("lost")) {
+            return false;
+        }
+        
+        // Các lý do CÓ trả kho
+        if (lowerNote.contains("khách từ chối") || lowerNote.contains("customer refused") ||
+            lowerNote.contains("lý do khác") || lowerNote.contains("other")) {
+            return true;
+        }
+        
+        // Mặc định không trả kho
+        return false;
     }
     
     /**
@@ -473,9 +608,7 @@ public class OrderService {
         updateOrderStatus(orderId, "cancelled", reason, "admin", false);
     }
 
-    public List<OrderStatus> getOrderStatusHistory(Long orderId) {
-        return orderStatusRepository.findByOrderOrderIdOrderByCreatedAtDesc(orderId);
-    }
+    // Method getOrderStatusHistory đã được định nghĩa ở cuối file
 
     public OrderStatusEnum getOrderStatusEnum(String status) {
         return OrderStatusEnum.fromCode(status);
@@ -693,17 +826,50 @@ public class OrderService {
             dto.setShippingFullAddress(fullAddress);
         }
         
-        // Payment info
+        // Payment info - Sử dụng method helper để lấy payment đúng
         if (order.getPayments() != null && !order.getPayments().isEmpty()) {
-            var payment = order.getPayments().get(0);
-            dto.setPaymentType(payment.getPaymentType().name());
-            dto.setPaymentStatus(payment.getPaymentStatus());
+            var payment = getBestPaymentForOrder(order);
+            
+            // Debug log chi tiết trước khi set
+            System.out.println("=== PAYMENT DEBUG START ===");
+            System.out.println("Order ID: " + order.getOrderId());
+            System.out.println("Total Payments: " + order.getPayments().size());
+            System.out.println("Selected Payment ID: " + payment.getPaymentId());
+            System.out.println("Selected Payment Status: " + payment.getPaymentStatus());
+            System.out.println("Raw Payment Type: " + payment.getPaymentType());
+            System.out.println("Raw Payment Status: " + payment.getPaymentStatus());
+            System.out.println("Payment Amount: " + payment.getAmount());
+            System.out.println("Transaction ID: " + payment.getTransactionId());
+            System.out.println("Payment Date: " + payment.getPaymentDate());
+            System.out.println("Payment Details: " + payment.getPaymentDetails());
+            
+            // Sửa lỗi: PaymentType là enum, cần lấy code thay vì name
+            String paymentTypeCode = payment.getPaymentType().getCode();
+            String paymentStatus = payment.getPaymentStatus();
+            
+            System.out.println("Processed Payment Type Code: " + paymentTypeCode);
+            System.out.println("Processed Payment Status: " + paymentStatus);
+            System.out.println("=== PAYMENT DEBUG END ===");
+            
+            dto.setPaymentType(paymentTypeCode);
+            dto.setPaymentStatus(paymentStatus);
             dto.setPaymentAmount(payment.getAmount());
+            dto.setPaymentDate(payment.getPaymentDate());
+            dto.setTransactionId(payment.getTransactionId());
+            dto.setPaymentDetails(payment.getPaymentDetails());
         } else {
             // Nếu không có payment record, set null để frontend xử lý
+            System.out.println("=== PAYMENT DEBUG - NO PAYMENTS ===");
+            System.out.println("Order ID: " + order.getOrderId() + " - No payment records found");
+            System.out.println("Order payments list: " + order.getPayments());
+            System.out.println("=== PAYMENT DEBUG END ===");
+            
             dto.setPaymentType(null);
             dto.setPaymentStatus(null);
             dto.setPaymentAmount(null);
+            dto.setPaymentDate(null);
+            dto.setTransactionId(null);
+            dto.setPaymentDetails(null);
         }
         
         // Order items
@@ -922,5 +1088,166 @@ public class OrderService {
             provinceCache.put(provinceId, "Không xác định");
             return "Không xác định";
         }
+    }
+
+    /**
+     * Xử lý hoàn tiền cho đơn hàng đã thanh toán online
+     */
+    @Transactional
+    public void processRefund(Long orderId, BigDecimal refundAmount, String reason, String processedBy) {
+        System.out.println("=== PROCESS REFUND DEBUG ===");
+        System.out.println("Order ID: " + orderId);
+        System.out.println("Refund Amount: " + refundAmount);
+        System.out.println("Reason: " + reason);
+        System.out.println("Processed By: " + processedBy);
+        
+        Order order = orderRepository.findById(orderId)
+                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy đơn hàng"));
+        
+        System.out.println("Order found: " + order.getOrderId());
+        System.out.println("Order Type: " + order.getOrderType());
+        System.out.println("Order Status: " + order.getStatus());
+        
+        // Kiểm tra đơn hàng có thể hoàn tiền không
+        System.out.println("Checking if order can be refunded...");
+        if (!canRefund(order)) {
+            System.out.println("ERROR: Order cannot be refunded");
+            throw new IllegalArgumentException("Đơn hàng không thể hoàn tiền");
+        }
+        
+        // Cập nhật trạng thái payment
+        System.out.println("Updating payment status...");
+        List<Payment> payments = paymentRepository.findByOrder_OrderId(orderId);
+        System.out.println("Found payments: " + payments.size());
+        
+        if (!payments.isEmpty()) {
+            // Lấy payment duy nhất của order
+            Payment payment = payments.get(0);
+            System.out.println("Payment ID: " + payment.getPaymentId());
+            System.out.println("Old Payment Status: " + payment.getPaymentStatus());
+            
+            payment.setPaymentStatus("refunded");
+            System.out.println("New Payment Status: " + payment.getPaymentStatus());
+            
+            // Lưu thông tin hoàn tiền vào note thay vì các trường mới
+            String refundNote = String.format( "Hoàn tiền: " + payment.getAmount() + " VNĐ. Lý do:  " + reason + ". Bởi: " + processedBy);
+            System.out.println("Refund Note: " + refundNote);
+            
+            String oldDetails = payment.getPaymentDetails();
+            String newDetails = (oldDetails != null ? oldDetails + "\n" : "") + refundNote;
+            payment.setPaymentDetails(newDetails);
+            
+            paymentRepository.save(payment);
+            System.out.println("Payment updated successfully");
+        } else {
+            System.out.println("WARNING: No payments found for order");
+        }
+        
+        // Cập nhật ghi chú đơn hàng
+        String refundNote = String.format("Đã hoàn tiền: %s VNĐ. Lý do: %s", 
+            refundAmount, reason);
+        updateOrderNote(orderId, refundNote);
+    }
+    
+    /**
+     * Kiểm tra đơn hàng có thể hoàn tiền không
+     */
+    private boolean canRefund(Order order) {
+        System.out.println("=== CAN REFUND DEBUG ===");
+        System.out.println("Order ID: " + order.getOrderId());
+        System.out.println("Order Type: " + order.getOrderType());
+        System.out.println("Order Status: " + order.getStatus());
+        
+        // Kiểm tra đơn hàng có thể hoàn tiền không
+        // - Đã thanh toán online (VNPay)
+        // - Chưa hoàn tiền
+        // - Chỉ cho phép hoàn tiền khi giao hàng thất bại
+        
+        if (order.getOrderType() == null || !"online".equals(order.getOrderType())) {
+            System.out.println("CAN REFUND: false - Order type is not online");
+            return false;
+        }
+        
+        // Kiểm tra trạng thái đơn hàng - chỉ cho phép hoàn tiền khi giao hàng thất bại
+        String orderStatus = order.getStatus();
+        if (!"delivery_failed".equals(orderStatus)) {
+            System.out.println("CAN REFUND: false - Order status is not delivery_failed (current: " + orderStatus + ")");
+            return false;
+        }
+        
+        // Kiểm tra payment status - mỗi order chỉ có 1 payment
+        List<Payment> payments = paymentRepository.findByOrder_OrderId(order.getOrderId());
+        System.out.println("Total payments found: " + payments.size());
+        
+        if (payments.isEmpty()) {
+            System.out.println("CAN REFUND: false - No payments found");
+            return false;
+        }
+        
+        // Lấy payment duy nhất của order
+        Payment payment = payments.get(0);
+        System.out.println("Payment ID: " + payment.getPaymentId());
+        System.out.println("Payment Status: " + payment.getPaymentStatus());
+        System.out.println("Payment Type: " + payment.getPaymentType());
+        System.out.println("Payment Amount: " + payment.getAmount());
+        System.out.println("Payment Date: " + payment.getPaymentDate());
+        
+        // Kiểm tra đã thanh toán VNPay thành công và chưa hoàn tiền
+        if (!"completed".equalsIgnoreCase(payment.getPaymentStatus())) {
+            System.out.println("CAN REFUND: false - Payment not completed");
+            return false;
+        }
+        
+        // Kiểm tra payment type phải là VNPAY
+        if (payment.getPaymentType() != Payment.PaymentType.VNPAY) {
+            System.out.println("CAN REFUND: false - Payment type is not VNPAY (current: " + payment.getPaymentType() + ")");
+            return false;
+        }
+        
+        // Tất cả điều kiện đều thỏa mãn
+        System.out.println("CAN REFUND: true - All conditions met");
+        System.out.println("✓ Order type: online");
+        System.out.println("✓ Order status: delivery_failed");
+        System.out.println("✓ Payment status: completed");
+        System.out.println("✓ Payment type: VNPAY");
+        return true;
+    }
+    
+    /**
+     * Lấy lịch sử trạng thái đơn hàng
+     */
+    public List<OrderStatus> getOrderStatusHistory(Long orderId) {
+        return orderStatusRepository.findByOrderOrderIdOrderByCreatedAtDesc(orderId);
+    }
+    
+    /**
+     * Lấy thông tin payment của đơn hàng
+     */
+    public Map<String, Object> getOrderPaymentInfo(Long orderId) {
+        Order order = orderRepository.findById(orderId)
+                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy đơn hàng"));
+        
+        Map<String, Object> paymentInfo = new HashMap<>();
+        
+        List<Payment> payments = paymentRepository.findByOrder_OrderId(orderId);
+        System.out.println("Total payments found: " + payments.size());
+        if (!payments.isEmpty()) {
+            // Lấy payment duy nhất của order
+            Payment payment = payments.get(0);
+            paymentInfo.put("orderId", payment.getOrder().getOrderId());
+            paymentInfo.put("paymentType", payment.getPaymentType().name());
+            paymentInfo.put("paymentStatus", payment.getPaymentStatus());
+            paymentInfo.put("amount", payment.getAmount());
+            paymentInfo.put("paymentDate", payment.getPaymentDate());
+            paymentInfo.put("transactionId", payment.getTransactionId());
+            paymentInfo.put("canRefund", canRefund(order));
+        } else {
+            paymentInfo.put("paymentType", "N/A");
+            paymentInfo.put("paymentStatus", "N/A");
+            paymentInfo.put("amount", BigDecimal.ZERO);
+            paymentInfo.put("canRefund", false);
+        }
+        
+        return paymentInfo;
     }
 }
