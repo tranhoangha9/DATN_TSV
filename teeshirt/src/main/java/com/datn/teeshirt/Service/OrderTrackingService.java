@@ -10,6 +10,7 @@ import com.datn.teeshirt.Repository.OrderStatusRepository;
 
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.time.temporal.ChronoUnit;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -38,14 +39,14 @@ public class OrderTrackingService {
         LocalDateTime deliveredDate = LocalDateTime.now();
         LocalDateTime returnDeadline = deliveredDate.plusDays(7);
         
-        // Tạo tracking info để lưu vào note
+        
         String trackingInfo = String.format(
             "[TRACKING]DELIVERED_DATE:%s|RETURN_DEADLINE:%s|CAN_RETURN:true",
             deliveredDate.toString(),
             returnDeadline.toString()
         );
         
-        // Append vào note hiện tại
+        
         String currentNote = order.getNote() != null ? order.getNote() : "";
         String newNote = currentNote.trim();
         if (!newNote.isEmpty()) {
@@ -65,10 +66,10 @@ public class OrderTrackingService {
         Order order = orderRepository.findById(orderId)
             .orElseThrow(() -> new RuntimeException("Không tìm thấy đơn hàng"));
         
-        // Đếm số lần thất bại
+        
         int attemptNumber = getDeliveryAttemptCount(orderId) + 1;
         
-        // Tạo failure info
+        
         String failureInfo = String.format(
             "[FAILURE_%d]REASON:%s|REPORTED_BY:%s|ATTEMPT_DATE:%s",
             attemptNumber,
@@ -77,7 +78,7 @@ public class OrderTrackingService {
             LocalDateTime.now().toString()
         );
         
-        // Append vào note
+        
         String currentNote = order.getNote() != null ? order.getNote() : "";
         String newNote = currentNote.trim();
         if (!newNote.isEmpty()) {
@@ -144,7 +145,8 @@ public class OrderTrackingService {
             return false;
         }
         
-        return LocalDateTime.now().isBefore(deadline);
+        
+        return LocalDateTime.now().isBefore(deadline) || LocalDateTime.now().isEqual(deadline);
     }
     
     /**
@@ -161,7 +163,9 @@ public class OrderTrackingService {
             return 0;
         }
         
-        return java.time.Duration.between(now, deadline).toDays();
+        
+        
+        return java.time.temporal.ChronoUnit.DAYS.between(now, deadline);
     }
     
     /**
@@ -179,7 +183,7 @@ public class OrderTrackingService {
             return null;
         }
         
-        // Tìm failure info với số attempt cao nhất
+        
         Pattern pattern = Pattern.compile("\\[FAILURE_(\\d+)\\]REASON:([^|]+)");
         Matcher matcher = pattern.matcher(order.getNote());
         
@@ -203,7 +207,7 @@ public class OrderTrackingService {
     public String getTrackingDisplayInfo(Order order) {
         StringBuilder info = new StringBuilder();
         
-        // Delivered info
+        
         LocalDateTime deliveredDate = getDeliveredDate(order);
         if (deliveredDate != null) {
             info.append("Giao hàng: ").append(deliveredDate.format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")));
@@ -219,7 +223,7 @@ public class OrderTrackingService {
             }
         }
         
-        // Failure info
+        
         String failureReason = getLatestDeliveryFailureReason(order);
         if (failureReason != null) {
             int attempts = getDeliveryAttemptCount(order.getOrderId());
@@ -241,7 +245,7 @@ public class OrderTrackingService {
         
         String note = order.getNote();
         
-        // Remove tracking info but keep failure info, or vice versa
+        
         if ("tracking".equals(keepType)) {
             note = note.replaceAll("\\[FAILURE_\\d+\\][^\\]]*\\]", "").trim();
         } else if ("failure".equals(keepType)) {

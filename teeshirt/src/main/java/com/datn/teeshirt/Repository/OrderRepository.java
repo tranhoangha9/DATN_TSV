@@ -44,11 +44,11 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
     @Query("SELECT o FROM Order o WHERE CAST(o.createdAt AS date) = :createdDate ORDER BY o.createdAt DESC")
     Page<Order> findByCreatedDateOrderByCreatedAtDesc(@Param("createdDate") LocalDate createdDate, Pageable pageable);
     
-    // Method để đếm số đơn hàng của customer với coupon
+    
     @Query("SELECT COUNT(o) FROM Order o WHERE o.customer.customerId = :customerId AND o.coupon.couponId = :couponId")
     Long countByCustomerCustomerIdAndCouponCouponId(@Param("customerId") Long customerId, @Param("couponId") Long couponId);
     
-    // Dashboard methods - Cập nhật để chỉ tính đơn hàng đã được xác nhận thanh toán
+    
     @Query("SELECT COALESCE(SUM(o.finalAmount), 0) FROM Order o " +
            "WHERE o.createdAt BETWEEN :startDate AND :endDate " +
            "AND o.status IN ('confirmed', 'processing', 'shipping', 'completed') " +
@@ -74,45 +74,45 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
     @Query("SELECT o FROM Order o ORDER BY o.createdAt DESC")
     List<Order> findRecentOrders(@Param("limit") int limit);
     
-    // Thêm method để lấy phân bố trạng thái đơn hàng
+    
     @Query("SELECT o.status as status, COUNT(o) as count FROM Order o " +
            "WHERE o.createdAt BETWEEN :startDate AND :endDate " +
            "GROUP BY o.status")
     List<Object[]> getOrderStatusDistribution(@Param("startDate") LocalDateTime startDate, @Param("endDate") LocalDateTime endDate);
     
-    // Thêm method để lấy doanh thu theo trạng thái
+    
     @Query("SELECT o.status as status, COALESCE(SUM(o.finalAmount), 0) as revenue FROM Order o " +
            "WHERE o.createdAt BETWEEN :startDate AND :endDate " +
            "AND o.status IN ('confirmed', 'processing', 'shipping', 'completed') " +
            "GROUP BY o.status")
     List<Object[]> getRevenueByStatus(@Param("startDate") LocalDateTime startDate, @Param("endDate") LocalDateTime endDate);
     
-    // === NEW WORKFLOW QUERIES ===
     
-    // Đơn hàng pending quá lâu (để auto-cancel)
+    
+    
     @Query("SELECT o FROM Order o WHERE o.status = 'pending' AND o.createdAt < :cutoff")
     List<Order> findPendingOrdersOlderThan(@Param("cutoff") LocalDateTime cutoff);
     
-    // Đơn hàng delivered có thể return
+    
     @Query("SELECT o FROM Order o WHERE o.status = 'delivered' AND o.note LIKE '%RETURN_DEADLINE:%' AND o.note NOT LIKE '%CAN_RETURN:false%'")
     List<Order> findOrdersWithActiveReturnWindow();
     
-    // Đơn hàng giao thất bại gần đây  
+    
     @Query("SELECT o FROM Order o WHERE o.status = 'delivery_failed' AND o.updatedAt > :since")
     List<Order> findRecentDeliveryFailures(@Param("since") LocalDateTime since);
     
-    // Method để lấy Order với Payments được fetch
+    
     @Query("SELECT o FROM Order o LEFT JOIN FETCH o.payments WHERE o.orderId = :orderId")
     Optional<Order> findByIdWithPayments(@Param("orderId") Long orderId);
     
-    // Đơn hàng cần attention (pending lâu, delivery failed, return requested)
+    
     @Query("SELECT o FROM Order o WHERE " +
            "(o.status = 'pending' AND o.createdAt < :pendingCutoff) OR " +
            "o.status = 'delivery_failed' OR " +
            "o.status = 'return_requested'")
     List<Order> findOrdersRequiringAttention(@Param("pendingCutoff") LocalDateTime pendingCutoff);
     
-    // Customer orders với filters
+    
     @Query("SELECT o FROM Order o WHERE o.customer.customerId = :customerId " +
            "AND (:status IS NULL OR o.status = :status) " +
            "AND (:search IS NULL OR CAST(o.orderId AS string) LIKE %:search%) " +

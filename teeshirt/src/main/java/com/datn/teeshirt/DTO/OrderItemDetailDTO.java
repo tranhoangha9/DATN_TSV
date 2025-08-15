@@ -15,10 +15,10 @@ public class OrderItemDetailDTO {
     private BigDecimal priceAtPurchase;
     private String productImageUrl;
     
-    // Constructors
+    
     public OrderItemDetailDTO() {}
     
-    // Getters and Setters
+    
     public Long getOrderItemId() { return orderItemId; }
     public void setOrderItemId(Long orderItemId) { this.orderItemId = orderItemId; }
     

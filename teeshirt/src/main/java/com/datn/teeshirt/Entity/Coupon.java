@@ -58,7 +58,7 @@ public class Coupon {
     private Integer maxUsage;
 
     @Column(name = "type", nullable = false, length = 20)
-    private String type; // 'percentage' only
+    private String type; 
 
     @Default
     @Column(name = "usage_count")

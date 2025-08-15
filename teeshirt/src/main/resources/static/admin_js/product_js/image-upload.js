@@ -5,19 +5,19 @@
 
 class ImageUploader {
     constructor() {
-        this.maxFileSize = 5 * 1024 * 1024; // 5MB
+        this.maxFileSize = 5 * 1024 * 1024; 
         this.maxFiles = 5;
         this.supportedTypes = ['image/jpeg', 'image/png', 'image/gif'];
     }
 
-    // Khởi tạo upload cho sản phẩm
+    
     initProductImageUpload() {
         const uploadArea = document.querySelector('.product-upload-area');
         const fileInput = document.getElementById('productImageInput');
         
         if (!uploadArea || !fileInput) return;
 
-        // Drag & Drop events
+        
         uploadArea.addEventListener('dragover', (e) => {
             e.preventDefault();
             uploadArea.classList.add('dragover');
@@ -34,14 +34,14 @@ class ImageUploader {
             this.handleProductImageFiles(files);
         });
 
-        // Click to upload
+        
         fileInput.addEventListener('change', (e) => {
             const files = Array.from(e.target.files);
             this.handleProductImageFiles(files);
         });
     }
 
-    // Khởi tạo upload cho biến thể
+    
     initVariantImageUpload() {
         const uploadAreas = document.querySelectorAll('.upload-area');
         
@@ -49,7 +49,7 @@ class ImageUploader {
             const fileInput = area.querySelector('input[type="file"]');
             if (!fileInput) return;
 
-            // Drag & Drop events
+            
             area.addEventListener('dragover', (e) => {
                 e.preventDefault();
                 area.classList.add('dragover');
@@ -66,7 +66,7 @@ class ImageUploader {
                 this.handleVariantImageFiles(files, area);
             });
 
-            // Click to upload
+            
             fileInput.addEventListener('change', (e) => {
                 const files = Array.from(e.target.files);
                 this.handleVariantImageFiles(files, area);
@@ -74,28 +74,28 @@ class ImageUploader {
         });
     }
 
-    // Xử lý files ảnh sản phẩm
+    
     handleProductImageFiles(files) {
         const validFiles = this.validateFiles(files);
         if (validFiles.length === 0) return;
 
-        // Hiển thị preview
+        
         this.showProductImagePreview(validFiles);
         
-        // Cập nhật count
+        
         this.updateProductImageCount();
     }
 
-    // Xử lý files ảnh biến thể
+    
     handleVariantImageFiles(files, uploadArea) {
         const validFiles = this.validateFiles(files);
         if (validFiles.length === 0) return;
 
-        // Hiển thị preview
+        
         this.showVariantImagePreview(validFiles, uploadArea);
     }
 
-    // Validate files
+    
     validateFiles(files) {
         const validFiles = [];
         
@@ -116,7 +116,7 @@ class ImageUploader {
         return validFiles;
     }
 
-    // Hiển thị preview ảnh sản phẩm
+    
     showProductImagePreview(files) {
         const container = document.getElementById('newProductImagesList');
         if (!container) return;
@@ -130,11 +130,11 @@ class ImageUploader {
             reader.readAsDataURL(file);
         });
 
-        // Hiển thị container
+        
         document.getElementById('newProductImagesContainer').style.display = 'block';
     }
 
-    // Hiển thị preview ảnh biến thể
+    
     showVariantImagePreview(files, uploadArea) {
         const container = uploadArea.closest('.modal-body').querySelector('#newImagesList');
         if (!container) return;
@@ -148,14 +148,14 @@ class ImageUploader {
             reader.readAsDataURL(file);
         });
 
-        // Hiển thị container
+        
         const newContainer = uploadArea.closest('.modal-body').querySelector('#newImagesContainer');
         if (newContainer) {
             newContainer.style.display = 'block';
         }
     }
 
-    // Tạo image item
+    
     createImageItem(src, name, size) {
         const item = document.createElement('div');
         item.className = 'image-item';
@@ -174,7 +174,7 @@ class ImageUploader {
         return item;
     }
 
-    // Upload ảnh sản phẩm lên server
+    
     async uploadProductImages(productId) {
         const container = document.getElementById('newProductImagesList');
         if (!container || container.children.length === 0) return [];
@@ -206,7 +206,7 @@ class ImageUploader {
         }
     }
 
-    // Upload ảnh biến thể lên server
+    
     async uploadVariantImages(variantId) {
         const container = document.querySelector('#newImagesList');
         if (!container || container.children.length === 0) return [];
@@ -238,7 +238,7 @@ class ImageUploader {
         }
     }
 
-    // Cập nhật count ảnh sản phẩm
+    
     updateProductImageCount() {
         const container = document.getElementById('newProductImagesList');
         const countElement = document.getElementById('product-image-count');
@@ -256,7 +256,7 @@ class ImageUploader {
         }
     }
 
-    // Hiển thị ảnh hiện tại của sản phẩm
+    
     showCurrentProductImages(images) {
         const container = document.getElementById('productImageList');
         if (!container || !images) return;
@@ -278,7 +278,7 @@ class ImageUploader {
         });
     }
 
-    // Hiển thị ảnh hiện tại của biến thể
+    
     showCurrentVariantImages(images, containerId) {
         const container = document.getElementById(containerId);
         if (!container || !images) return;
@@ -299,7 +299,7 @@ class ImageUploader {
         });
     }
 
-    // Xóa ảnh
+    
     async deleteImage(imageId, type = 'product') {
         try {
             const response = await fetch(`/api/admin/${type === 'product' ? 'products' : 'variants'}/images/${imageId}`, {
@@ -307,14 +307,14 @@ class ImageUploader {
             });
 
             if (response.ok) {
-                // Refresh images
+                
                 if (type === 'product') {
-                    // Refresh product images
+                    
                     const productId = getProductIdFromPage();
                     const images = await this.getProductImages(productId);
                     this.showCurrentProductImages(images);
                 } else {
-                    // Refresh variant images
+                    
                     const variantId = getCurrentVariantId();
                     const images = await this.getVariantImages(variantId);
                     this.showCurrentVariantImages(images, 'variantImageList');
@@ -327,7 +327,7 @@ class ImageUploader {
         }
     }
 
-    // Lấy ảnh sản phẩm
+    
     async getProductImages(productId) {
         try {
             const response = await fetch(`/api/admin/products/${productId}/images`);
@@ -341,7 +341,7 @@ class ImageUploader {
         return [];
     }
 
-    // Lấy ảnh biến thể
+    
     async getVariantImages(variantId) {
         try {
             const response = await fetch(`/api/admin/variants/${variantId}/images`);
@@ -355,9 +355,9 @@ class ImageUploader {
         return [];
     }
 
-    // Hiển thị lỗi
+    
     showError(message) {
-        // Tạo toast notification
+        
         const toast = document.createElement('div');
         toast.className = 'toast align-items-center text-white bg-danger border-0';
         toast.setAttribute('role', 'alert');
@@ -374,21 +374,21 @@ class ImageUploader {
         const bsToast = new bootstrap.Toast(toast);
         bsToast.show();
         
-        // Tự động xóa sau 5 giây
+        
         setTimeout(() => {
             toast.remove();
         }, 5000);
     }
 }
 
-// Khởi tạo global instance
+
 const imageUploader = new ImageUploader();
 
-// Global functions để gọi từ HTML
+
 window.deleteProductImage = (imageId) => imageUploader.deleteImage(imageId, 'product');
 window.deleteVariantImage = (imageId) => imageUploader.deleteImage(imageId, 'variant');
 
-// Khởi tạo khi DOM ready
+
 document.addEventListener('DOMContentLoaded', () => {
     imageUploader.initProductImageUpload();
     imageUploader.initVariantImageUpload();

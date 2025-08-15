@@ -49,7 +49,7 @@ class QRCodeGenerator {
         try {
             const qrCodeUrl = await this.generateQRCodeForVariant(variantId);
             
-            // Tạo modal HTML
+            
             const modalHtml = `
                 <div class="modal fade" id="qrCodeModal" tabindex="-1" aria-labelledby="qrCodeModalLabel" aria-hidden="true">
                     <div class="modal-dialog modal-dialog-centered">
@@ -74,16 +74,16 @@ class QRCodeGenerator {
                 </div>
             `;
             
-            // Xóa modal cũ nếu có
+            
             const existingModal = document.getElementById('qrCodeModal');
             if (existingModal) {
                 existingModal.remove();
             }
             
-            // Thêm modal mới vào body
+            
             document.body.insertAdjacentHTML('beforeend', modalHtml);
             
-            // Hiển thị modal
+            
             const modal = new bootstrap.Modal(document.getElementById('qrCodeModal'));
             modal.show();
             
@@ -144,7 +144,7 @@ class QRCodeGenerator {
      */
     static async generateQRCodesForProduct(productId) {
         try {
-            // Lấy danh sách biến thể của sản phẩm
+            
             const response = await fetch(`/api/products/${productId}/variants`);
             if (!response.ok) {
                 throw new Error('Không thể lấy danh sách biến thể');
@@ -153,10 +153,10 @@ class QRCodeGenerator {
             const variants = await response.json();
             const variantIds = variants.map(variant => variant.variantId);
             
-            // Tạo QR codes cho tất cả biến thể
+            
             const qrCodes = await this.generateQRCodesForVariants(variantIds);
             
-            // Hiển thị kết quả
+            
             this.showBatchQRCodeResult(qrCodes, variants);
             
         } catch (error) {
@@ -206,16 +206,16 @@ class QRCodeGenerator {
             </div>
         `;
         
-        // Xóa modal cũ nếu có
+        
         const existingModal = document.getElementById('batchQRCodeModal');
         if (existingModal) {
             existingModal.remove();
         }
         
-        // Thêm modal mới vào body
+        
         document.body.insertAdjacentHTML('beforeend', modalHtml);
         
-        // Hiển thị modal
+        
         const modal = new bootstrap.Modal(document.getElementById('batchQRCodeModal'));
         modal.show();
     }
@@ -251,7 +251,7 @@ class QRCodeGenerator {
      * Hiển thị thông báo lỗi
      */
     static showError(message) {
-        // Sử dụng Toast hoặc Alert để hiển thị lỗi
+        
         if (typeof Toast !== 'undefined') {
             Toast.fire({
                 icon: 'error',
@@ -270,7 +270,7 @@ class QRCodeGenerator {
         const table = document.querySelector('#productTable');
         if (!table) return;
         
-        // Thêm cột QR Code nếu chưa có
+        
         const headerRow = table.querySelector('thead tr');
         if (headerRow && !headerRow.querySelector('.qr-code-column')) {
             const th = document.createElement('th');
@@ -279,7 +279,7 @@ class QRCodeGenerator {
             headerRow.appendChild(th);
         }
         
-        // Thêm nút QR code cho mỗi hàng
+        
         const rows = table.querySelectorAll('tbody tr');
         rows.forEach(row => {
             if (!row.querySelector('.qr-code-btn')) {
@@ -303,12 +303,12 @@ class QRCodeGenerator {
      * Khởi tạo QR code generator
      */
     static init() {
-        // Thêm event listeners
+        
         document.addEventListener('DOMContentLoaded', function() {
-            // Thêm nút QR code vào bảng sản phẩm
+            
             QRCodeGenerator.addQRCodeButtonsToTable();
             
-            // Thêm nút tạo QR code cho tất cả biến thể
+            
             const productActions = document.querySelector('.product-actions');
             if (productActions) {
                 const qrCodeBtn = document.createElement('button');
@@ -326,5 +326,5 @@ class QRCodeGenerator {
     }
 }
 
-// Khởi tạo khi trang được load
+
 QRCodeGenerator.init();

@@ -61,11 +61,11 @@ public class AuthController {
         if (auth == null || !auth.isAuthenticated() || auth.getPrincipal().equals("anonymousUser")) {
             return ResponseEntity.ok(new LoginStatusResponse(false, null, null));
         }
-        // Trả về trạng thái đăng nhập và thông tin user
+        
         return ResponseEntity.ok(new LoginStatusResponse(true, auth.getName(), auth.getAuthorities()));
     }
 
-    // Inner class trả về trạng thái đăng nhập và thông tin user
+    
     public static class LoginStatusResponse {
         public boolean isLoggedIn;
         public String username;

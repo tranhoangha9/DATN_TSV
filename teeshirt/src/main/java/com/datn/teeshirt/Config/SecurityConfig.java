@@ -85,7 +85,7 @@ public class SecurityConfig {
         return authConfig.getAuthenticationManager();
     }
 
-    // Filter chain cho admin
+    
     @SuppressWarnings("removal")
     @Bean
     @Order(1)
@@ -113,7 +113,7 @@ public class SecurityConfig {
         return http.build();
     }
 
-    // Filter chain cho client
+    
     @Bean
     @Order(2)
     public SecurityFilterChain clientFilterChain(HttpSecurity http) throws Exception {

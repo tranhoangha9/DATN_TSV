@@ -31,7 +31,6 @@ public class AdminCategoryController {
             @RequestParam(value = "page", defaultValue = "0") int page,
             Model model) {
         
-        // Kiểm tra quyền admin
         if (!SecurityUtils.isAdmin()) {
             return "redirect:/admin/order/counter-sale";
         }

@@ -48,7 +48,7 @@ public class WishlistService {
     public void addToWishlist(Long productId, Authentication authentication) {
         Customer customer = getCustomerFromAuth(authentication);
         
-        // T�m ho?c t?o wishlist cho customer
+        
         Wishlist wishlist = wishlistRepository.findByCustomerId(customer.getCustomerId())
                 .orElseGet(() -> {
                     Wishlist newWishlist = Wishlist.builder()
@@ -57,7 +57,7 @@ public class WishlistService {
                     return wishlistRepository.save(newWishlist);
                 });
         
-        // Ki?m tra s?n ph?m d� c� trong wishlist chua
+        
         Product product = productRepository.findById(productId)
                 .orElseThrow(() -> new RuntimeException("Product not found"));
         
@@ -65,7 +65,7 @@ public class WishlistService {
             throw new RuntimeException("S?n ph?m d� c� trong danh s�ch y�u th�ch");
         }
         
-        // Th�m s?n ph?m v�o wishlist
+        
         WishlistItem wishlistItem = WishlistItem.builder()
                 .wishlist(wishlist)
                 .product(product)
@@ -130,7 +130,7 @@ public class WishlistService {
         }
     }
     
-    // Convert Product entity to ProductDTO
+    
     private ProductDTO toProductDTO(Product product) {
         return ProductDTO.builder()
                 .productId(product.getProductId())

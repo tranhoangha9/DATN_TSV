@@ -33,7 +33,7 @@ public class ProductVariantDTO {
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
     private LocalDateTime deletedAt;
-    private Boolean exists; // Đánh dấu biến thể đã tồn tại từ trước
+    private Boolean exists; 
 
     public LocalDateTime getDeletedAt() {
         return deletedAt;

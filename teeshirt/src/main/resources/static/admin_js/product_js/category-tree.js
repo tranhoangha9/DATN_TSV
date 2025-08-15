@@ -24,7 +24,7 @@ class CategoryTreeHandler {
     }
 }
 
-// Khởi tạo khi DOM ready
+
 const categoryTreeHandler = new CategoryTreeHandler();
 document.addEventListener('DOMContentLoaded', () => {
     categoryTreeHandler.init();

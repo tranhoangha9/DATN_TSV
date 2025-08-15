@@ -10,7 +10,6 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.datn.teeshirt.Controller.ResponseObject;
 import com.datn.teeshirt.DTO.AuthRequestDTO;
 import com.datn.teeshirt.DTO.EmployeeDTO;
 import com.datn.teeshirt.Service.AdminAuthService;
@@ -36,11 +35,9 @@ public class AdminAuthController {
         if (auth == null || !auth.isAuthenticated() || auth.getPrincipal().equals("anonymousUser")) {
             return ResponseEntity.ok(new AdminLoginStatusResponse(false, null, null));
         }
-        // Trả về trạng thái đăng nhập và thông tin admin
         return ResponseEntity.ok(new AdminLoginStatusResponse(true, auth.getName(), auth.getAuthorities()));
     }
 
-    // Inner class trả về trạng thái đăng nhập và thông tin admin
     public static class AdminLoginStatusResponse {
         public boolean isLoggedIn;
         public String username;

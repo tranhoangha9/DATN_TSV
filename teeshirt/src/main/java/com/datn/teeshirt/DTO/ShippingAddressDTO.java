@@ -11,7 +11,7 @@ public class ShippingAddressDTO {
     private String phone;
     private String name;
     private String note;
-    // Getter & Setter
+    
     public String getProvinceId() { return provinceId; }
     public void setProvinceId(String provinceId) { this.provinceId = provinceId; }
     public String getDistrictId() { return districtId; }

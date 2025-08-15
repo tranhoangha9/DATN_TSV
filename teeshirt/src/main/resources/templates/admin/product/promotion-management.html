@@ -533,21 +533,24 @@
                                 </div>
                                 <div class="col-md-6">
                                     <label class="form-label"><i class="fas fa-percent me-2"></i>Loại giảm giá</label>
-                                    <input type="text" class="form-control" value="Phần trăm" readonly>
+                                    <select class="form-control" name="type" id="couponType" required>
+                                        <option value="percentage">Giảm theo phần trăm (%)</option>
+                                        <option value="fixed">Giảm theo số tiền cố định (VNĐ)</option>
+                                    </select>
                                 </div>
                             </div>
                             <div class="row mb-3">
                                 <div class="col-md-4">
-                                    <label class="form-label"><i class="fas fa-percent me-2"></i>Phần trăm giảm</label>
-                                    <input type="number" class="form-control" name="value" min="1" max="99" required>
+                                    <label class="form-label" id="discountValueLabel"><i class="fas fa-percent me-2" id="discountValueIcon"></i>Phần trăm giảm (%)</label>
+                                    <input type="number" class="form-control" name="value" id="discountValue" min="1" max="99" required>
                                 </div>
                                 <div class="col-md-4">
-                                    <label class="form-label"><i class="fas fa-tag me-2"></i>Điều kiện áp dụng</label>
-                                    <input type="number" class="form-control" name="minOrderValue">
+                                    <label class="form-label"><i class="fas fa-tag me-2"></i>Đơn tối thiểu (VNĐ)</label>
+                                    <input type="number" class="form-control" name="minOrderValue" min="0">
                                 </div>
-                                <div class="col-md-4">
-                                    <label class="form-label"><i class="fas fa-money-bill-wave me-2"></i>Giảm tối đa</label>
-                                    <input type="number" class="form-control" name="maxDiscountAmount">
+                                <div class="col-md-4" id="maxDiscountField">
+                                    <label class="form-label"><i class="fas fa-money-bill-wave me-2"></i>Giảm tối đa (VNĐ)</label>
+                                    <input type="number" class="form-control" name="maxDiscountAmount" min="0">
                                 </div>
                             </div>
                             <div class="row mb-3">
@@ -568,7 +571,7 @@
                                 <label class="form-label"><i class="fas fa-align-left me-2"></i>Mô tả</label>
                                 <textarea class="form-control" name="description" rows="3"></textarea>
                             </div>
-                            <input type="hidden" name="type" value="percentage">
+
                         </form>
                     </div>
                     <div class="modal-footer">
@@ -713,6 +716,7 @@
                                     <button type="button" class="btn btn-outline-secondary btn-sm" id="clearAllCategories">
                                         <i class="fas fa-times me-1"></i>Bỏ chọn
                                     </button>
+
                                 </div>
                             </div>
                         </div>

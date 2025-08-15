@@ -22,7 +22,7 @@ public interface ReturnRequestRepository extends JpaRepository<ReturnRequest, Lo
 
     long countByReturnStatus(ReturnRequest.ReturnStatus status);
 
-    // Tìm kiếm và phân trang theo trạng thái, từ khóa (orderId, customer name, phone)
+    
     @Query("SELECT r FROM ReturnRequest r WHERE (:status IS NULL OR r.returnStatus = :status) " +
            "AND (:keyword IS NULL OR CAST(r.order.orderId AS string) LIKE %:keyword% " +
            "OR LOWER(r.customer.name) LIKE LOWER(CONCAT('%', :keyword, '%')) " +

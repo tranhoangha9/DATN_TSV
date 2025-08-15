@@ -1,9 +1,9 @@
-// Product Render Template Functions
+
 class ProductRenderer {
     
-    // Render single product
+    
     static renderProduct(product) {
-        console.log('Rendering product:', product);
+        
         
         return `
             <div class="carousel-cell product" data-product-id="${product.id}">
@@ -75,7 +75,7 @@ class ProductRenderer {
         `;
     }
     
-    // Render price with discount
+    
     static renderPrice(product) {
         const formatPrice = (price) => {
             return new Intl.NumberFormat('vi-VN', {
@@ -94,7 +94,7 @@ class ProductRenderer {
         }
     }
     
-    // Render badges
+    
     static renderBadges(badges) {
         if (!badges || badges.length === 0) return '';
         
@@ -112,12 +112,12 @@ class ProductRenderer {
         }).join('');
     }
     
-    // Render product list
+    
     static renderProductList(products, containerSelector) {
-        console.log('renderProductList called with:', { products, containerSelector });
+        
         
         const container = document.querySelector(containerSelector);
-        console.log('Container found:', container);
+        
         
         if (!container) {
             console.error('Container not found:', containerSelector);
@@ -125,28 +125,28 @@ class ProductRenderer {
         }
         
         if (!products || products.length === 0) {
-            console.log('No products to render');
+            
             container.innerHTML = '<div class="text-center">No products available</div>';
             return;
         }
         
-        console.log('Rendering', products.length, 'products');
+        
         const html = products.map(product => this.renderProduct(product)).join('');
-        console.log('Generated HTML length:', html.length);
+        
         
         container.innerHTML = html;
         
-        // Reinitialize tooltips after rendering
+        
         this.initializeTooltips();
-        console.log('Product list rendered successfully');
+        
     }
     
-    // Render product slider (for New Arrivals)
+    
     static renderProductSlider(products, containerSelector) {
-        console.log('renderProductSlider called with:', { products, containerSelector });
+        
         
         const container = document.querySelector(containerSelector);
-        console.log('Slider Container found:', container);
+        
         
         if (!container) {
             console.error('Slider Container not found:', containerSelector);
@@ -154,50 +154,50 @@ class ProductRenderer {
         }
         
         if (!products || products.length === 0) {
-            console.log('No products to render in slider');
+            
             container.innerHTML = '<div class="text-center" style="padding: 40px;">No products available</div>';
             return;
         }
         
-        console.log('Rendering', products.length, 'products in slider');
         
-        // Clear loading spinner first
+        
+        
         const loadingSpinner = container.querySelector('.loading-spinner');
         if (loadingSpinner) {
             loadingSpinner.remove();
         }
         
         const html = products.map(product => this.renderProduct(product)).join('');
-        console.log('Generated slider HTML length:', html.length);
+        
         
         container.innerHTML = html;
         
-        // Initialize Flickity slider after a short delay
+        
         setTimeout(() => {
             this.initializeSlider(container);
         }, 50);
         
-        // Reinitialize tooltips after rendering
+        
         this.initializeTooltips();
-        console.log('Product slider rendered successfully');
+        
     }
     
-    // Initialize Flickity slider
+    
     static initializeSlider(container) {
-        // Wait a bit for DOM to be ready
+        
         setTimeout(() => {
-            // Destroy existing slider if any
+            
             if (container.flickity) {
                 container.flickity.destroy();
             }
             
-            // Check if Flickity is available
+            
             if (typeof Flickity === 'undefined') {
                 console.error('Flickity is not loaded');
                 return;
             }
             
-            // Initialize new slider
+            
             const flkty = new Flickity(container, {
                 autoPlay: 3000,
                 wrapAround: true,
@@ -206,7 +206,7 @@ class ProductRenderer {
                 cellAlign: 'left',
                 contain: true,
                 adaptiveHeight: false,
-                groupCells: 4, // Show 4 products at once
+                groupCells: 4, 
                 responsive: [
                     {
                         breakpoint: 768,
@@ -223,13 +223,13 @@ class ProductRenderer {
                 ]
             });
             
-            // Store reference
+            
             container.flickity = flkty;
-            console.log('Flickity slider initialized successfully');
+            
         }, 100);
     }
     
-    // Initialize Bootstrap tooltips
+    
     static initializeTooltips() {
         const tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
         tooltipTriggerList.map(function (tooltipTriggerEl) {
@@ -238,10 +238,10 @@ class ProductRenderer {
     }
 }
 
-// API Functions
+
 class ProductAPI {
     
-    // Fetch products from API
+    
     static async fetchProducts(category = null, limit = 8) {
         try {
             let url = '/api/product/home';
@@ -254,17 +254,17 @@ class ProductAPI {
                 url += '?' + params.toString();
             }
             
-            console.log('Fetching products from URL:', url);
+            
             const response = await fetch(url);
-            console.log('Response status:', response.status);
+            
             
             if (!response.ok) throw new Error('Failed to fetch products');
             
             const result = await response.json();
-            console.log('API Response:', result);
+            
             
             if (result.status === 'ok') {
-                console.log('Products fetched successfully:', result.data);
+                
                 return result.data || [];
             } else {
                 console.error('API Error:', result.message);
@@ -276,24 +276,24 @@ class ProductAPI {
         }
     }
     
-    // Fetch new arrivals
+    
     static async fetchNewArrivals() {
         return await this.fetchProducts('new-arrivals', 8);
     }
     
-    // Fetch trending products
+    
     static async fetchTrendingProducts() {
         return await this.fetchProducts('trending', 8);
     }
     
-    // Fetch sale products
+    
     static async fetchSaleProducts() {
         try {
             const response = await fetch('/api/product/sale?limit=8');
             if (!response.ok) throw new Error('Failed to fetch sale products');
             
             const result = await response.json();
-            console.log(result.data);
+            
             if (result.status === 'ok') {
                 return result.data || [];
             } else {
@@ -306,7 +306,7 @@ class ProductAPI {
         }
     }
     
-    // Fetch products by category
+    
     static async fetchProductsByCategory(categoryId, limit = 12) {
         try {
             const response = await fetch(`/api/product/category/${categoryId}?limit=${limit}`);
@@ -326,59 +326,59 @@ class ProductAPI {
     }
 }
 
-// Event Handlers
+
 function addToCart(productId) {
-    // Implement add to cart functionality
-    console.log('Adding product to cart:', productId);
-    // Call your cart API here
+    
+    
+    
 }
 
 function addToWishlist(productId) {
-    // Implement add to wishlist functionality
-    console.log('Adding product to wishlist:', productId);
-    // Call your wishlist API here
+    
+    
+    
 }
 
 function quickView(productId) {
-    // Implement quick view functionality
-    console.log('Quick view product:', productId);
-    // Show modal with product details
+    
+    
+    
 }
 
-// Initialize page
+
 document.addEventListener('DOMContentLoaded', async function() {
-    console.log('DOM Content Loaded - Starting product initialization...');
+    
     
     try {
-        // Debug: Check if containers exist
+        
         const newArrivalsContainer = document.querySelector('.new-arrivals .new-arrivals-slider');
         const trendingContainer = document.querySelector('.trending-products .product-list');
         
-        console.log('New Arrivals Container:', newArrivalsContainer);
-        console.log('Trending Container:', trendingContainer);
         
-        // Load new arrivals (as slider)
-        console.log('Fetching new arrivals...');
+        
+        
+        
+        
         const newArrivals = await ProductAPI.fetchNewArrivals();
-        console.log('New Arrivals Data:', newArrivals);
+        
         
         if (newArrivalsContainer && newArrivals.length > 0) {
             ProductRenderer.renderProductSlider(newArrivals, '.new-arrivals .new-arrivals-slider');
-            console.log('New arrivals slider rendered successfully');
+            
         } else {
-            console.log('New arrivals container not found or no data');
+            
         }
         
-        // Load trending products (as grid)
-        console.log('Fetching trending products...');
+        
+        
         const trendingProducts = await ProductAPI.fetchTrendingProducts();
-        console.log('Trending Products Data:', trendingProducts);
+        
         
         if (trendingContainer && trendingProducts.length > 0) {
             ProductRenderer.renderProductList(trendingProducts, '.trending-products .product-list');
-            console.log('Trending products grid rendered successfully');
+            
         } else {
-            console.log('Trending container not found or no data');
+            
         }
         
     } catch (error) {
@@ -386,6 +386,6 @@ document.addEventListener('DOMContentLoaded', async function() {
     }
 });
 
-// Export for use in other files
+
 window.ProductRenderer = ProductRenderer;
 window.ProductAPI = ProductAPI; 

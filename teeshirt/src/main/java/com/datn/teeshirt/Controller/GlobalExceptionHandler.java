@@ -66,10 +66,10 @@ public class GlobalExceptionHandler {
      */
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ResponseObject> handleGenericException(Exception e) {
-        // Log error chi tiết cho developer
+        
         e.printStackTrace();
 
-        // Trả về message đơn giản cho user
+        
         return ResponseEntity.ok(new ResponseObject("error", "Có lỗi xảy ra. Vui lòng thử lại sau.", e.getMessage()));
     }
 

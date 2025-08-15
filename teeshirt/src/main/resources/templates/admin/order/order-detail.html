@@ -70,7 +70,7 @@
                                             th:text="${order.orderType == 'online' ? 'Đặt online' : 'Tại quầy'}">Online</span>
                                     </p>
                                     <p><strong>Trạng thái:</strong>
-                                        <span class="badge" th:classappend="${order.status == 'pending' || order.status == 'pending_payment' ? 'bg-warning' :
+                                                        <span class="badge" th:classappend="${order.status == 'pending' || order.status == 'pending_payment' ? 'bg-warning' :
                 order.status == 'confirmed' ? 'bg-info' :
                 order.status == 'processing' ? 'bg-info' :
                 order.status == 'shipping' ? 'bg-primary' :
@@ -157,228 +157,228 @@
                         <div th:if="${order}" th:data-order-id="${order.orderId}"
                             th:data-current-status="${order.status}" style="display: none;"></div>
 
-                        <!-- Shipping Address -->
+                            <!-- Shipping Address -->
                         <div th:if="${order.shippingName}" class="mt-4 p-3">
-                            <h6>
-                                <i class="fas fa-map-marker-alt me-2 text-primary"></i>
-                                Địa chỉ giao hàng
-                            </h6>
-                            <div class="card shipping-address-card">
-                                <div class="card-body">
-                                    <div class="row">
-                                        <div class="col-md-6">
-                                            <div class="mb-2">
-                                                <strong class="text-primary">
-                                                    <i class="fas fa-user me-1"></i>
-                                                    Người nhận:
-                                                </strong>
-                                                <span th:text="${order.shippingName}" class="ms-2">Tên người nhận</span>
-                                            </div>
-                                            <div class="mb-2">
-                                                <strong class="text-primary">
-                                                    <i class="fas fa-phone me-1"></i>
-                                                    Số điện thoại:
-                                                </strong>
-                                                <span th:text="${order.shippingPhone}" class="ms-2">0123456789</span>
-                                            </div>
-                                            <div class="mb-2" th:if="${order.shippingNote}">
-                                                <strong class="text-primary">
-                                                    <i class="fas fa-sticky-note me-1"></i>
-                                                    Ghi chú:
-                                                </strong>
+                                <h6>
+                                    <i class="fas fa-map-marker-alt me-2 text-primary"></i>
+                                    Địa chỉ giao hàng
+                                </h6>
+                                <div class="card shipping-address-card">
+                                    <div class="card-body">
+                                        <div class="row">
+                                            <div class="col-md-6">
+                                                <div class="mb-2">
+                                                    <strong class="text-primary">
+                                                        <i class="fas fa-user me-1"></i>
+                                                        Người nhận:
+                                                    </strong>
+                                                    <span th:text="${order.shippingName}" class="ms-2">Tên người nhận</span>
+                                                </div>
+                                                <div class="mb-2">
+                                                    <strong class="text-primary">
+                                                        <i class="fas fa-phone me-1"></i>
+                                                        Số điện thoại:
+                                                    </strong>
+                                                    <span th:text="${order.shippingPhone}" class="ms-2">0123456789</span>
+                                                </div>
+                                                <div class="mb-2" th:if="${order.shippingNote}">
+                                                    <strong class="text-primary">
+                                                        <i class="fas fa-sticky-note me-1"></i>
+                                                        Ghi chú:
+                                                    </strong>
                                                 <span th:text="${order.shippingNote}" class="ms-2 text-muted">Ghi chú
                                                     giao hàng</span>
-                                            </div>
-                                        </div>
-                                        <div class="col-md-6">
-                                            <div class="mb-2">
-                                                <strong class="text-primary">
-                                                    <i class="fas fa-map me-1"></i>
-                                                    Địa chỉ chi tiết:
-                                                </strong>
-                                                <div class="ms-2 mt-1">
-                                                    <span th:text="${order.shippingAddress}" class="text-break">Địa chỉ
-                                                        cụ thể</span>
                                                 </div>
                                             </div>
-                                            <div class="mb-2" th:if="${order.shippingProvinceName}">
-                                                <strong class="text-primary">
-                                                    <i class="fas fa-building me-1"></i>
-                                                    Tỉnh/Thành phố:
-                                                </strong>
+                                            <div class="col-md-6">
+                                                <div class="mb-2">
+                                                    <strong class="text-primary">
+                                                        <i class="fas fa-map me-1"></i>
+                                                        Địa chỉ chi tiết:
+                                                    </strong>
+                                                    <div class="ms-2 mt-1">
+                                                    <span th:text="${order.shippingAddress}" class="text-break">Địa chỉ
+                                                        cụ thể</span>
+                                                    </div>
+                                                </div>
+                                                <div class="mb-2" th:if="${order.shippingProvinceName}">
+                                                    <strong class="text-primary">
+                                                        <i class="fas fa-building me-1"></i>
+                                                        Tỉnh/Thành phố:
+                                                    </strong>
                                                 <span th:text="${order.shippingProvinceName}" class="ms-2">Tên tỉnh
                                                     thành</span>
-                                            </div>
-                                            <div class="mb-2" th:if="${order.shippingWardName}">
-                                                <strong class="text-primary">
-                                                    <i class="fas fa-map-pin me-1"></i>
-                                                    Phường/Xã:
-                                                </strong>
+                                                </div>
+                                                <div class="mb-2" th:if="${order.shippingWardName}">
+                                                    <strong class="text-primary">
+                                                        <i class="fas fa-map-pin me-1"></i>
+                                                        Phường/Xã:
+                                                    </strong>
                                                 <span th:text="${order.shippingWardName}" class="ms-2">Tên phường
                                                     xã</span>
+                                                </div>
                                             </div>
                                         </div>
-                                    </div>
-
-                                    <!-- Địa chỉ đầy đủ -->
-                                    <div class="mt-3 pt-3 border-top" th:if="${order.shippingFullAddress}">
-                                        <div class="d-flex align-items-center">
-                                            <i class="fas fa-location-arrow text-success me-2"></i>
-                                            <strong class="text-success me-2">Địa chỉ đầy đủ:</strong>
+                                        
+                                        <!-- Địa chỉ đầy đủ -->
+                                        <div class="mt-3 pt-3 border-top" th:if="${order.shippingFullAddress}">
+                                            <div class="d-flex align-items-center">
+                                                <i class="fas fa-location-arrow text-success me-2"></i>
+                                                <strong class="text-success me-2">Địa chỉ đầy đủ:</strong>
                                             <span th:text="${order.shippingFullAddress}"
                                                 class="text-break fw-semibold">Địa chỉ đầy đủ</span>
+                                            </div>
                                         </div>
                                     </div>
                                 </div>
                             </div>
-                        </div>
-
-                        <!-- Fallback khi không có địa chỉ giao hàng -->
+                            
+                            <!-- Fallback khi không có địa chỉ giao hàng -->
                         <div th:unless="${order.shippingName}" class="mt-4 p-3">
-                            <div class="alert alert-info">
-                                <i class="fas fa-info-circle me-2"></i>
-                                <strong>Lưu ý:</strong> Đơn hàng này không có thông tin địa chỉ giao hàng chi tiết.
-                                <br>
+                                <div class="alert alert-info">
+                                    <i class="fas fa-info-circle me-2"></i>
+                                    <strong>Lưu ý:</strong> Đơn hàng này không có thông tin địa chỉ giao hàng chi tiết.
+                                    <br>
                                 <small class="text-muted">Có thể là đơn hàng tại quầy hoặc đơn hàng chưa hoàn thiện
                                     thông tin.</small>
+                                </div>
                             </div>
-                        </div>
 
-                        <!-- Order Items -->
+                            <!-- Order Items -->
                         <div class="mt-4 p-3">
-                            <h6>
-                                <i class="fas fa-shopping-bag me-2 text-primary"></i>
-                                Danh sách sản phẩm
-                            </h6>
-                            <div class="table-responsive">
-                                <table class="table order-items-table">
-                                    <thead>
-                                        <tr>
-                                            <th>STT</th>
-                                            <th>Sản phẩm</th>
-                                            <th>SKU</th>
-                                            <th>Màu sắc</th>
-                                            <th>Kích cỡ</th>
-                                            <th>Số lượng</th>
-                                            <th>Đơn giá</th>
-                                            <th>Thành tiền</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        <tr th:each="item, iterStat : ${order.orderItems}">
-                                            <td th:text="${iterStat.count}">1</td>
-                                            <td>
-                                                <div class="product-info">
-                                                    <img th:if="${item.productImageUrl}"
+                                <h6>
+                                    <i class="fas fa-shopping-bag me-2 text-primary"></i>
+                                    Danh sách sản phẩm
+                                </h6>
+                                <div class="table-responsive">
+                                    <table class="table order-items-table">
+                                        <thead>
+                                            <tr>
+                                                <th>STT</th>
+                                                <th>Sản phẩm</th>
+                                                <th>SKU</th>
+                                                <th>Màu sắc</th>
+                                                <th>Kích cỡ</th>
+                                                <th>Số lượng</th>
+                                                <th>Đơn giá</th>
+                                                <th>Thành tiền</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <tr th:each="item, iterStat : ${order.orderItems}">
+                                                <td th:text="${iterStat.count}">1</td>
+                                                <td>
+                                                    <div class="product-info">
+                                                        <img th:if="${item.productImageUrl}"
                                                         th:src="${item.productImageUrl}" alt="Product"
                                                         class="product-image">
-                                                    <div class="product-details">
-                                                        <h6 th:text="${item.productName}">Tên sản phẩm</h6>
-                                                        <small th:text="${item.variantName}">Tên variant</small>
+                                                        <div class="product-details">
+                                                            <h6 th:text="${item.productName}">Tên sản phẩm</h6>
+                                                            <small th:text="${item.variantName}">Tên variant</small>
+                                                        </div>
                                                     </div>
-                                                </div>
-                                            </td>
-                                            <td>
-                                                <span class="sku-badge" th:text="${item.sku}">SKU</span>
-                                            </td>
-                                            <td th:text="${item.colorName}">Màu</td>
-                                            <td th:text="${item.sizeName}">Size</td>
-                                            <td class="text-center">
-                                                <span class="quantity-badge" th:text="${item.quantity}">1</span>
-                                            </td>
-                                            <td class="price-info">
+                                                </td>
+                                                <td>
+                                                    <span class="sku-badge" th:text="${item.sku}">SKU</span>
+                                                </td>
+                                                <td th:text="${item.colorName}">Màu</td>
+                                                <td th:text="${item.sizeName}">Size</td>
+                                                <td class="text-center">
+                                                    <span class="quantity-badge" th:text="${item.quantity}">1</span>
+                                                </td>
+                                                <td class="price-info">
                                                 <div class="unit-price"
                                                     th:text="${#numbers.formatDecimal(item.price, 0, 'COMMA', 0, 'POINT')} + ' VND'">
                                                     100,000 VND</div>
-                                            </td>
-                                            <td class="price-info">
+                                                </td>
+                                                <td class="price-info">
                                                 <div class="total-price"
                                                     th:text="${#numbers.formatDecimal(item.price * item.quantity, 0, 'COMMA', 0, 'POINT')} + ' VND'">
                                                     100,000 VND</div>
-                                            </td>
-                                        </tr>
-                                    </tbody>
-                                </table>
+                                                </td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
                             </div>
-                        </div>
 
-                        <!-- Order Summary -->
+                            <!-- Order Summary -->
                         <div class="mt-4 p-3">
-                            <h6 class="text-end">Tổng kết đơn hàng</h6>
-                            <div class="row">
-                                <div class="col-md-6 offset-md-6">
-                                    <table class="table table-borderless">
-                                        <tr>
-                                            <td>Tổng tiền hàng:</td>
-                                            <td class="text-end"
-                                                th:text="${#numbers.formatDecimal(order.totalAmount, 0, 'COMMA', 0, 'POINT')} + ' VND'">
-                                                1,000,000 VND</td>
-                                        </tr>
-                                        <!-- <tr>
+                                <h6 class="text-end">Tổng kết đơn hàng</h6>
+                                <div class="row">
+                                    <div class="col-md-6 offset-md-6">
+                                        <table class="table table-borderless">
+                                            <tr>
+                                                <td>Tổng tiền hàng:</td>
+                                                <td class="text-end"
+                                                    th:text="${#numbers.formatDecimal(order.totalAmount, 0, 'COMMA', 0, 'POINT')} + ' VND'">
+                                                    1,000,000 VND</td>
+                                            </tr>
+                                            <!-- <tr>
                                                 <td>Phí vận chuyển:</td>
                                                 <td class="text-end"
                                                     th:text="${#numbers.formatDecimal(order.shippingFee, 0, 'COMMA', 0, 'POINT')} + ' VND'">
                                                     30,000 VND</td>
                                             </tr> -->
-                                        <tr th:if="${order.discountAmount > 0}">
-                                            <td>Giảm giá:</td>
-                                            <td class="text-end text-danger"
-                                                th:text="'-' + ${#numbers.formatDecimal(order.discountAmount, 0, 'COMMA', 0, 'POINT')} + ' VND'">
-                                                -50,000 VND</td>
-                                        </tr>
-                                        <tr class="border-top">
-                                            <td><strong>Tổng cộng:</strong></td>
-                                            <td class="text-end"><strong
-                                                    th:text="${#numbers.formatDecimal(order.finalAmount, 0, 'COMMA', 0, 'POINT')} + ' VND'">980,000
-                                                    VND</strong></td>
-                                        </tr>
-                                    </table>
+                                            <tr th:if="${order.discountAmount > 0}">
+                                                <td>Giảm giá:</td>
+                                                <td class="text-end text-danger"
+                                                    th:text="'-' + ${#numbers.formatDecimal(order.discountAmount, 0, 'COMMA', 0, 'POINT')} + ' VND'">
+                                                    -50,000 VND</td>
+                                            </tr>
+                                            <tr class="border-top">
+                                                <td><strong>Tổng cộng:</strong></td>
+                                                <td class="text-end"><strong
+                                                        th:text="${#numbers.formatDecimal(order.finalAmount, 0, 'COMMA', 0, 'POINT')} + ' VND'">980,000
+                                                        VND</strong></td>
+                                            </tr>
+                                        </table>
+                                    </div>
                                 </div>
                             </div>
-                        </div>
 
-                        <!-- Action Buttons -->
+                            <!-- Action Buttons -->
                         <div class="d-flex justify-content-between mt-4 p-3" id="timelineActions">
-                            <div class="controls">
+                                <div class="controls">
                                 <button type="button" class="btn btn-primary rounded-pill px-4 me-2" id="nextStepBtn"
                                     onclick="updateOrderStatusNext()">
-                                    <i class="fas fa-arrow-right me-1"></i>
-                                    <span id="nextStepText">Bước tiếp theo</span>
-                                </button>
-
-                                <button type="button" class="btn btn-danger rounded-pill px-4" id="cancelOrderBtn"
-                                    onclick="openCancelOrderModal()" style="display: none;">
-                                    <i class="fas fa-times me-1"></i> Huỷ đơn hàng
-                                </button>
+                                        <i class="fas fa-arrow-right me-1"></i>
+                                        <span id="nextStepText">Bước tiếp theo</span>
+                                    </button>
+                                    
+                                    <button type="button" class="btn btn-danger rounded-pill px-4" id="cancelOrderBtn"
+                                        onclick="openCancelOrderModal()" style="display: none;">
+                                        <i class="fas fa-times me-1"></i> Huỷ đơn hàng
+                                    </button>
 
                                 <!-- Nút hoàn tiền - chỉ hiển thị cho đơn VNPay -->
                                 <button type="button" class="btn btn-warning rounded-pill px-4 me-2" id="refundBtn"
                                     onclick="openRefundModal()" style="display: none;">
                                     <i class="fas fa-undo me-1"></i> Hoàn tiền
+                                    </button>
+                                </div>
+                            <button class="btn btn-primary" id="historyBtn" data-bs-toggle="modal"
+                                    data-bs-target="#historyModal" onclick="openHistoryModal()">
+                                    <i class="fas fa-history me-1"></i>Lịch sử
                                 </button>
                             </div>
-                            <button class="btn btn-primary" id="historyBtn" data-bs-toggle="modal"
-                                data-bs-target="#historyModal" onclick="openHistoryModal()">
-                                <i class="fas fa-history me-1"></i>Lịch sử
-                            </button>
-                        </div>
 
-                        <!-- Add Note Button -->
-                        <div class="card border rounded mt-4 p-3">
-                            <h6>Ghi chú đơn hàng</h6>
-                            <p class="text-muted mb-3" th:text="${order.note ?: 'Chưa có ghi chú'}">Chưa có ghi
-                                chú</p>
-                            <div class="mt-3">
-                                <button type="button" class="btn btn-secondary btn-custom" data-bs-toggle="modal"
-                                    data-bs-target="#noteModal">
-                                    <i class="fas fa-sticky-note me-1"></i>Thêm ghi chú
-                                </button>
+                            <!-- Add Note Button -->
+                            <div class="card border rounded mt-4 p-3">
+                                <h6>Ghi chú đơn hàng</h6>
+                                <p class="text-muted mb-3" th:text="${order.note ?: 'Chưa có ghi chú'}">Chưa có ghi
+                                    chú</p>
+                                <div class="mt-3">
+                                    <button type="button" class="btn btn-secondary btn-custom" data-bs-toggle="modal"
+                                        data-bs-target="#noteModal">
+                                        <i class="fas fa-sticky-note me-1"></i>Thêm ghi chú
+                                    </button>
+                                </div>
                             </div>
                         </div>
                     </div>
                 </div>
             </div>
-        </div>
         </div>
 
         <!-- Modal Lịch sử trạng thái -->
@@ -459,7 +459,7 @@
             </div>
         </div>
 
-        <!-- Modal Xác nhận hủy đơn hàng -->
+                <!-- Modal Xác nhận hủy đơn hàng -->
         <div class="modal fade" id="cancelOrderModal" tabindex="-1" aria-labelledby="cancelOrderModalLabel"
             aria-hidden="true">
             <div class="modal-dialog">
@@ -478,7 +478,7 @@
                         <div class="mb-3">
                             <label for="cancelReason" class="form-label">Lý do hủy đơn hàng <span
                                     class="text-danger">*</span></label>
-                            <textarea class="form-control" id="cancelReason" rows="3"
+                            <textarea class="form-control" id="cancelReason" rows="3" 
                                 placeholder="Nhập lý do hủy đơn hàng..." required></textarea>
                         </div>
                     </div>

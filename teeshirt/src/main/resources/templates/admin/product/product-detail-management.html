@@ -1150,9 +1150,9 @@
             <script src="/admin_js/product_js/variant-generation.js"></script>
             <script src="/admin_js/qr-code-generator.js"></script>
             <script>
-                // Khởi tạo TinyMCE cho các textarea
+                
                 document.addEventListener('DOMContentLoaded', function () {
-                    // Cấu hình TinyMCE cho mô tả chi tiết
+                    
                     tinymce.init({
                         selector: '#product-description-editor',
                         height: 600,
@@ -1167,15 +1167,15 @@
                             { value: 'Email', title: 'Email' },
                         ],
                         ai_request: (request, respondWith) => respondWith.string(() => Promise.reject("See docs to implement AI Assistant")),
-                        // Load dữ liệu từ Thymeleaf
+                        
                         setup: function (editor) {
                             editor.on('init', function () {
-                                // Dữ liệu đã được load tự động từ th:value
+                                
                             });
                         }
                     });
 
-                    // Cấu hình TinyMCE cho mô tả ngắn
+                    
                     tinymce.init({
                         selector: '#product-short-description-editor',
                         height: 300,
@@ -1191,12 +1191,12 @@
                         ],
                         setup: function (editor) {
                             editor.on('init', function () {
-                                // Dữ liệu đã được load tự động từ th:value
+                                
                             });
                         }
                     });
 
-                    // Xử lý checkbox danh mục
+                    
                     const categoryCheckboxes = document.querySelectorAll('.category-checkbox');
                     const categoryCountSpan = document.getElementById('category-count');
 
@@ -1211,11 +1211,11 @@
                         checkbox.addEventListener('change', updateCategoryCount);
                     });
 
-                    // QR Code functionality
+                    
                     let currentQRCodeUrl = '';
                     let currentVariantId = null;
 
-                    // Generate QR Code button
+                    
                     document.getElementById('generateQRCodeBtn').addEventListener('click', async function () {
                         const variantId = document.getElementById('variantId').value;
                         if (!variantId) {
@@ -1231,13 +1231,13 @@
                             currentQRCodeUrl = qrCodeUrl;
                             currentVariantId = variantId;
 
-                            // Hiển thị QR code
+                            
                             document.getElementById('qrCodeImage').src = qrCodeUrl;
                             document.getElementById('qrCodeContainer').style.display = 'block';
                             document.getElementById('downloadQRCodeBtn').style.display = 'inline-block';
                             document.getElementById('printQRCodeBtn').style.display = 'inline-block';
 
-                            // Hiển thị thông tin
+                            
                             const sku = document.getElementById('variantSku').value;
                             const barcode = document.getElementById('variantBarcode').value;
                             document.getElementById('qrCodeInfo').textContent = `SKU: ${sku} | Barcode: ${barcode}`;
@@ -1251,7 +1251,7 @@
                         }
                     });
 
-                    // Download QR Code button
+                    
                     document.getElementById('downloadQRCodeBtn').addEventListener('click', function () {
                         if (currentQRCodeUrl) {
                             const sku = document.getElementById('variantSku').value;
@@ -1259,28 +1259,28 @@
                         }
                     });
 
-                    // Print QR Code button
+                    
                     document.getElementById('printQRCodeBtn').addEventListener('click', function () {
                         if (currentQRCodeUrl) {
                             QRCodeGenerator.printQRCode(currentQRCodeUrl);
                         }
                     });
 
-                    // Reset QR code when modal is opened
+                    
                     const variantDetailModal = document.getElementById('variantDetailModal');
                     variantDetailModal.addEventListener('show.bs.modal', function () {
-                        // Reset QR code display
+                        
                         document.getElementById('qrCodeContainer').style.display = 'none';
                         document.getElementById('downloadQRCodeBtn').style.display = 'none';
                         document.getElementById('printQRCodeBtn').style.display = 'none';
                         currentQRCodeUrl = '';
                         currentVariantId = null;
                     });
-                    // Khởi tạo số lượng danh mục
+                    
                     updateCategoryCount();
                 });
 
-                // Function để toggle hiển thị danh mục con
+                
                 function toggleChildren(element, childrenId) {
                     const childrenElement = document.getElementById(childrenId);
                     const icon = element.querySelector('i');

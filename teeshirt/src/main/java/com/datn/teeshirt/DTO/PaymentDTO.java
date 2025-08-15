@@ -5,13 +5,13 @@ import java.time.LocalDateTime;
 import com.datn.teeshirt.Entity.Payment.PaymentType;
 
 public class PaymentDTO {
-    private PaymentType paymentType; // COD, VNPAY
+    private PaymentType paymentType; 
     private BigDecimal amount;
-    private String paymentStatus; // pending, completed, failed, refunded
+    private String paymentStatus; 
     private LocalDateTime paymentDate;
     private String transactionId;
     private String paymentDetails;
-    // Getter & Setter
+    
     public PaymentType getPaymentType() { return paymentType; }
     public void setPaymentType(PaymentType paymentType) { this.paymentType = paymentType; }
     public BigDecimal getAmount() { return amount; }

@@ -1,14 +1,14 @@
-// Cache để lưu tên tỉnh/xã (sẽ được thay thế bằng dữ liệu JSON)
+
 const provinceCache = {};
 const wardCache = {};
 
-// Khởi tạo trang
+
 document.addEventListener("DOMContentLoaded", function () {
   loadCustomers();
   loadProvincesForFilter();
 });
 
-// Load danh sách khách hàng
+
 function loadCustomers() {
   fetch("/admin/customer/api/list")
     .then((response) => response.json())
@@ -26,7 +26,7 @@ function loadCustomers() {
     });
 }
 
-// Hiển thị danh sách khách hàng
+
 function displayCustomers(customers) {
   const tbody = document.getElementById("customerTableBody");
   tbody.innerHTML = "";
@@ -56,12 +56,12 @@ function displayCustomers(customers) {
         `;
     tbody.appendChild(row);
 
-    // Load địa chỉ cho từng khách hàng
+    
     loadCustomerAddressForTable(customer, row);
   });
 }
 
-// Load địa chỉ cho bảng
+
 async function loadCustomerAddressForTable(customer, row) {
   try {
     const response = await fetch(`/admin/customer/api/${customer.customerId}`);
@@ -80,7 +80,7 @@ async function loadCustomerAddressForTable(customer, row) {
   }
 }
 
-// Tìm kiếm khách hàng
+
 function searchCustomers() {
   const name = document.getElementById("filterName").value.trim().toLowerCase();
   const phone = document.getElementById("filterPhone").value.trim();
@@ -91,19 +91,19 @@ function searchCustomers() {
     .then(async (data) => {
       if (data.status === "ok") {
         let customers = data.data;
-        // Lọc theo tên
+        
         if (name) {
           customers = customers.filter((c) =>
             (c.name || "").toLowerCase().includes(name)
           );
         }
-        // Lọc theo số điện thoại
+        
         if (phone) {
           customers = customers.filter((c) => (c.phone || "").includes(phone));
         }
-        // Lọc theo tỉnh/thành (khu vực)
+        
         if (province) {
-          // Lọc bất đồng bộ vì phải fetch API lấy tên tỉnh
+          
           const filtered = [];
           for (const customer of customers) {
             const res = await fetch(
@@ -115,7 +115,7 @@ function searchCustomers() {
               const provinceName = await getProvinceNameById(
                 address.provinceId
               );
-              // So sánh chuẩn hóa
+              
               if (
                 provinceName &&
                 provinceName.trim().toLowerCase() ===
@@ -139,7 +139,7 @@ function searchCustomers() {
     });
 }
 
-// Reset bộ lọc
+
 function resetFilter() {
   document.getElementById("filterName").value = "";
   document.getElementById("filterPhone").value = "";
@@ -147,7 +147,7 @@ function resetFilter() {
   loadCustomers();
 }
 
-// Hiển thị chi tiết khách hàng
+
 async function showCustomerDetails(customerId) {
   try {
     const response = await fetch(`/admin/customer/api/${customerId}`);
@@ -155,9 +155,9 @@ async function showCustomerDetails(customerId) {
 
     if (data.status === "ok") {
       const customer = data.data.customer;
-      const address = data.data.address; // chỉ 1 địa chỉ mặc định
+      const address = data.data.address; 
 
-      // Cập nhật thông tin cá nhân
+      
       document.getElementById(
         "viewCustomerCode"
       ).value = `KH${customer.customerId.toString().padStart(3, "0")}`;
@@ -168,13 +168,13 @@ async function showCustomerDetails(customerId) {
       document.getElementById("viewCustomerEmail").value =
         customer.email || "N/A";
 
-      // Cập nhật thông tin địa chỉ
+      
       if (address) {
         document.getElementById("viewAddressName").value =
           address.name || "N/A";
         document.getElementById("viewAddressPhone").value =
           address.phone || "N/A";
-        // Load tên tỉnh/xã
+        
         const provinceName = await getProvinceNameById(address.provinceId);
         let wardName = "Không xác định";
         if (
@@ -182,7 +182,7 @@ async function showCustomerDetails(customerId) {
           address.wardId &&
           /^\d+$/.test(address.wardId)
         ) {
-                  // Lấy tên phường/xã từ address data
+                  
         try {
           const ward = getWardByCode(address.wardId);
           if (ward && ward.parent_code === address.provinceId) {
@@ -197,14 +197,14 @@ async function showCustomerDetails(customerId) {
         document.getElementById("viewAddressDetail").value =
           address.specificAddress || "N/A";
       } else {
-        // Nếu không có địa chỉ
+        
         document.getElementById("viewAddressName").value = "N/A";
         document.getElementById("viewAddressPhone").value = "N/A";
         document.getElementById("viewAddressProvince").value = "N/A";
         document.getElementById("viewAddressWard").value = "N/A";
         document.getElementById("viewAddressDetail").value = "N/A";
       }
-      // Hiển thị modal
+      
       const modal = new bootstrap.Modal(
         document.getElementById("viewCustomerModal")
       );
@@ -218,9 +218,9 @@ async function showCustomerDetails(customerId) {
   }
 }
 
-// Load danh sách tỉnh cho bộ lọc
+
 function loadProvincesForFilter() {
-  // Wait for address data to be loaded
+  
   if (Object.keys(provincesData).length === 0) {
     setTimeout(() => loadProvincesForFilter(), 100);
     return;
@@ -238,11 +238,11 @@ function loadProvincesForFilter() {
   });
 }
 
-// Lấy tên tỉnh theo ID
+
 async function getProvinceNameById(id) {
   if (provinceCache[id]) return provinceCache[id];
 
-  // Wait for address data to be loaded
+  
   if (Object.keys(provincesData).length === 0) {
     await new Promise((resolve) => setTimeout(resolve, 100));
     return getProvinceNameById(id);
@@ -253,11 +253,11 @@ async function getProvinceNameById(id) {
   return provinceCache[id];
 }
 
-// Lấy tên xã theo ID
+
 async function getWardNameById(id) {
   if (wardCache[id]) return wardCache[id];
 
-  // Wait for address data to be loaded
+  
   if (Object.keys(wardsData).length === 0) {
     await new Promise((resolve) => setTimeout(resolve, 100));
     return getWardNameById(id);
@@ -268,9 +268,9 @@ async function getWardNameById(id) {
   return wardCache[id];
 }
 
-// Hiển thị thông báo
+
 function showAlert(message, type = "info") {
-  // Tạo alert element
+  
   const alertDiv = document.createElement("div");
   alertDiv.className = `alert alert-${
     type === "error" ? "danger" : type
@@ -284,7 +284,7 @@ function showAlert(message, type = "info") {
 
   document.body.appendChild(alertDiv);
 
-  // Tự động ẩn sau 3 giây
+  
   setTimeout(() => {
     if (alertDiv.parentNode) {
       alertDiv.remove();

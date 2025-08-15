@@ -21,6 +21,29 @@ public class ReturnRequestDTO {
     private String returnNote;
     private String returnImages;
     private java.util.List<ReturnRequestItemDTO> returnItems;
+    
+    
+    private String customerName;
+    private String customerPhone;
+    private String customerEmail;
+    
+    
+    private String orderDate;
+    private String orderStatus;
+    private String orderType;
+    private java.math.BigDecimal orderTotal;
+    private java.math.BigDecimal orderFinalAmount;
+    
+    
+    private String adminNote;
+    private String rejectionReason;
+    private String approvedDate;
+    private String rejectedDate;
+    private String completedDate;
+    
+    
+    private Integer productCount;
+    private java.math.BigDecimal totalAmount;
 
     @Data
     @NoArgsConstructor
@@ -29,6 +52,15 @@ public class ReturnRequestDTO {
         private Long variantId;
         private Integer returnQuantity;
         private String itemReturnReason;
-        private String productCondition; // Tình trạng sản phẩm khi trả hàng
+        private String productCondition; 
+        
+        
+        private String productName;
+        private String variantName;
+        private String sku;
+        private String color;
+        private String size;
+        private java.math.BigDecimal price;
+        private java.util.List<String> images;
     }
 }

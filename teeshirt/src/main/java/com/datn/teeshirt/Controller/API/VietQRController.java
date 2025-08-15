@@ -14,11 +14,11 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/vietqr")
 public class VietQRController {
     
-    // Thông tin tài khoản ngân hàng (có thể lưu trong config)
-    private static final String ACCOUNT_NO = "0353389199"; // Số tài khoản
-    private static final String ACCOUNT_NAME = "NGUYEN QUANG TUNG"; // Tên chủ tài khoản
-    private static final String BANK_CODE = "MB"; // Mã ngân hàng (MB Bank)
-    private static final String TEMPLATE = "compact2"; // Template mã QR
+    
+    private static final String ACCOUNT_NO = "0353389199"; 
+    private static final String ACCOUNT_NAME = "NGUYEN QUANG TUNG"; 
+    private static final String BANK_CODE = "MB"; 
+    private static final String TEMPLATE = "compact2"; 
 
     @PostMapping("/generate-qr")
     public ResponseEntity<?> generateQRCode(@RequestBody Map<String, Object> request) {
@@ -26,7 +26,7 @@ public class VietQRController {
             Long amount = Long.parseLong(request.get("amount").toString());
             String orderInfo = request.get("orderInfo") != null ? request.get("orderInfo").toString() : "Thanh toan don hang";
             
-            // Tạo URL VietQR
+            
             String vietqrUrl = String.format(
                 "https://img.vietqr.io/image/%s-%s-%s.png?amount=%d&addInfo=%s",
                 BANK_CODE,
@@ -36,7 +36,7 @@ public class VietQRController {
                 orderInfo
             );
             
-            // Tạo response
+            
             Map<String, Object> response = new HashMap<>();
             response.put("qrCodeUrl", vietqrUrl);
             response.put("accountNo", ACCOUNT_NO);

@@ -1,8 +1,8 @@
-// Attribute Management JavaScript
+
 document.addEventListener('DOMContentLoaded', function() {
-    // ========== SIZE MANAGEMENT ==========
     
-    // Add Size Form
+    
+    
     const addSizeForm = document.getElementById('addSizeForm');
     if (addSizeForm) {
         addSizeForm.addEventListener('submit', function(e) {
@@ -11,7 +11,7 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
 
-    // Edit Size Form
+    
     const editSizeForm = document.getElementById('editSizeForm');
     if (editSizeForm) {
         editSizeForm.addEventListener('submit', function(e) {
@@ -20,9 +20,9 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
 
-    // ========== COLOR MANAGEMENT ==========
     
-    // Add Color Form
+    
+    
     const addColorForm = document.getElementById('addColorForm');
     if (addColorForm) {
         addColorForm.addEventListener('submit', function(e) {
@@ -31,7 +31,7 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
 
-    // Edit Color Form
+    
     const editColorForm = document.getElementById('editColorForm');
     if (editColorForm) {
         editColorForm.addEventListener('submit', function(e) {
@@ -40,9 +40,9 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
 
-    // ========== MATERIAL MANAGEMENT ==========
     
-    // Add Material Form
+    
+    
     const addMaterialForm = document.getElementById('addMaterialForm');
     if (addMaterialForm) {
         addMaterialForm.addEventListener('submit', function(e) {
@@ -51,7 +51,7 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
 
-    // Edit Material Form
+    
     const editMaterialForm = document.getElementById('editMaterialForm');
     if (editMaterialForm) {
         editMaterialForm.addEventListener('submit', function(e) {
@@ -61,7 +61,7 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 });
 
-// ========== SIZE FUNCTIONS ==========
+
 
 function showEditSizeModal(button) {
     const id = button.getAttribute('data-id');
@@ -70,7 +70,7 @@ function showEditSizeModal(button) {
     document.getElementById('editSizeId').value = id;
     document.getElementById('editSizeName').value = name;
     
-    // Clear previous errors
+    
     clearSizeErrors();
     
     const modal = new bootstrap.Modal(document.getElementById('editSizeModal'));
@@ -80,10 +80,10 @@ function showEditSizeModal(button) {
 function addSize() {
     const name = document.getElementById('addSizeName').value.trim();
     
-    // Clear previous errors
+    
     clearSizeErrors();
     
-    // Validation
+    
     if (!name) {
         showSizeError('addSizeName', 'Tên kích cỡ không được để trống');
         return;
@@ -133,10 +133,10 @@ function updateSize() {
     const id = document.getElementById('editSizeId').value;
     const name = document.getElementById('editSizeName').value.trim();
     
-    // Clear previous errors
+    
     clearSizeErrors();
     
-    // Validation
+    
     if (!name) {
         showSizeError('editSizeName', 'Tên kích cỡ không được để trống');
         return;
@@ -226,7 +226,7 @@ function showSizeError(fieldId, message) {
     errorDiv.textContent = message;
 }
 
-// ========== COLOR FUNCTIONS ==========
+
 
 function showEditColorModal(button) {
     const id = button.getAttribute('data-id');
@@ -237,7 +237,7 @@ function showEditColorModal(button) {
     document.getElementById('editColorName').value = name;
     document.getElementById('editColorHex').value = hex;
     
-    // Clear previous errors
+    
     clearColorErrors();
     
     const modal = new bootstrap.Modal(document.getElementById('editColorModal'));
@@ -248,10 +248,10 @@ function addColor() {
     const name = document.getElementById('addColorName').value.trim();
     const hexCode = document.getElementById('addColorHex').value;
     
-    // Clear previous errors
+    
     clearColorErrors();
     
-    // Validation
+    
     if (!name) {
         showColorError('addColorName', 'Tên màu sắc không được để trống');
         return;
@@ -317,10 +317,10 @@ function updateColor() {
     const name = document.getElementById('editColorName').value.trim();
     const hexCode = document.getElementById('editColorHex').value;
     
-    // Clear previous errors
+    
     clearColorErrors();
     
-    // Validation
+    
     if (!name) {
         showColorError('editColorName', 'Tên màu sắc không được để trống');
         return;
@@ -429,7 +429,7 @@ function showColorError(fieldId, message) {
     errorDiv.textContent = message;
 }
 
-// ========== MATERIAL FUNCTIONS ==========
+
 
 function showEditMaterialModal(button) {
     const id = button.getAttribute('data-id');
@@ -438,7 +438,7 @@ function showEditMaterialModal(button) {
     document.getElementById('editMaterialId').value = id;
     document.getElementById('editMaterialName').value = name;
     
-    // Clear previous errors
+    
     clearMaterialErrors();
     
     const modal = new bootstrap.Modal(document.getElementById('editMaterialModal'));
@@ -448,10 +448,10 @@ function showEditMaterialModal(button) {
 function addMaterial() {
     const name = document.getElementById('addMaterialName').value.trim();
     
-    // Clear previous errors
+    
     clearMaterialErrors();
     
-    // Validation
+    
     if (!name) {
         showMaterialError('addMaterialName', 'Tên chất liệu không được để trống');
         return;
@@ -501,10 +501,10 @@ function updateMaterial() {
     const id = document.getElementById('editMaterialId').value;
     const name = document.getElementById('editMaterialName').value.trim();
     
-    // Clear previous errors
+    
     clearMaterialErrors();
     
-    // Validation
+    
     if (!name) {
         showMaterialError('editMaterialName', 'Tên chất liệu không được để trống');
         return;
@@ -594,14 +594,14 @@ function showMaterialError(fieldId, message) {
     errorDiv.textContent = message;
 }
 
-// ========== UTILITY FUNCTIONS ==========
+
 
 function showAlert(type, message) {
-    // Remove existing alerts
+    
     const existingAlerts = document.querySelectorAll('.alert');
     existingAlerts.forEach(alert => alert.remove());
     
-    // Create new alert
+    
     const alertDiv = document.createElement('div');
     alertDiv.className = `alert alert-${type === 'success' ? 'success' : 'danger'} alert-dismissible fade show`;
     alertDiv.innerHTML = `
@@ -609,11 +609,11 @@ function showAlert(type, message) {
         <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
     `;
     
-    // Insert at the top of the main content
+    
     const mainContent = document.querySelector('main');
     mainContent.insertBefore(alertDiv, mainContent.firstChild);
     
-    // Auto remove after 5 seconds
+    
     setTimeout(() => {
         if (alertDiv.parentNode) {
             alertDiv.remove();

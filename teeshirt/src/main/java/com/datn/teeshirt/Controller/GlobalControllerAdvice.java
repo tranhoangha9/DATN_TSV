@@ -18,17 +18,17 @@ public class GlobalControllerAdvice {
     @ModelAttribute
     public void addUserInfoToModel(Model model) {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-        // Nếu chưa đăng nhập hoặc là anonymous, bỏ qua
+        
         if (auth == null || !auth.isAuthenticated() || auth.getPrincipal().equals("anonymousUser")) {
             return;
         }
 
-        // Kiểm tra nếu user có role CUSTOMER thì bỏ qua logic phía dưới
+        
         boolean isCustomer = auth.getAuthorities().stream()
                 .map(GrantedAuthority::getAuthority)
                 .anyMatch(role -> role.equals("ROLE_CUSTOMER"));
         if (!isCustomer) {
-            // Xử lý cho admin và nhân viên
+            
             boolean isAdmin = auth.getAuthorities().stream()
                     .map(GrantedAuthority::getAuthority)
                     .anyMatch(role -> role.equals("ROLE_ADMIN"));

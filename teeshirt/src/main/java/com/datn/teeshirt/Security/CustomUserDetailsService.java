@@ -29,7 +29,7 @@ public class CustomUserDetailsService implements UserDetailsService {
 
     @Override
     public UserDetails loadUserByUsername(String email) throws UsernameNotFoundException {
-        // Tìm trong bảng Customer trước
+        
         Optional<Customer> customerOpt = customerService.findByEmail(email);
         if (customerOpt.isPresent()) {
             Customer customer = customerOpt.get();
@@ -38,7 +38,7 @@ public class CustomUserDetailsService implements UserDetailsService {
                     customer.getPassword(),
                     Collections.singletonList(new SimpleGrantedAuthority("ROLE_CUSTOMER")));
         }
-        // Nếu không có, tìm trong bảng Employee
+        
         Optional<Employee> employeeOpt = employeeService.findByEmail(email);
         if (employeeOpt.isPresent()) {
             Employee employee = employeeOpt.get();

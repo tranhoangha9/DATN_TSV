@@ -34,14 +34,14 @@ public class AdminCustomerController {
 
     @GetMapping
     public String customerManagementPage() {
-        // Kiểm tra quyền admin
+        
         if (!SecurityUtils.isAdmin()) {
             return "redirect:/admin/order/counter-sale";
         }
         return "admin/account/customer-management";
     }
 
-    // API: Lấy danh sách khách hàng với phân trang và lọc
+    
     @GetMapping("/api/list")
     @ResponseBody
     public ResponseEntity<ResponseObject> getCustomers(
@@ -54,24 +54,24 @@ public class AdminCustomerController {
         try {
             List<CustomerDTO> customers = customerService.findAll();
             
-            // Lọc theo tên
+            
             if (name != null && !name.trim().isEmpty()) {
                 customers = customers.stream()
                     .filter(c -> c.getName().toLowerCase().contains(name.toLowerCase()))
                     .collect(Collectors.toList());
             }
             
-            // Lọc theo số điện thoại
+            
             if (phone != null && !phone.trim().isEmpty()) {
                 customers = customers.stream()
                     .filter(c -> c.getPhone() != null && c.getPhone().contains(phone))
                     .collect(Collectors.toList());
             }
             
-            // Lọc theo tỉnh thành (tạm thời bỏ qua vì cần async call)
-            // TODO: Implement lọc theo tỉnh thành sau
             
-            // Chuyển sang DTO
+            
+            
+            
             List<CustomerDTO> customerDTOs = customers;
             
             return ResponseEntity.ok(new ResponseObject("ok", "Lấy danh sách khách hàng thành công", customerDTOs));
@@ -81,7 +81,7 @@ public class AdminCustomerController {
         }
     }
 
-    // API: Lấy chi tiết khách hàng
+    
     @GetMapping("/api/{customerId}")
     @ResponseBody
     public ResponseEntity<ResponseObject> getCustomerDetail(@PathVariable Long customerId) {
@@ -90,9 +90,9 @@ public class AdminCustomerController {
             if (customer == null) {
                 return ResponseEntity.ok(new ResponseObject("false", "Không tìm thấy khách hàng", null));
             }
-            // Lấy địa chỉ mặc định
+            
             CustomerAddressDTO defaultAddress = customerAddressService.getDefaultAddressDTOByCustomerId(customerId);
-            // Tạo response object
+            
             Map<String, Object> response = Map.of(
                 "customer", convertToCustomerDTO(customer),
                 "address", defaultAddress
@@ -103,7 +103,7 @@ public class AdminCustomerController {
         }
     }
 
-    // Helper method để chuyển Customer sang CustomerDTO với thông tin bổ sung
+    
     private CustomerDTO convertToCustomerDTO(Customer customer) {
         return customerService.toDTO(customer);
     }

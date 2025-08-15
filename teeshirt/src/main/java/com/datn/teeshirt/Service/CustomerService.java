@@ -28,7 +28,7 @@ public class CustomerService {
         Optional<Customer> customerOpt = customerRepository.findByEmail(email);
         if (customerOpt.isPresent()) {
             Customer customer = customerOpt.get();
-            // Force lazy loading of addresses
+            
             customer.getAddresses().size();
         }
         return customerOpt;
@@ -42,7 +42,7 @@ public class CustomerService {
         customerRepository.deleteById(id);
     }
 
-    // Tìm kiếm khách hàng theo tên, số điện thoại hoặc email
+    
     public List<CustomerDTO> searchCustomers(String query) {
         List<Customer> customers = customerRepository.findAll();
         String lowerQuery = query.toLowerCase();
@@ -56,9 +56,9 @@ public class CustomerService {
             .collect(Collectors.toList());
     }
 
-    // Tạo khách hàng mới
+    
     public CustomerDTO createCustomer(CustomerDTO customerDTO) {
-        // Kiểm tra email đã tồn tại chưa
+        
         if (customerDTO.getEmail() != null && !customerDTO.getEmail().trim().isEmpty()) {
             if (customerRepository.existsByEmail(customerDTO.getEmail())) {
                 throw new RuntimeException("Email đã tồn tại trong hệ thống");
@@ -71,8 +71,8 @@ public class CustomerService {
         customer.setPhone(customerDTO.getPhoneNumber());
         customer.setAvatarUrl(customerDTO.getAvatarUrl());
         
-        // Tạo password mặc định nếu không có
-        String defaultPassword = "123456"; // Có thể thay đổi thành password phức tạp hơn
+        
+        String defaultPassword = "123456"; 
         customer.setPassword(customerDTO.getPassword() != null ? customerDTO.getPassword() : defaultPassword);
         
         customer.setCreatedAt(java.time.LocalDateTime.now());
@@ -81,7 +81,7 @@ public class CustomerService {
         return toDTO(saved);
     }
 
-    // Chuyển từ Entity sang DTO
+    
     public CustomerDTO toDTO(Customer customer) {
         if (customer == null) return null;
         return CustomerDTO.builder()
@@ -95,7 +95,7 @@ public class CustomerService {
                 .build();
     }
 
-    // Chuyển từ DTO sang Entity
+    
     public Customer toEntity(CustomerDTO dto) {
         if (dto == null) return null;
         return Customer.builder()
@@ -106,14 +106,14 @@ public class CustomerService {
                 .build();
     }
 
-    // Ví dụ hàm trả về CustomerDTO
+    
     public CustomerDTO getCustomerDTOById(Long id) {
         Customer customer = customerRepository.findById(id)
             .orElseThrow(() -> new RuntimeException("Không tìm thấy khách hàng"));
         return toDTO(customer);
     }
 
-    // Tìm khách hàng theo ID
+    
     public Customer findById(Long id) {
         return customerRepository.findById(id).orElse(null);
     }

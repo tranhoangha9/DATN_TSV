@@ -1,4 +1,4 @@
-// Notification System
+
 class NotificationSystem {
     constructor() {
         this.notificationBell = document.getElementById('notificationBell');
@@ -11,22 +11,22 @@ class NotificationSystem {
     }
     
     init() {
-        // Toggle dropdown
+        
         this.notificationBell.addEventListener('click', () => {
             this.toggleDropdown();
         });
         
-        // Close dropdown when clicking outside
+        
         document.addEventListener('click', (e) => {
             if (!this.notificationBell.contains(e.target) && !this.notificationDropdown.contains(e.target)) {
                 this.hideDropdown();
             }
         });
         
-        // Load initial notifications
+        
         this.loadNotifications();
         
-        // Set up auto-refresh every 30 seconds
+        
         this.updateInterval = setInterval(() => {
             this.loadNotifications();
         }, 30000);
@@ -127,12 +127,12 @@ class NotificationSystem {
         this.hideDropdown();
     }
     
-    // Method to manually refresh notifications
+    
     refresh() {
         this.loadNotifications();
     }
     
-    // Method to destroy the notification system
+    
     destroy() {
         if (this.updateInterval) {
             clearInterval(this.updateInterval);
@@ -140,7 +140,7 @@ class NotificationSystem {
     }
 }
 
-// Initialize notification system when DOM is loaded
+
 let notificationSystem;
 document.addEventListener('DOMContentLoaded', function() {
     notificationSystem = new NotificationSystem();

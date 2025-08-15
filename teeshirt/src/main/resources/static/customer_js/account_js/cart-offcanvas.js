@@ -1,4 +1,4 @@
-// Lấy tổng số lượng sản phẩm trong giỏ hàng
+
 const fetchCartItems = async () => {
     try {
         const res = await fetch('/api/cart', { method: 'GET' });
@@ -54,8 +54,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     renderCartOffcanvas();
 });
 
-// Render danh sách sản phẩm trong offcanvas
-// Render giỏ hàng trong offcanvas
+
+
 async function renderCartOffcanvas() {
     const body = document.getElementById('cart-offcanvas-body');
     if (!body) return;
@@ -100,13 +100,13 @@ async function renderCartOffcanvas() {
     body.innerHTML = html;
 }
 
-// Xóa sản phẩm khỏi giỏ hàng
+
 async function removeCartItem(variantId) {
-    console.log('delete cart item with variantId: ', variantId);
+    
     
     const res = await fetch(`/api/cart/remove/${variantId}`, { method: 'DELETE' });
     const data = await res.json();
-    console.log('data delete cart item: ', data);
+    
     
     if (data.status === 'ok') {
         await renderCartOffcanvas();
@@ -123,12 +123,12 @@ async function isUserLoggedIn() {
         const data = await res.json()
         return data;
     } catch (error) {
-        console.log('error checking login: ', error);
+        
         return false;
     }
 }
 
-// Tự động render lại khi mở offcanvas
+
 document.addEventListener('DOMContentLoaded', () => {
     const offcanvasCart = document.getElementById('offcanvasCart');
     if (offcanvasCart) {

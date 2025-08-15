@@ -43,7 +43,7 @@ public class GuestOrderService {
      */
     @Transactional
     public Order createGuestOrder(OrderCreateRequestDTO orderDTO) {
-        // Validation
+        
         if (orderDTO.getItems() == null || orderDTO.getItems().isEmpty()) {
             throw new IllegalArgumentException("Đơn hàng phải có ít nhất một sản phẩm");
         }
@@ -54,14 +54,14 @@ public class GuestOrderService {
             throw new IllegalArgumentException("Thông tin thanh toán không được để trống");
         }
         
-        // Tính toán finalAmount nếu chưa có
+        
         BigDecimal finalAmount = orderDTO.getFinalAmount();
         if (finalAmount == null) {
             BigDecimal totalAmount = BigDecimal.ZERO;
             BigDecimal shippingFee = orderDTO.getShippingFee() != null ? orderDTO.getShippingFee() : BigDecimal.ZERO;
             BigDecimal discountAmount = orderDTO.getDiscountAmount() != null ? orderDTO.getDiscountAmount() : BigDecimal.ZERO;
             
-            // Tính tổng từ items
+            
             if (orderDTO.getItems() != null) {
                 for (OrderItemDTO itemDTO : orderDTO.getItems()) {
                     if (itemDTO.getPrice() != null) {
@@ -73,9 +73,9 @@ public class GuestOrderService {
             finalAmount = calculateFinalAmount(totalAmount, shippingFee, discountAmount);
         }
         
-        // Tạo Order (không có customer)
+        
         Order order = Order.builder()
-                .customer(null) // Guest order không có customer
+                .customer(null) 
                 .totalAmount(finalAmount.add(orderDTO.getDiscountAmount() != null ? orderDTO.getDiscountAmount() : BigDecimal.ZERO))
                 .shippingFee(orderDTO.getShippingFee() != null ? orderDTO.getShippingFee() : BigDecimal.ZERO)
                 .discountAmount(orderDTO.getDiscountAmount() != null ? orderDTO.getDiscountAmount() : BigDecimal.ZERO)
@@ -89,7 +89,7 @@ public class GuestOrderService {
         
         Order savedOrder = orderRepository.save(order);
         
-        // Tạo ShippingAddress
+        
         ShippingAddressDTO addressDTO = orderDTO.getShippingAddress();
         ShippingAddress shippingAddress = ShippingAddress.builder()
                 .order(savedOrder)
@@ -101,7 +101,7 @@ public class GuestOrderService {
                 .build();
         shippingAddressRepository.save(shippingAddress);
         
-        // Tạo OrderItems
+        
         List<OrderItem> orderItems = new ArrayList<>();
         for (OrderItemDTO itemDTO : orderDTO.getItems()) {
             ProductVariant variant = productVariantRepository.findById(itemDTO.getProductVariantId())
@@ -117,7 +117,7 @@ public class GuestOrderService {
         }
         orderItemRepository.saveAll(orderItems);
         
-        // Tạo Payment
+        
         Payment payment = Payment.builder()
                 .order(savedOrder)
                 .paymentType(orderDTO.getPayment().getPaymentType())
@@ -126,7 +126,7 @@ public class GuestOrderService {
                 .build();
         paymentRepository.save(payment);
         
-        // Tạo OrderStatus
+        
         OrderStatus initialStatus = OrderStatus.builder()
                 .order(savedOrder)
                 .statusName("pending")

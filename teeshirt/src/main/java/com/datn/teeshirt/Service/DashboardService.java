@@ -35,13 +35,13 @@ public class DashboardService {
         LocalDateTime startDate = getStartDate(period);
         LocalDateTime endDate = LocalDateTime.now();
         
-        // Tính toán doanh thu (chỉ đơn hàng đã được xác nhận thanh toán)
+        
         BigDecimal totalRevenue = calculateTotalRevenue(startDate, endDate);
         BigDecimal onlineRevenue = calculateOnlineRevenue(startDate, endDate);
         BigDecimal counterRevenue = calculateCounterRevenue(startDate, endDate);
         BigDecimal averageOrderValue = calculateAverageOrderValue(startDate, endDate);
         
-        // Tính toán đơn hàng
+        
         Long totalOrders = countTotalOrders(startDate, endDate);
         Long onlineOrders = countOnlineOrders(startDate, endDate);
         Long counterOrders = countCounterOrders(startDate, endDate);
@@ -53,22 +53,22 @@ public class DashboardService {
         Long cancelledOrders = countOrdersByStatus("cancelled", startDate, endDate);
         Long refundedOrders = countOrdersByStatus("refunded", startDate, endDate);
         
-        // Phân bố trạng thái đơn hàng
+        
         Map<String, Long> orderStatusDistribution = getOrderStatusDistribution(startDate, endDate);
         Map<String, BigDecimal> revenueByStatus = getRevenueByStatus(startDate, endDate);
         
-        // Tính toán sản phẩm
+        
         Long totalProducts = productRepository.count();
         Long productsSold = countProductsSold(startDate, endDate);
         Long lowStockProducts = countLowStockProducts();
         Long outOfStockProducts = countOutOfStockProducts();
         
-        // Tính toán khách hàng
+        
         Long totalCustomers = customerRepository.count();
         Long newCustomers = countNewCustomers(startDate, endDate);
         Long activeCustomers = countActiveCustomers(startDate, endDate);
         
-        // Tính toán tỷ lệ
+        
         Double conversionRate = calculateConversionRate(startDate, endDate);
         Double returnRate = calculateReturnRate(startDate, endDate);
         Double customerRetentionRate = calculateCustomerRetentionRate(startDate, endDate);
@@ -138,15 +138,15 @@ public class DashboardService {
     public Map<String, Object> getOrderStatusChartData() {
         Map<String, Object> result = new HashMap<>();
         
-        // Lấy phân bố trạng thái đơn hàng
+        
         Map<String, Long> statusDistribution = getOrderStatusDistribution(null, null);
         
-        // Chuẩn bị dữ liệu cho biểu đồ
+        
         List<String> labels = new ArrayList<>();
         List<Long> data = new ArrayList<>();
         List<String> colors = Arrays.asList("#FFCE56", "#36A2EB", "#4BC0C0", "#FF6384", "#9966FF", "#FF9F40", "#C9CBCF");
         
-        // Map trạng thái sang tiếng Việt
+        
         Map<String, String> statusLabels = new HashMap<>();
         statusLabels.put("pending", "Chờ xử lý");
         statusLabels.put("confirmed", "Đã xác nhận");
@@ -156,7 +156,7 @@ public class DashboardService {
         statusLabels.put("cancelled", "Đã hủy");
         statusLabels.put("refunded", "Đã hoàn tiền");
         
-        // Thêm dữ liệu theo thứ tự
+        
         String[] statusOrder = {"pending", "confirmed", "processing", "shipping", "completed", "cancelled", "refunded"};
         int colorIndex = 0;
         
@@ -177,7 +177,7 @@ public class DashboardService {
     }
 
     public Map<String, Object> getTopProducts(int limit) {
-        LocalDateTime startDate = LocalDateTime.now().minusDays(30); // Lấy dữ liệu 30 ngày gần đây
+        LocalDateTime startDate = LocalDateTime.now().minusDays(30); 
         LocalDateTime endDate = LocalDateTime.now();
         List<Map<String, Object>> topProducts = orderItemRepository.findTopProducts(startDate, endDate, limit);
         
@@ -200,7 +200,7 @@ public class DashboardService {
         List<Order> recentOrders = orderRepository.findRecentOrders(limit);
         
         List<Map<String, Object>> ordersData = recentOrders.stream()
-                .limit(limit) // Limit ở Java level
+                .limit(limit) 
                 .map(order -> {
                     Map<String, Object> orderData = new HashMap<>();
                     orderData.put("orderId", order.getOrderId());
@@ -238,7 +238,7 @@ public class DashboardService {
         return result;
     }
 
-    // Helper methods
+    
     private LocalDateTime getStartDate(String period) {
         LocalDateTime now = LocalDateTime.now();
         switch (period.toLowerCase()) {
@@ -314,26 +314,26 @@ public class DashboardService {
     }
 
     private Double calculateConversionRate(LocalDateTime startDate, LocalDateTime endDate) {
-        // Logic tính tỷ lệ chuyển đổi (visitors to customers)
-        return 0.0; // Placeholder
+        
+        return 0.0; 
     }
 
     private Double calculateReturnRate(LocalDateTime startDate, LocalDateTime endDate) {
-        // Logic tính tỷ lệ trả hàng
-        return 0.0; // Placeholder
+        
+        return 0.0; 
     }
 
     private Double calculateCustomerRetentionRate(LocalDateTime startDate, LocalDateTime endDate) {
-        // Logic tính tỷ lệ khách hàng quay lại
-        return 0.0; // Placeholder
+        
+        return 0.0; 
     }
 
     private Double calculateCustomerGrowthRate() {
-        // Logic tính tỷ lệ tăng trưởng khách hàng
-        return 0.0; // Placeholder
+        
+        return 0.0; 
     }
     
-    // Thêm method để lấy phân bố trạng thái đơn hàng
+    
     private Map<String, Long> getOrderStatusDistribution(LocalDateTime startDate, LocalDateTime endDate) {
         List<Object[]> results = orderRepository.getOrderStatusDistribution(startDate, endDate);
         Map<String, Long> distribution = new HashMap<>();
@@ -347,7 +347,7 @@ public class DashboardService {
         return distribution;
     }
     
-    // Thêm method để lấy doanh thu theo trạng thái
+    
     private Map<String, BigDecimal> getRevenueByStatus(LocalDateTime startDate, LocalDateTime endDate) {
         List<Object[]> results = orderRepository.getRevenueByStatus(startDate, endDate);
         Map<String, BigDecimal> revenueByStatus = new HashMap<>();

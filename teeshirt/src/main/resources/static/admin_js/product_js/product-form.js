@@ -47,7 +47,7 @@ class ProductFormHandler {
     }
 }
 
-// Khởi tạo khi DOM ready
+
 const productFormHandler = new ProductFormHandler();
 document.addEventListener('DOMContentLoaded', () => {
     productFormHandler.init();

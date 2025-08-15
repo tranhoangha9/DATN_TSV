@@ -91,7 +91,7 @@ public class QRCodeController {
             this.barcode = barcode;
         }
         
-        // Getters and setters
+        
         public Long getVariantId() { return variantId; }
         public void setVariantId(Long variantId) { this.variantId = variantId; }
         
@@ -128,7 +128,7 @@ public class QRCodeController {
             this.quantityInStock = quantityInStock;
         }
         
-        // Getters and setters
+        
         public Long getVariantId() { return variantId; }
         public void setVariantId(Long variantId) { this.variantId = variantId; }
         
@@ -176,7 +176,7 @@ public class QRCodeController {
             this.quantityInStock = quantityInStock;
         }
         
-        // Getters and setters
+        
         public Long getVariantId() { return variantId; }
         public void setVariantId(Long variantId) { this.variantId = variantId; }
         

@@ -1,17 +1,17 @@
-// Guest checkout functionality
+
 let cartItems = [];
 let provinces = [];
 let districts = [];
 let wards = [];
 
-// Khởi tạo trang
+
 document.addEventListener('DOMContentLoaded', function() {
     loadCartItems();
     loadProvinces();
     updateOrderSummary();
 });
 
-// Load cart items từ localStorage
+
 function loadCartItems() {
     try {
         cartItems = JSON.parse(localStorage.getItem('cart') || '[]');
@@ -22,7 +22,7 @@ function loadCartItems() {
     }
 }
 
-// Render cart items
+
 function renderCartItems() {
     const cartItemsList = document.getElementById('cartItemsList');
     if (!cartItemsList) return;
@@ -75,7 +75,7 @@ function renderCartItems() {
     cartItemsList.innerHTML = html;
 }
 
-// Thay đổi số lượng
+
 function changeQuantity(index, delta) {
     const newQuantity = cartItems[index].quantity + delta;
     if (newQuantity >= 1) {
@@ -85,7 +85,7 @@ function changeQuantity(index, delta) {
     }
 }
 
-// Cập nhật số lượng
+
 function updateQuantity(index, newQuantity) {
     if (newQuantity >= 1) {
         cartItems[index].quantity = parseInt(newQuantity);
@@ -94,7 +94,7 @@ function updateQuantity(index, newQuantity) {
     }
 }
 
-// Xóa item
+
 function removeItem(index) {
     cartItems.splice(index, 1);
     updateCart();
@@ -102,18 +102,18 @@ function removeItem(index) {
     updateOrderSummary();
 }
 
-// Cập nhật cart trong localStorage
+
 function updateCart() {
     localStorage.setItem('cart', JSON.stringify(cartItems));
 }
 
-// Cập nhật tóm tắt đơn hàng
+
 function updateOrderSummary() {
     const orderSummary = document.getElementById('orderSummary');
     if (!orderSummary) return;
 
     const subtotal = cartItems.reduce((sum, item) => sum + (item.price * item.quantity), 0);
-    const shippingFee = subtotal >= 500000 ? 0 : 30000; // Miễn phí ship cho đơn từ 500k
+    const shippingFee = subtotal >= 500000 ? 0 : 30000; 
     const total = subtotal + shippingFee;
 
     orderSummary.innerHTML = `
@@ -133,7 +133,7 @@ function updateOrderSummary() {
     `;
 }
 
-// Load provinces
+
 async function loadProvinces() {
     try {
         const response = await fetch('https://provinces.open-api.vn/api/p');
@@ -150,7 +150,7 @@ async function loadProvinces() {
     }
 }
 
-// Load districts khi chọn province
+
 async function loadDistricts(provinceCode) {
     try {
         const response = await fetch(`https://provinces.open-api.vn/api/p/${provinceCode}?depth=2`);
@@ -164,14 +164,14 @@ async function loadDistricts(provinceCode) {
             districtSelect.innerHTML += `<option value="${district.code}">${district.name}</option>`;
         });
         
-        // Reset ward
+        
         document.getElementById('ward').innerHTML = '<option value="">Chọn phường/xã</option>';
     } catch (error) {
         console.error('Error loading districts:', error);
     }
 }
 
-// Load wards khi chọn district
+
 async function loadWards(districtCode) {
     try {
         const response = await fetch(`https://provinces.open-api.vn/api/d/${districtCode}?depth=2`);
@@ -189,7 +189,7 @@ async function loadWards(districtCode) {
     }
 }
 
-// Event listeners cho address selects
+
 document.addEventListener('DOMContentLoaded', function() {
     document.getElementById('province').addEventListener('change', function() {
         if (this.value) {
@@ -204,7 +204,7 @@ document.addEventListener('DOMContentLoaded', function() {
     });
 });
 
-// Validate form
+
 function validateForm() {
     const requiredFields = ['fullName', 'phone', 'province', 'district', 'ward', 'specificAddress'];
     
@@ -225,14 +225,14 @@ function validateForm() {
     return true;
 }
 
-// Place order
+
 async function placeOrder() {
     if (!validateForm()) return;
     
     showLoading();
     
     try {
-        // Chuẩn bị dữ liệu đơn hàng
+        
         const orderData = {
             items: cartItems.map(item => ({
                 productVariantId: item.variantId,
@@ -252,12 +252,12 @@ async function placeOrder() {
             },
             orderType: 'online',
             note: document.getElementById('orderNote').value,
-            shippingFee: 30000, // Phí ship cố định
+            shippingFee: 30000, 
             discountAmount: 0,
             finalAmount: calculateTotal()
         };
         
-        // Gọi API tạo đơn hàng
+        
         const response = await fetch('/api/guest/orders', {
             method: 'POST',
             headers: {
@@ -269,13 +269,13 @@ async function placeOrder() {
         const result = await response.json();
         
         if (result.status === 'ok') {
-            // Xóa giỏ hàng
+            
             localStorage.removeItem('cart');
             
-            // Hiển thị thông báo thành công
+            
             showAlert(`Đặt hàng thành công! Mã đơn hàng: ${result.data.orderId}`, 'success');
             
-            // Chuyển hướng sau 2 giây
+            
             setTimeout(() => {
                 window.location.href = '/';
             }, 2000);
@@ -290,24 +290,24 @@ async function placeOrder() {
     }
 }
 
-// Tính tổng tiền
+
 function calculateTotal() {
     const subtotal = cartItems.reduce((sum, item) => sum + (item.price * item.quantity), 0);
     const shippingFee = subtotal >= 500000 ? 0 : 30000;
     return subtotal + shippingFee;
 }
 
-// Hiển thị loading
+
 function showLoading() {
     document.getElementById('loadingOverlay').style.display = 'flex';
 }
 
-// Ẩn loading
+
 function hideLoading() {
     document.getElementById('loadingOverlay').style.display = 'none';
 }
 
-// Hiển thị alert
+
 function showAlert(message, type = 'info') {
     const modal = new bootstrap.Modal(document.getElementById('alertModal'));
     const title = document.getElementById('alertModalTitle');
@@ -316,7 +316,7 @@ function showAlert(message, type = 'info') {
     title.textContent = type === 'error' ? 'Lỗi' : type === 'success' ? 'Thành công' : 'Thông báo';
     body.textContent = message;
     
-    // Thay đổi màu sắc theo type
+    
     const modalContent = document.querySelector('#alertModal .modal-content');
     modalContent.className = 'modal-content';
     if (type === 'error') {

@@ -25,12 +25,12 @@ public class OrderPermissionService {
      * Rule: Chỉ cho phép hủy khi đơn hàng ở trạng thái PENDING
      */
     public boolean canCustomerCancelOrder(Order order, Long customerId) {
-        // Kiểm tra ownership
+        
         if (order.getCustomer() == null || !order.getCustomer().getCustomerId().equals(customerId)) {
             return false;
         }
         
-        // Kiểm tra trạng thái
+        
         OrderStatusEnum status = OrderStatusEnum.fromCode(order.getStatus());
         return status != null && OrderStatusEnum.canCustomerCancel(status);
     }
@@ -40,18 +40,18 @@ public class OrderPermissionService {
      * Rule: Chỉ cho phép khi delivered và trong vòng 7 ngày
      */
     public boolean canCustomerRequestReturn(Order order, Long customerId) {
-        // Kiểm tra ownership
+        
         if (order.getCustomer() == null || !order.getCustomer().getCustomerId().equals(customerId)) {
             return false;
         }
         
-        // Kiểm tra trạng thái
+        
         OrderStatusEnum status = OrderStatusEnum.fromCode(order.getStatus());
         if (!OrderStatusEnum.canCustomerReturn(status)) {
             return false;
         }
         
-        // Kiểm tra deadline 7 ngày từ Orders.note
+        
         return orderTrackingService.canReturn(order);
     }
     
@@ -103,7 +103,7 @@ public class OrderPermissionService {
             return availableStatuses;
         }
         
-        // Check all possible transitions
+        
         for (OrderStatusEnum status : OrderStatusEnum.values()) {
             if (OrderStatusEnum.canTransitionTo(currentStatus, status)) {
                 availableStatuses.add(status.getCode());
@@ -149,7 +149,7 @@ public class OrderPermissionService {
             return false;
         }
         
-        // Quá 24 giờ kể từ khi tạo
+        
         LocalDateTime cutoff = LocalDateTime.now().minusHours(24);
         return order.getCreatedAt().isBefore(cutoff);
     }

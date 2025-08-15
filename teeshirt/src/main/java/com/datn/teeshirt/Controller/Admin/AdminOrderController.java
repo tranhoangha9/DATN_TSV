@@ -29,13 +29,13 @@ public class AdminOrderController {
                 model.addAttribute("order", orderDetailDTO);
                 model.addAttribute("orderId", orderId);
                 
-                // Debug log để kiểm tra
+                
                 System.out.println("AdminOrderController Debug - Order ID: " + orderId);
                 System.out.println("Payment Type: " + orderDetailDTO.getPaymentType());
                 System.out.println("Payment Status: " + orderDetailDTO.getPaymentStatus());
                 System.out.println("Payment Amount: " + orderDetailDTO.getPaymentAmount());
                 
-                // Gọi method debug trực tiếp
+                
                 orderService.debugPaymentForOrder(orderId);
             } else {
                 model.addAttribute("error", "Không tìm thấy đơn hàng");

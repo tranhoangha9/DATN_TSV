@@ -56,7 +56,7 @@ public class EmployeeDTO {
     @NotNull(message = "Vui lòng chọn phân quyền")
     private Boolean role;
 
-    // Convert DTO to Entity
+    
     public Employee toEntity() {
         return Employee.builder()
                 .employeeId(this.employeeId)
@@ -74,7 +74,7 @@ public class EmployeeDTO {
                 .build();
     }
 
-    // Convert Entity to DTO
+    
     public static EmployeeDTO fromEntity(Employee employee) {
         return EmployeeDTO.builder()
                 .employeeId(employee.getEmployeeId())

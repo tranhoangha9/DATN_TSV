@@ -10,7 +10,7 @@ class ModalHandlers {
         this.modals = new Map();
     }
 
-    // Khởi tạo tất cả modal handlers
+    
     init() {
         this.initProductUpdateHandler();
         this.initVariantModalHandlers();
@@ -19,7 +19,7 @@ class ModalHandlers {
         this.initKeyboardShortcuts();
     }
 
-    // Handler cập nhật sản phẩm
+    
     initProductUpdateHandler() {
         const updateBtn = document.getElementById('update-product-btn');
         if (updateBtn) {
@@ -65,9 +65,9 @@ class ModalHandlers {
         }
     }
 
-    // Handler modal biến thể
+    
     initVariantModalHandlers() {
-        // Modal chỉnh sửa biến thể
+        
         const variantDetailModal = document.getElementById('variantDetailModal');
         if (variantDetailModal) {
             variantDetailModal.addEventListener('show.bs.modal', (event) => {
@@ -77,7 +77,7 @@ class ModalHandlers {
             });
         }
 
-        // Modal thêm biến thể mới
+        
         const addVariantModal = document.getElementById('addVariantModal');
         if (addVariantModal) {
             addVariantModal.addEventListener('show.bs.modal', () => {
@@ -86,7 +86,7 @@ class ModalHandlers {
             });
         }
 
-        // Save variant button
+        
         const saveVariantBtn = document.getElementById('saveVariantBtn');
         if (saveVariantBtn) {
             saveVariantBtn.addEventListener('click', async () => {
@@ -94,7 +94,7 @@ class ModalHandlers {
             });
         }
 
-        // Add variant button
+        
         const addVariantBtn = document.getElementById('addVariantBtn');
         if (addVariantBtn) {
             addVariantBtn.addEventListener('click', async () => {
@@ -102,7 +102,7 @@ class ModalHandlers {
             });
         }
 
-        // Delete variant button
+        
         const deleteVariantBtn = document.getElementById('deleteVariantBtn');
         if (deleteVariantBtn) {
             deleteVariantBtn.addEventListener('click', async () => {
@@ -111,7 +111,7 @@ class ModalHandlers {
         }
     }
 
-    // Load dữ liệu biến thể
+    
     async loadVariantData(variantId) {
         if (!variantId) return;
 
@@ -130,7 +130,7 @@ class ModalHandlers {
         }
     }
 
-    // Populate form biến thể
+    
     populateVariantForm(variant) {
         const fields = {
             'variantId': variant.variantId,
@@ -154,11 +154,11 @@ class ModalHandlers {
             }
         });
 
-        // Load images
+        
         this.loadVariantImages(variant.variantId);
     }
 
-    // Load ảnh biến thể
+    
     async loadVariantImages(variantId) {
         try {
             const response = await fetch(`/api/admin/variants/${variantId}/images`);
@@ -173,7 +173,7 @@ class ModalHandlers {
         }
     }
 
-    // Load màu sắc và kích cỡ
+    
     async loadColorsAndSizes() {
         try {
             const [colorsResponse, sizesResponse] = await Promise.all([
@@ -193,7 +193,7 @@ class ModalHandlers {
         }
     }
 
-    // Populate select options
+    
     populateSelect(selectId, data) {
         const select = document.getElementById(selectId);
         if (!select) return;
@@ -207,7 +207,7 @@ class ModalHandlers {
         });
     }
 
-    // Clear form biến thể
+    
     clearVariantForm() {
         const fields = [
             'variantName', 'variantSku', 'variantBarcode', 'variantPrice',
@@ -222,14 +222,14 @@ class ModalHandlers {
             }
         });
 
-        // Clear images
+        
         const imageList = document.getElementById('variantImageList');
         if (imageList) {
             imageList.innerHTML = '';
         }
     }
 
-    // Lưu biến thể
+    
     async saveVariant() {
         if (!validateVariantForm()) {
             return;
@@ -254,10 +254,10 @@ class ModalHandlers {
                 if (result.status === 'ok') {
                     showSuccess('Cập nhật biến thể thành công!');
                     
-                    // Upload images if any
+                    
                     await imageUploader.uploadVariantImages(this.currentVariantId);
                     
-                    // Close modal and refresh
+                    
                     const modal = bootstrap.Modal.getInstance(document.getElementById('variantDetailModal'));
                     modal.hide();
                     
@@ -278,7 +278,7 @@ class ModalHandlers {
         }
     }
 
-    // Thêm biến thể mới
+    
     async addNewVariant() {
         if (!validateVariantForm()) {
             return;
@@ -305,10 +305,10 @@ class ModalHandlers {
                 if (result.status === 'ok') {
                     showSuccess('Thêm biến thể thành công!');
                     
-                    // Upload images if any
+                    
                     await imageUploader.uploadVariantImages(result.data.variantId);
                     
-                    // Close modal and refresh
+                    
                     const modal = bootstrap.Modal.getInstance(document.getElementById('addVariantModal'));
                     modal.hide();
                     
@@ -329,7 +329,7 @@ class ModalHandlers {
         }
     }
 
-    // Xóa biến thể
+    
     async deleteVariant() {
         if (!this.currentVariantId) {
             showError('Không tìm thấy biến thể để xóa');
@@ -352,7 +352,7 @@ class ModalHandlers {
             if (response.ok) {
                 showSuccess('Xóa biến thể thành công!');
                 
-                // Close modal and refresh
+                
                 const modal = bootstrap.Modal.getInstance(document.getElementById('variantDetailModal'));
                 modal.hide();
                 
@@ -370,7 +370,7 @@ class ModalHandlers {
         }
     }
 
-    // Lấy dữ liệu form biến thể
+    
     getVariantFormData() {
         return {
             name: document.getElementById('variantName')?.value || '',
@@ -387,7 +387,7 @@ class ModalHandlers {
         };
     }
 
-    // Handler danh mục
+    
     initCategoryHandlers() {
         const categoryCheckboxes = document.querySelectorAll('.category-checkbox');
         const categoryCountSpan = document.getElementById('category-count');
@@ -403,11 +403,11 @@ class ModalHandlers {
             checkbox.addEventListener('change', updateCategoryCount);
         });
 
-        // Khởi tạo số lượng danh mục
+        
         updateCategoryCount();
     }
 
-    // Handler bulk actions
+    
     initBulkActionHandlers() {
         const bulkActionSelect = document.getElementById('bulk-action-select');
         const applyBulkActionBtn = document.getElementById('apply-bulk-action');
@@ -431,28 +431,28 @@ class ModalHandlers {
         }
     }
 
-    // Lấy danh sách biến thể đã chọn
+    
     getSelectedVariants() {
         const checkboxes = document.querySelectorAll('#variantsList input[type="checkbox"]:checked');
         return Array.from(checkboxes).map(cb => cb.value);
     }
 
-    // Thực hiện bulk action
+    
     async executeBulkAction(action, variantIds) {
         try {
             let response;
-            // Lưu variantIds vào biến tạm để modal dùng
+            
             window._bulkVariantIds = variantIds;
             switch (action) {
                 case 'price':
-                    // Không dùng prompt, chỉ mở modal
+                    
                     const priceInput = document.getElementById('bulkPriceInput');
                     if (priceInput) priceInput.value = '';
                     const priceModal = new bootstrap.Modal(document.getElementById('bulkPriceModal'));
                     priceModal.show();
                     break;
                 case 'stock':
-                    // Không dùng prompt, chỉ mở modal
+                    
                     const stockInput = document.getElementById('bulkStockInput');
                     if (stockInput) stockInput.value = '';
                     const stockModal = new bootstrap.Modal(document.getElementById('bulkStockModal'));
@@ -478,23 +478,23 @@ class ModalHandlers {
         }
     }
 
-    // Keyboard shortcuts
+    
     initKeyboardShortcuts() {
         document.addEventListener('keydown', (e) => {
-            // Ctrl + S: Save product
+            
             if (e.ctrlKey && e.key === 's') {
                 e.preventDefault();
                 document.getElementById('update-product-btn')?.click();
             }
 
-            // Ctrl + N: Add new variant
+            
             if (e.ctrlKey && e.key === 'n') {
                 e.preventDefault();
                 const addVariantBtn = document.querySelector('[data-bs-target="#addVariantModal"]');
                 addVariantBtn?.click();
             }
 
-            // Ctrl + D: Delete selected variants
+            
             if (e.ctrlKey && e.key === 'd') {
                 e.preventDefault();
                 const bulkSelect = document.getElementById('bulk-action-select');
@@ -504,7 +504,7 @@ class ModalHandlers {
                 }
             }
 
-            // Escape: Close modals
+            
             if (e.key === 'Escape') {
                 const openModal = document.querySelector('.modal.show');
                 if (openModal) {
@@ -516,10 +516,10 @@ class ModalHandlers {
     }
 }
 
-// Khởi tạo global instance
+
 const modalHandlers = new ModalHandlers();
 
-// Global functions để gọi từ HTML
+
 window.toggleChildren = (element, childrenId) => {
     const childrenElement = document.getElementById(childrenId);
     const icon = element.querySelector('i');
@@ -537,7 +537,7 @@ window.toggleChildren = (element, childrenId) => {
     }
 };
 
-// Xử lý xác nhận modal nhập giá mới
+
 if (document.getElementById('confirmBulkPriceBtn')) {
     document.getElementById('confirmBulkPriceBtn').onclick = async function() {
         const newPrice = document.getElementById('bulkPriceInput').value;
@@ -559,13 +559,13 @@ if (document.getElementById('confirmBulkPriceBtn')) {
         } catch (error) {
             showError('Lỗi cập nhật giá!');
         }
-        // Đóng modal
+        
         const priceModal = bootstrap.Modal.getInstance(document.getElementById('bulkPriceModal'));
         priceModal.hide();
     }
 }
 
-// Xử lý xác nhận modal nhập số lượng mới
+
 if (document.getElementById('confirmBulkStockBtn')) {
     document.getElementById('confirmBulkStockBtn').onclick = async function() {
         const newStock = document.getElementById('bulkStockInput').value;
@@ -587,13 +587,13 @@ if (document.getElementById('confirmBulkStockBtn')) {
         } catch (error) {
             showError('Lỗi cập nhật số lượng!');
         }
-        // Đóng modal
+        
         const stockModal = bootstrap.Modal.getInstance(document.getElementById('bulkStockModal'));
         stockModal.hide();
     }
 }
 
-// Khởi tạo khi DOM ready
+
 document.addEventListener('DOMContentLoaded', () => {
     modalHandlers.init();
 }); 

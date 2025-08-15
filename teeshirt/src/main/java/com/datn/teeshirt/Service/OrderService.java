@@ -46,7 +46,7 @@ public class OrderService {
     @Autowired
     private OrderTrackingService orderTrackingService;
     
-    // Cache để tránh gọi API nhiều lần
+    
     private final Map<String, String> provinceCache = new HashMap<>();
     private final Map<String, String> districtCache = new HashMap<>();
     private final Map<String, String> wardCache = new HashMap<>();
@@ -95,16 +95,16 @@ public class OrderService {
     }
 
     public Page<Order> searchOrders(String keyword, Pageable pageable) {
-        // Kiểm tra xem keyword có phải là số hoặc có format ORD# không
+        
         Long orderId = null;
         try {
-            // Loại bỏ các ký tự không phải số từ keyword
+            
             String numericPart = keyword.replaceAll("[^0-9]", "");
             if (!numericPart.isEmpty()) {
                 orderId = Long.parseLong(numericPart);
             }
         } catch (NumberFormatException e) {
-            // Nếu không parse được, set orderId = null
+            
         }
         
         return orderRepository.searchOrders(keyword, orderId, pageable);
@@ -139,13 +139,13 @@ public class OrderService {
         return orderOpt;
     }
     
-    // Method helper để lấy payment đúng cho order
+    
     private Payment getBestPaymentForOrder(Order order) {
         if (order.getPayments() == null || order.getPayments().isEmpty()) {
             return null;
         }
         
-        // Ưu tiên 1: Payment có status completed
+        
         var completedPayment = order.getPayments().stream()
             .filter(p -> "completed".equals(p.getPaymentStatus()))
             .findFirst();
@@ -155,7 +155,7 @@ public class OrderService {
             return completedPayment.get();
         }
         
-        // Ưu tiên 2: Payment có paymentDate (đã được xử lý)
+        
         var processedPayment = order.getPayments().stream()
             .filter(p -> p.getPaymentDate() != null)
             .max((p1, p2) -> p1.getPaymentDate().compareTo(p2.getPaymentDate()));
@@ -165,7 +165,7 @@ public class OrderService {
             return processedPayment.get();
         }
         
-        // Ưu tiên 3: Payment mới nhất (theo ID)
+        
         var latestPayment = order.getPayments().stream()
             .max((p1, p2) -> p1.getPaymentId().compareTo(p2.getPaymentId()));
         
@@ -174,13 +174,13 @@ public class OrderService {
             return latestPayment.get();
         }
         
-        // Fallback: Payment đầu tiên
+        
         var firstPayment = order.getPayments().get(0);
         System.out.println("Using first payment: " + firstPayment.getPaymentId());
         return firstPayment;
     }
     
-    // Method test để kiểm tra payment trực tiếp
+    
     public void debugPaymentForOrder(Long orderId) {
         System.out.println("=== DIRECT PAYMENT DEBUG ===");
         System.out.println("Checking payment for Order ID: " + orderId);
@@ -217,7 +217,7 @@ public class OrderService {
 
     @Transactional
     public Order createOrder(Order order) {
-        // Đảm bảo finalAmount không null
+        
         if (order.getFinalAmount() == null) {
             BigDecimal totalAmount = order.getTotalAmount() != null ? order.getTotalAmount() : BigDecimal.ZERO;
             BigDecimal shippingFee = order.getShippingFee() != null ? order.getShippingFee() : BigDecimal.ZERO;
@@ -225,10 +225,10 @@ public class OrderService {
             order.setFinalAmount(calculateFinalAmount(totalAmount, shippingFee, discountAmount));
         }
         
-        // Đặt trạng thái mặc định dựa trên loại đơn hàng
+        
         String defaultStatus = "pending";
         if ("offline".equals(order.getOrderType())) {
-            defaultStatus = "delivered"; // Đơn hàng offline được coi như đã giao xong
+            defaultStatus = "delivered"; 
         }
         order.setStatus(defaultStatus);
         order.setCreatedAt(LocalDateTime.now());
@@ -236,7 +236,7 @@ public class OrderService {
         
         Order savedOrder = orderRepository.save(order);
         
-        // Tạo bản ghi trạng thái đầu tiên
+        
         OrderStatus initialStatus = OrderStatus.builder()
                 .order(savedOrder)
                 .statusName(defaultStatus)
@@ -249,7 +249,7 @@ public class OrderService {
         
         orderStatusRepository.save(initialStatus);
         
-        // Trừ tồn kho ngay cho đơn hàng offline (vì đã hoàn thành)
+        
         if ("offline".equals(order.getOrderType())) {
             deductInventoryFromStock(savedOrder, "Tạo đơn hàng offline");
         }
@@ -259,25 +259,25 @@ public class OrderService {
 
     @Transactional
     public Order createOrderFromDTO(OrderCreateRequestDTO orderDTO, Customer customer) {
-        // Validation
+        
         if (orderDTO.getItems() == null || orderDTO.getItems().isEmpty()) {
             throw new IllegalArgumentException("Đơn hàng phải có ít nhất một sản phẩm");
         }      
         if (orderDTO.getPayment() == null) {
             throw new IllegalArgumentException("Thông tin thanh toán không được để trống");
         }
-        // Customer có thể null cho counter-sale
-        // ShippingAddress chỉ bắt buộc khi có yêu cầu giao hàng (customer != null hoặc có shippingAddress)
+        
+        
 
-        // Tính toán finalAmount nếu chưa có
+        
         BigDecimal finalAmount = orderDTO.getFinalAmount();
         if (finalAmount == null) {
-            // Tính toán từ các thành phần
+            
             BigDecimal totalAmount = BigDecimal.ZERO;
             BigDecimal shippingFee = orderDTO.getShippingFee() != null ? orderDTO.getShippingFee() : BigDecimal.ZERO;
             BigDecimal discountAmount = orderDTO.getDiscountAmount() != null ? orderDTO.getDiscountAmount() : BigDecimal.ZERO;
             
-            // Tính tổng từ items
+            
             if (orderDTO.getItems() != null) {
                 for (OrderItemDTO itemDTO : orderDTO.getItems()) {
                     if (itemDTO.getPrice() != null) {
@@ -289,13 +289,13 @@ public class OrderService {
             finalAmount = calculateFinalAmount(totalAmount, shippingFee, discountAmount);
         }
 
-        // Tạo Order với timestamp unique
+        
         LocalDateTime now = LocalDateTime.now();
         
-        // Đặt trạng thái mặc định dựa trên loại đơn hàng
+        
         String defaultStatus = "pending";
         if ("offline".equals(orderDTO.getOrderType())) {
-            defaultStatus = "delivered"; // Đơn hàng offline được coi như đã giao xong
+            defaultStatus = "delivered"; 
         }
         Order order = Order.builder()                
         		.customer(customer)
@@ -310,18 +310,18 @@ public class OrderService {
                 .updatedAt(now)
                 .build();
         
-        // Set employee nếu có (cho counter-sale)
+        
         if (orderDTO.getEmployeeId() != null) {
             order.setEmployee(employeeRepository.findById(orderDTO.getEmployeeId()).orElse(null));
         }
         
-        // Set coupon if provided (chỉ khi có couponId)
+        
         if (orderDTO.getCouponId() != null && orderDTO.getCouponId() > 0) {
             order.setCoupon(couponRepository.findById(orderDTO.getCouponId()).orElse(null));
         }
-        // Save order first
+        
         Order savedOrder = orderRepository.save(order);
-        // Create OrderItems
+        
         if (orderDTO.getItems() != null) {
             System.out.println("=== TẠO ORDER ITEMS ===");
             System.out.println("Items count: " + orderDTO.getItems().size());
@@ -339,12 +339,12 @@ public class OrderService {
                 System.out.println("Variant SKU: " + variant.getSku());
                 System.out.println("Variant Stock: " + variant.getQuantityInStock());
 
-                // Kiểm tra tồn kho (chỉ kiểm tra, không trừ ngay)
+                
                 if (variant.getQuantityInStock() < itemDTO.getQuantity()) {
                     throw new IllegalArgumentException("Sản phẩm " + variant.getProduct().getName() + " không đủ tồn kho");
                 }
 
-                // tạo orderItem
+                
                 OrderItem orderItem = OrderItem.builder()
                         .order(savedOrder)
                         .variant(variant)
@@ -357,7 +357,7 @@ public class OrderService {
                 System.out.println("Created OrderItem ID: " + orderItem.getOrderItemId());
                 System.out.println("OrderItem Variant: " + (orderItem.getVariant() != null ? orderItem.getVariant().getVariantId() : "NULL"));
                 
-                // Trừ tồn kho ngay sau khi tạo OrderItem cho đơn hàng offline
+                
                 if ("offline".equals(orderDTO.getOrderType())) {
                     System.out.println("=== TRỪ TỒN KHO NGAY CHO ORDER ITEM ===");
                     System.out.println("Trừ " + itemDTO.getQuantity() + " sản phẩm cho variant ID: " + variant.getVariantId());
@@ -374,7 +374,7 @@ public class OrderService {
             }
             System.out.println("=== HOÀN THÀNH TẠO ORDER ITEMS ===");
         }
-        // Create ShippingAddress
+        
         if (orderDTO.getShippingAddress() != null) {
             ShippingAddressDTO addressDTO = orderDTO.getShippingAddress();
             ShippingAddress shippingAddress = ShippingAddress.builder()
@@ -388,16 +388,16 @@ public class OrderService {
                     .build();
             shippingAddressRepository.save(shippingAddress);
         }
-        // Create Payment
+        
         if (orderDTO.getPayment() != null) {
 			PaymentDTO paymentDTO = orderDTO.getPayment();
             
-            // Xác định payment type và status dựa trên loại đơn hàng
+            
             Payment.PaymentType paymentType = paymentDTO.getPaymentType();
             String paymentStatus = "pending";
             LocalDateTime paymentDate = null;
             
-            // Nếu là đơn hàng offline (tại quầy), luôn sử dụng COD và completed
+            
             if ("offline".equals(orderDTO.getOrderType())) {
                 paymentType = Payment.PaymentType.COD;
                 paymentStatus = "completed";
@@ -415,7 +415,7 @@ public class OrderService {
                     .build();
             paymentRepository.save(payment);
         }
-        // Tạo bản ghi trạng thái đầu tiên
+        
         OrderStatus initialStatus = OrderStatus.builder()
                 .order(savedOrder)
                 .statusName(defaultStatus)
@@ -427,7 +427,7 @@ public class OrderService {
                 .build();
         orderStatusRepository.save(initialStatus);
         
-        // Tồn kho đã được trừ trong vòng lặp tạo OrderItem cho đơn hàng offline
+        
         if ("offline".equals(orderDTO.getOrderType())) {
             System.out.println("=== HOÀN THÀNH TẠO ĐƠN HÀNG OFFLINE ===");
             System.out.println("Order ID: " + savedOrder.getOrderId());
@@ -450,18 +450,18 @@ public class OrderService {
             throw new IllegalArgumentException("Không thể chuyển từ trạng thái '" + 
                 currentStatusEnum.getDisplayName() + "' sang '" + newStatusEnum.getDisplayName() + "'");
         }
-        // Lưu trạng thái cũ trước khi cập nhật
+        
         String previousStatus = order.getStatus();
         
-        // Xử lý business logic cho từng transition
+        
         handleStatusTransition(order, previousStatus, newStatus, updatedBy, note);
         
-        // Cập nhật trạng thái đơn hàng
+        
         order.setStatus(newStatus);
         order.setUpdatedAt(LocalDateTime.now());
         orderRepository.save(order);
         
-        // Tạo bản ghi lịch sử trạng thái
+        
         OrderStatus status = OrderStatus.builder()
                 .order(order)
                 .statusName(newStatus)
@@ -474,7 +474,7 @@ public class OrderService {
         orderStatusRepository.save(status);
     }
 
-    // Overload method cho backward compatibility
+    
     @Transactional
     public void updateOrderStatus(Long orderId, String newStatus) {
         updateOrderStatus(orderId, newStatus, null, "admin", false);
@@ -485,7 +485,7 @@ public class OrderService {
         Order order = orderRepository.findById(orderId)
                 .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy đơn hàng"));
         
-        // Thêm "(admin)" vào ghi chú nếu chưa có
+        
         String finalNote = note;
         if (note != null && !note.trim().isEmpty() && !note.contains("(admin)")) {
             finalNote = "(admin) " + note;
@@ -502,32 +502,32 @@ public class OrderService {
     private void handleStatusTransition(Order order, String fromStatus, String toStatus, String updatedBy, String note) {
         switch (toStatus) {
             case "confirmed":
-                // Trừ tồn kho khi xác nhận đơn hàng
+                
                 deductInventoryFromStock(order, "Xác nhận đơn hàng");
                 break;
                 
             case "delivered":
-                // Set delivered date và return deadline vào Orders.note
+                
                 orderTrackingService.markDelivered(order.getOrderId(), updatedBy);
      
-                // Cập nhật COD payment status
+                
                 updateCODPaymentStatus(order);
                 break;
                 
             case "delivery_failed":
-                // Xử lý giao hàng thất bại mới
+                
                 handleDeliveryFailure(order, note, updatedBy);
                 break;
                 
             case "cancelled":
-                // Hoàn tồn kho nếu đã confirmed
+                
                 if (!"pending".equals(fromStatus)) {
                     returnInventoryToStock(order, "Hủy đơn hàng");
                 }
                 break;
                 
             case "returned":
-                // Hoàn tồn kho khi trả hàng
+                
                 returnInventoryToStock(order, "Trả hàng");
                 break;
         }
@@ -537,11 +537,11 @@ public class OrderService {
      * Xử lý giao hàng thất bại với logic mới
      */
     private void handleDeliveryFailure(Order order, String note, String updatedBy) {
-        // Lưu thông tin giao hàng thất bại
+        
         String failureReason = note != null ? note : "Không rõ lý do";
         orderTrackingService.markDeliveryFailed(order.getOrderId(), failureReason, updatedBy);
         
-        // Phân tích lý do để quyết định có trả kho hay không
+        
         if (shouldReturnToStockForDeliveryFailure(note)) {
             returnInventoryToStock(order, "Giao hàng thất bại: " + failureReason);
         }
@@ -557,18 +557,18 @@ public class OrderService {
         
         String lowerNote = note.toLowerCase();
         
-        // Các lý do KHÔNG trả kho
+        
         if (lowerNote.contains("mất hàng") || lowerNote.contains("lost")) {
             return false;
         }
         
-        // Các lý do CÓ trả kho
+        
         if (lowerNote.contains("khách từ chối") || lowerNote.contains("customer refused") ||
             lowerNote.contains("lý do khác") || lowerNote.contains("other")) {
             return true;
         }
         
-        // Mặc định không trả kho
+        
         return false;
     }
     
@@ -590,7 +590,7 @@ public class OrderService {
 
     @Transactional
     public void cancelOrder(Long orderId, String reason) {
-        // Kiểm tra xem đơn hàng có thể hủy không
+        
         Order order = orderRepository.findById(orderId)
                 .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy đơn hàng"));
         
@@ -600,7 +600,7 @@ public class OrderService {
                 (currentStatus != null ? currentStatus.getDisplayName() : order.getStatus()) + "'");
         }
         
-        // Chỉ trả lại tồn kho nếu đơn hàng đã được xác nhận (confirmed trở lên)
+        
         if (!"pending".equals(order.getStatus())) {
             returnInventoryToStock(order, "Hủy đơn hàng");
         }
@@ -608,7 +608,7 @@ public class OrderService {
         updateOrderStatus(orderId, "cancelled", reason, "admin", false);
     }
 
-    // Method getOrderStatusHistory đã được định nghĩa ở cuối file
+    
 
     public OrderStatusEnum getOrderStatusEnum(String status) {
         return OrderStatusEnum.fromCode(status);
@@ -679,14 +679,14 @@ public class OrderService {
                     System.out.println("Current Stock: " + variant.getQuantityInStock());
                     System.out.println("Required Quantity: " + orderItem.getQuantity());
                     
-                    // Kiểm tra lại tồn kho trước khi trừ
+                    
                     if (variant.getQuantityInStock() < orderItem.getQuantity()) {
                         throw new IllegalArgumentException("Sản phẩm " + variant.getProduct().getName() + 
                             " không đủ tồn kho để xác nhận đơn hàng. Hiện tại: " + variant.getQuantityInStock() + 
                             ", Cần: " + orderItem.getQuantity());
                     }
                     
-                    // Trừ tồn kho
+                    
                     int oldStock = variant.getQuantityInStock();
                     variant.setQuantityInStock(variant.getQuantityInStock() - orderItem.getQuantity());
                     productVariantRepository.save(variant);
@@ -712,7 +712,7 @@ public class OrderService {
         System.out.println("=== TRỪ TỒN KHO TỪ ORDER ITEMS ===");
         System.out.println("Order ID: " + orderId);
         
-        // Lấy OrderItems trực tiếp từ repository
+        
         List<OrderItem> orderItems = orderItemRepository.findByOrder_OrderId(orderId);
         System.out.println("Found OrderItems: " + orderItems.size());
         
@@ -726,14 +726,14 @@ public class OrderService {
                 System.out.println("Variant ID: " + variant.getVariantId());
                 System.out.println("Current Stock: " + variant.getQuantityInStock());
                 
-                // Kiểm tra lại tồn kho trước khi trừ
+                
                 if (variant.getQuantityInStock() < orderItem.getQuantity()) {
                     throw new IllegalArgumentException("Sản phẩm " + variant.getProduct().getName() + 
                         " không đủ tồn kho. Hiện tại: " + variant.getQuantityInStock() + 
                         ", Cần: " + orderItem.getQuantity());
                 }
                 
-                // Trừ tồn kho
+                
                 int oldStock = variant.getQuantityInStock();
                 variant.setQuantityInStock(variant.getQuantityInStock() - orderItem.getQuantity());
                 productVariantRepository.save(variant);
@@ -758,7 +758,7 @@ public class OrderService {
             for (OrderItem orderItem : order.getOrderItems()) {
                 ProductVariant variant = orderItem.getVariant();
                 if (variant != null) {
-                    // Cộng lại số lượng đã trừ khi xác nhận đơn hàng
+                    
                     variant.setQuantityInStock(variant.getQuantityInStock() + orderItem.getQuantity());
                     productVariantRepository.save(variant);
                     
@@ -770,7 +770,7 @@ public class OrderService {
         }
     }
 
-    // Các method khác cho việc tính toán giá
+    
     public BigDecimal calculateTotalAmount(List<OrderItem> items) {
         return items.stream()
                 .map(item -> item.getPrice().multiply(BigDecimal.valueOf(item.getQuantity())))
@@ -794,14 +794,14 @@ public class OrderService {
         dto.setCreatedAt(order.getCreatedAt());
         dto.setUpdatedAt(order.getUpdatedAt());
         
-        // Customer info
+        
         if (order.getCustomer() != null) {
             dto.setCustomerName(order.getCustomer().getName());
             dto.setCustomerEmail(order.getCustomer().getEmail());
             dto.setCustomerPhone(order.getCustomer().getPhone());
         }
         
-        // Shipping address info
+        
         if (order.getShippingAddress() != null) {
             ShippingAddress shippingAddress = order.getShippingAddress();
             dto.setShippingName(shippingAddress.getName());
@@ -811,13 +811,13 @@ public class OrderService {
             dto.setShippingWardId(shippingAddress.getWardId());
             dto.setShippingNote(shippingAddress.getNote());
             
-            // Lấy tên đầy đủ của tỉnh thành và phường xã
+            
             String provinceName = addressService.getProvinceNameByCode(shippingAddress.getProvinceId());
             String wardName = addressService.getWardNameByCode(shippingAddress.getWardId());
             dto.setShippingProvinceName(provinceName);
             dto.setShippingWardName(wardName);
             
-            // Tạo địa chỉ đầy đủ
+            
             String fullAddress = addressService.buildFullAddress(
                 shippingAddress.getSpecificAddress(),
                 shippingAddress.getProvinceId(),
@@ -826,11 +826,11 @@ public class OrderService {
             dto.setShippingFullAddress(fullAddress);
         }
         
-        // Payment info - Sử dụng method helper để lấy payment đúng
+        
         if (order.getPayments() != null && !order.getPayments().isEmpty()) {
             var payment = getBestPaymentForOrder(order);
             
-            // Debug log chi tiết trước khi set
+            
             System.out.println("=== PAYMENT DEBUG START ===");
             System.out.println("Order ID: " + order.getOrderId());
             System.out.println("Total Payments: " + order.getPayments().size());
@@ -843,7 +843,7 @@ public class OrderService {
             System.out.println("Payment Date: " + payment.getPaymentDate());
             System.out.println("Payment Details: " + payment.getPaymentDetails());
             
-            // Sửa lỗi: PaymentType là enum, cần lấy code thay vì name
+            
             String paymentTypeCode = payment.getPaymentType().getCode();
             String paymentStatus = payment.getPaymentStatus();
             
@@ -858,7 +858,7 @@ public class OrderService {
             dto.setTransactionId(payment.getTransactionId());
             dto.setPaymentDetails(payment.getPaymentDetails());
         } else {
-            // Nếu không có payment record, set null để frontend xử lý
+            
             System.out.println("=== PAYMENT DEBUG - NO PAYMENTS ===");
             System.out.println("Order ID: " + order.getOrderId() + " - No payment records found");
             System.out.println("Order payments list: " + order.getPayments());
@@ -872,7 +872,7 @@ public class OrderService {
             dto.setPaymentDetails(null);
         }
         
-        // Order items
+        
         if (order.getOrderItems() != null) {
             List<OrderItemDetailDTO> itemDTOs = order.getOrderItems().stream()
                     .map(item -> {
@@ -897,7 +897,7 @@ public class OrderService {
                             itemDTO.setSizeName(item.getVariant().getSize().getName());
                         }
                         
-                        // Get first image
+                        
                         if (item.getVariant().getImages() != null && !item.getVariant().getImages().isEmpty()) {
                             itemDTO.setProductImageUrl(item.getVariant().getImages().get(0).getImageUrl());
                         }
@@ -907,7 +907,7 @@ public class OrderService {
                     .collect(Collectors.toList());
             dto.setOrderItems(itemDTOs);
             
-            // Add items for customer view (with variant info)
+            
             List<Map<String, Object>> itemsForCustomer = order.getOrderItems().stream()
                     .map(item -> {
                         Map<String, Object> itemMap = new HashMap<>();
@@ -917,7 +917,7 @@ public class OrderService {
                         itemMap.put("price", item.getPrice());
                         itemMap.put("priceAtPurchase", item.getPriceAtPurchase());
                         
-                        // Add variant info
+                        
                         Map<String, Object> variantMap = new HashMap<>();
                         if (item.getVariant() != null) {
                             variantMap.put("variantId", item.getVariant().getVariantId());
@@ -936,7 +936,7 @@ public class OrderService {
                                 variantMap.put("sizeName", item.getVariant().getSize().getName());
                             }
                             
-                            // Add images
+                            
                             if (item.getVariant().getImages() != null && !item.getVariant().getImages().isEmpty()) {
                                 List<Map<String, Object>> images = item.getVariant().getImages().stream()
                                         .map(img -> {
@@ -958,7 +958,7 @@ public class OrderService {
         return dto;
     }
 
-    // === NEW WORKFLOW METHODS ===
+    
     
     /**
      * Delivery failed với lý do
@@ -992,7 +992,7 @@ public class OrderService {
         Order order = orderRepository.findById(orderId)
             .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy đơn hàng"));
             
-        // Validate permission
+        
         if (!OrderStatusEnum.canCustomerCancel(OrderStatusEnum.fromCode(order.getStatus()))) {
             throw new IllegalArgumentException("Không thể hủy đơn hàng ở trạng thái hiện tại");
         }
@@ -1027,7 +1027,7 @@ public class OrderService {
         return availableStatuses;
     }
 
-    // Method to get ward name by ID using API
+    
     private String getWardNameById(String wardId) {
         if (wardId == null || wardId.trim().isEmpty()) {
             return "Không xác định";
@@ -1048,7 +1048,7 @@ public class OrderService {
         }
     }
 
-    // Method to get district name by ID using API
+    
     private String getDistrictNameById(String districtId) {
         if (districtId == null || districtId.trim().isEmpty()) {
             return "Không xác định";
@@ -1069,7 +1069,7 @@ public class OrderService {
         }
     }
 
-    // Method to get province name by ID using API
+    
     private String getProvinceNameById(String provinceId) {
         if (provinceId == null || provinceId.trim().isEmpty()) {
             return "Không xác định";
@@ -1108,20 +1108,20 @@ public class OrderService {
         System.out.println("Order Type: " + order.getOrderType());
         System.out.println("Order Status: " + order.getStatus());
         
-        // Kiểm tra đơn hàng có thể hoàn tiền không
+        
         System.out.println("Checking if order can be refunded...");
         if (!canRefund(order)) {
             System.out.println("ERROR: Order cannot be refunded");
             throw new IllegalArgumentException("Đơn hàng không thể hoàn tiền");
         }
         
-        // Cập nhật trạng thái payment
+        
         System.out.println("Updating payment status...");
         List<Payment> payments = paymentRepository.findByOrder_OrderId(orderId);
         System.out.println("Found payments: " + payments.size());
         
         if (!payments.isEmpty()) {
-            // Lấy payment duy nhất của order
+            
             Payment payment = payments.get(0);
             System.out.println("Payment ID: " + payment.getPaymentId());
             System.out.println("Old Payment Status: " + payment.getPaymentStatus());
@@ -1129,7 +1129,7 @@ public class OrderService {
             payment.setPaymentStatus("refunded");
             System.out.println("New Payment Status: " + payment.getPaymentStatus());
             
-            // Lưu thông tin hoàn tiền vào note thay vì các trường mới
+            
             String refundNote = String.format( "Hoàn tiền: " + payment.getAmount() + " VNĐ. Lý do:  " + reason + ". Bởi: " + processedBy);
             System.out.println("Refund Note: " + refundNote);
             
@@ -1143,7 +1143,7 @@ public class OrderService {
             System.out.println("WARNING: No payments found for order");
         }
         
-        // Cập nhật ghi chú đơn hàng
+        
         String refundNote = String.format("Đã hoàn tiền: %s VNĐ. Lý do: %s", 
             refundAmount, reason);
         updateOrderNote(orderId, refundNote);
@@ -1158,24 +1158,24 @@ public class OrderService {
         System.out.println("Order Type: " + order.getOrderType());
         System.out.println("Order Status: " + order.getStatus());
         
-        // Kiểm tra đơn hàng có thể hoàn tiền không
-        // - Đã thanh toán online (VNPay)
-        // - Chưa hoàn tiền
-        // - Chỉ cho phép hoàn tiền khi giao hàng thất bại
+        
+        
+        
+        
         
         if (order.getOrderType() == null || !"online".equals(order.getOrderType())) {
             System.out.println("CAN REFUND: false - Order type is not online");
             return false;
         }
         
-        // Kiểm tra trạng thái đơn hàng - chỉ cho phép hoàn tiền khi giao hàng thất bại
+        
         String orderStatus = order.getStatus();
         if (!"delivery_failed".equals(orderStatus)) {
             System.out.println("CAN REFUND: false - Order status is not delivery_failed (current: " + orderStatus + ")");
             return false;
         }
         
-        // Kiểm tra payment status - mỗi order chỉ có 1 payment
+        
         List<Payment> payments = paymentRepository.findByOrder_OrderId(order.getOrderId());
         System.out.println("Total payments found: " + payments.size());
         
@@ -1184,7 +1184,7 @@ public class OrderService {
             return false;
         }
         
-        // Lấy payment duy nhất của order
+        
         Payment payment = payments.get(0);
         System.out.println("Payment ID: " + payment.getPaymentId());
         System.out.println("Payment Status: " + payment.getPaymentStatus());
@@ -1192,19 +1192,19 @@ public class OrderService {
         System.out.println("Payment Amount: " + payment.getAmount());
         System.out.println("Payment Date: " + payment.getPaymentDate());
         
-        // Kiểm tra đã thanh toán VNPay thành công và chưa hoàn tiền
+        
         if (!"completed".equalsIgnoreCase(payment.getPaymentStatus())) {
             System.out.println("CAN REFUND: false - Payment not completed");
             return false;
         }
         
-        // Kiểm tra payment type phải là VNPAY
+        
         if (payment.getPaymentType() != Payment.PaymentType.VNPAY) {
             System.out.println("CAN REFUND: false - Payment type is not VNPAY (current: " + payment.getPaymentType() + ")");
             return false;
         }
         
-        // Tất cả điều kiện đều thỏa mãn
+        
         System.out.println("CAN REFUND: true - All conditions met");
         System.out.println("✓ Order type: online");
         System.out.println("✓ Order status: delivery_failed");
@@ -1232,7 +1232,7 @@ public class OrderService {
         List<Payment> payments = paymentRepository.findByOrder_OrderId(orderId);
         System.out.println("Total payments found: " + payments.size());
         if (!payments.isEmpty()) {
-            // Lấy payment duy nhất của order
+            
             Payment payment = payments.get(0);
             paymentInfo.put("orderId", payment.getOrder().getOrderId());
             paymentInfo.put("paymentType", payment.getPaymentType().name());

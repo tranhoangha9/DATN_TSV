@@ -164,7 +164,7 @@
     </main>
     <th:block th:fragment="scripts">
         <script>
-            // Lưu trữ dữ liệu phản hồi
+            
             let feedbackData = [
                 {
                     id: 1,
@@ -207,18 +207,18 @@
                 const dateFilter = document.getElementById('dateFilter').value;
 
                 filteredData = feedbackData.filter(feedback => {
-                    // Lọc theo số sao
+                    
                     if (ratingFilter !== 'all') {
                         const feedbackRating = feedback.rating.split(' ')[0];
                         if (feedbackRating !== ratingFilter) return false;
                     }
 
-                    // Lọc theo trạng thái
+                    
                     if (statusFilter !== 'all' && feedback.status !== statusFilter) {
                         return false;
                     }
 
-                    // Lọc theo ngày
+                    
                     if (dateFilter) {
                         const feedbackDate = feedback.date.split('/').reverse().join('-');
                         if (feedbackDate !== dateFilter) return false;
@@ -298,7 +298,7 @@
             }
 
 
-            // Khởi tạo bảng khi trang được tải
+            
             document.addEventListener('DOMContentLoaded', updateTable);
         </script>
     </th:block>

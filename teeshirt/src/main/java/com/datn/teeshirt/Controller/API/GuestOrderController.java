@@ -24,15 +24,15 @@ public class GuestOrderController {
     @PostMapping
     public ResponseEntity<ResponseObject> createGuestOrder(@RequestBody OrderCreateRequestDTO orderDTO) {
         try {
-            // Validate order items trước khi tạo
+            
             if (!guestOrderService.validateGuestOrderItems(orderDTO.getItems())) {
                 return ResponseEntity.ok(new ResponseObject("error", "Một số sản phẩm không đủ tồn kho hoặc không tồn tại", null));
             }
             
-            // Tạo đơn hàng
+            
             Order createdOrder = guestOrderService.createGuestOrder(orderDTO);
             
-            // Tạo response DTO để tránh circular reference
+            
             Map<String, Object> orderResponse = new HashMap<>();
             orderResponse.put("orderId", createdOrder.getOrderId());
             orderResponse.put("status", createdOrder.getStatus());

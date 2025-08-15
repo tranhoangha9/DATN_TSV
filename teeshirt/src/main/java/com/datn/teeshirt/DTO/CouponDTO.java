@@ -19,5 +19,5 @@ public class CouponDTO {
     private Integer usageCount;
     private Boolean isActive;
     private String applyToCustomer;
-    private String type; // 'percentage' only
+    private String type; 
 } 

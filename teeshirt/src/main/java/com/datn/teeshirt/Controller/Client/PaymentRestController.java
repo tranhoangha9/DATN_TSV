@@ -42,7 +42,7 @@ public class PaymentRestController {
         long amount = Long.parseLong(body.get("amount").toString()) * 100;
         String vnp_TxnRef = body.get("orderId").toString();
         String orderInfo = body.get("orderInfo") != null ? body.get("orderInfo").toString() : ("Thanh toan don hang:" + vnp_TxnRef);
-        String vnp_IpAddr = "127.0.0.1"; // Nếu cần lấy IP thực, truyền từ frontend hoặc lấy từ request context
+        String vnp_IpAddr = "127.0.0.1"; 
         String vnp_TmnCode = VNPAYConfig.vnp_TmnCode;
 
         Map<String, String> vnp_Params = new HashMap<>();
@@ -51,7 +51,7 @@ public class PaymentRestController {
         vnp_Params.put("vnp_TmnCode", vnp_TmnCode);
         vnp_Params.put("vnp_Amount", String.valueOf(amount));
         vnp_Params.put("vnp_CurrCode", "VND");
-        //vnp_Params.put("vnp_BankCode", "NCB");
+        
         vnp_Params.put("vnp_TxnRef", vnp_TxnRef);
         vnp_Params.put("vnp_OrderInfo", orderInfo);
         vnp_Params.put("vnp_OrderType", orderType);
@@ -76,11 +76,11 @@ public class PaymentRestController {
             String fieldName = (String) itr.next();
             String fieldValue = (String) vnp_Params.get(fieldName);
             if ((fieldValue != null) && (fieldValue.length() > 0)) {
-                // Build hash data
+                
                 hashData.append(fieldName);
                 hashData.append('=');
                 hashData.append(URLEncoder.encode(fieldValue, StandardCharsets.US_ASCII.toString()));
-                // Build query
+                
                 query.append(URLEncoder.encode(fieldName, StandardCharsets.US_ASCII.toString()));
                 query.append('=');
                 query.append(URLEncoder.encode(fieldValue, StandardCharsets.US_ASCII.toString()));
@@ -114,7 +114,7 @@ public class PaymentRestController {
         String orderType = "other";
 
         long amount = Long.parseLong(body.get("amount").toString()) * 100;
-        // Sử dụng timestamp làm TxnRef thay vì orderId
+        
         String vnp_TxnRef = String.valueOf(System.currentTimeMillis());
         String orderInfo = body.get("orderInfo") != null ? body.get("orderInfo").toString() : ("Thanh toan don hang:" + vnp_TxnRef);
         String vnp_IpAddr = "127.0.0.1";
@@ -150,11 +150,11 @@ public class PaymentRestController {
             String fieldName = (String) itr.next();
             String fieldValue = (String) vnp_Params.get(fieldName);
             if ((fieldValue != null) && (fieldValue.length() > 0)) {
-                // Build hash data
+                
                 hashData.append(fieldName);
                 hashData.append('=');
                 hashData.append(URLEncoder.encode(fieldValue, StandardCharsets.US_ASCII.toString()));
-                // Build query
+                
                 query.append(URLEncoder.encode(fieldName, StandardCharsets.US_ASCII.toString()));
                 query.append('=');
                 query.append(URLEncoder.encode(fieldValue, StandardCharsets.US_ASCII.toString()));
@@ -171,19 +171,19 @@ public class PaymentRestController {
 
         PaymentDTO paymentDto = new PaymentDTO();
         paymentDto.setPaymentStatus("OK");
-        paymentDto.setTransactionId(vnp_TxnRef); // Trả về TxnRef để frontend lưu
+        paymentDto.setTransactionId(vnp_TxnRef); 
         paymentDto.setPaymentDetails(paymentUrl);
 
         return ResponseEntity.ok(paymentDto);
     }
 
-    // private void savePaymentToDB(PaymentResultDto paymentResultDto) {
-    // Payment payment = new Payment();
-    // payment.setOrderId(paymentResultDto.getTxnRef());
-    // payment.setAmount(new java.math.BigDecimal(paymentResultDto.getAmount()));
-    // payment.setPaymentStatus("pending");
-    // payment.setStatusExchange(0);
-    // paymentRepository.save(payment);
-    // }
+    
+    
+    
+    
+    
+    
+    
+    
 }
 

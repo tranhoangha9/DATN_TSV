@@ -153,7 +153,7 @@
 
   <th:block th:fragment="scripts">
     <script>
-      // Cập nhật thời gian
+      
       function updateTime() {
         const now = new Date();
         const timeString = now.toLocaleTimeString('vi-VN');
@@ -163,14 +163,14 @@
         document.getElementById('currentDate').textContent = dateString;
       }
       
-      // Cập nhật thời gian mỗi giây
+      
       updateTime();
       setInterval(updateTime, 1000);
       
-      // Load dữ liệu thống kê
+      
       async function loadDashboardData() {
         try {
-          // Load thống kê hôm nay
+          
           const statsResponse = await fetch('/admin/api/dashboard/stats?period=today');
           const statsData = await statsResponse.json();
           
@@ -181,7 +181,7 @@
                 .format(statsData.totalRevenue || 0);
           }
           
-          // Load đơn hàng gần đây
+          
           const ordersResponse = await fetch('/admin/api/orders?page=0&size=5');
           const ordersData = await ordersResponse.json();
           
@@ -193,7 +193,7 @@
         }
       }
       
-      // Render đơn hàng gần đây
+      
       function renderRecentOrders(orders) {
         const tableBody = document.getElementById('recentOrdersTable');
         
@@ -221,7 +221,7 @@
         `).join('');
       }
       
-      // Helper function để lấy màu status
+      
       function getStatusColor(status) {
         switch (status) {
           case 'PENDING': return 'warning';
@@ -233,7 +233,7 @@
         }
       }
       
-      // Helper function để lấy text status
+      
       function getStatusText(status) {
         switch (status) {
           case 'PENDING': return 'Chờ xác nhận';
@@ -245,7 +245,7 @@
         }
       }
       
-      // Load dữ liệu khi trang load
+      
       document.addEventListener('DOMContentLoaded', function() {
         loadDashboardData();
       });

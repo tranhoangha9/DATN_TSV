@@ -78,11 +78,11 @@ public class ProductRestController {
                 new ResponseObject("ok", "Tìm kiếm thành công", response));
     }
 
-    // thêm biến thể mới
+    
     @PostMapping("/variant/add")
     public ResponseEntity<ResponseObject> addVariant(@ModelAttribute ProductVariantDTO variantDTO) {
         try {
-            // lưu biến thể
+            
             ProductVariantDTO productVariantDTO = productService.addVariantToProduct(variantDTO.getProductId(),
                     variantDTO);
             return ResponseEntity.ok(new ResponseObject("ok", "Thêm biến thể thành công!", productVariantDTO));
@@ -91,7 +91,7 @@ public class ProductRestController {
         }
     }
 
-    // Cập nhật biến thể
+    
     @PutMapping("/variant/{id}")
     public ResponseEntity<ResponseObject> updateVariant(@PathVariable Long id,
             @RequestBody ProductVariantDTO variantDTO) {
@@ -104,12 +104,12 @@ public class ProductRestController {
         }
     }
 
-    // Upload ảnh biến thể
+    
     @PostMapping("/variant/images")
     public ResponseEntity<ResponseObject> uploadVariantImages(@RequestParam Long variantId,
             @RequestParam(value = "images", required = false) MultipartFile[] images) {
         try {
-            // Kiểm tra xem có ảnh nào được gửi không
+            
             if (images == null || images.length == 0) {
                 return ResponseEntity.ok(new ResponseObject("error", "Không có ảnh nào được chọn", null));
             }
@@ -121,7 +121,7 @@ public class ProductRestController {
         }
     }
 
-    // Xóa ảnh
+    
     @DeleteMapping("/image/{imageId}")
     public ResponseEntity<ResponseObject> deleteImage(@PathVariable Long imageId) {
         try {
@@ -132,12 +132,12 @@ public class ProductRestController {
         }
     }
 
-    // Upload ảnh sản phẩm chính
+    
     @PostMapping("/{productId}/images")
     public ResponseEntity<ResponseObject> uploadProductImages(@PathVariable Long productId,
             @RequestParam(value = "images", required = false) MultipartFile[] images) {
         try {
-            // Kiểm tra xem có ảnh nào được gửi không
+            
             if (images == null || images.length == 0) {
                 return ResponseEntity.ok(new ResponseObject("error", "Không có ảnh nào được chọn", null));
             }
@@ -150,7 +150,7 @@ public class ProductRestController {
         }
     }
 
-    // Xóa ảnh sản phẩm
+    
     @DeleteMapping("/product/image/{imageId}")
     public ResponseEntity<ResponseObject> deleteProductImage(@PathVariable Long imageId) {
         try {
@@ -161,7 +161,7 @@ public class ProductRestController {
         }
     }
 
-    // Lấy ảnh sản phẩm
+    
     @GetMapping("/{productId}/images")
     public ResponseEntity<ResponseObject> getProductImages(@PathVariable Long productId) {
         try {
@@ -172,7 +172,7 @@ public class ProductRestController {
         }
     }
 
-    // Tạo biến thể tự động
+    
     @PostMapping("/{productId}/generate-variants")
     public ResponseEntity<ResponseObject> generateVariants(@PathVariable Long productId, 
                                                          @RequestBody(required = false) Map<String, Object> request) {
@@ -180,7 +180,7 @@ public class ProductRestController {
             List<ProductVariantDTO> generatedVariants;
             
             if (request != null && request.containsKey("combinations")) {
-                // Nhận danh sách combinations từ frontend (đã được lọc trùng)
+                
                 @SuppressWarnings("unchecked")
                 List<Map<String, Object>> combinations = (List<Map<String, Object>>) request.get("combinations");
                 generatedVariants = productService.generateVariantsFromCombinations(productId, combinations);
@@ -191,7 +191,7 @@ public class ProductRestController {
                 
                 return ResponseEntity.ok(new ResponseObject("ok", message, generatedVariants));
             } else {
-                // Fallback: tạo tất cả combinations (cách cũ)
+                
                 generatedVariants = productService.generateVariants(productId);
                 return ResponseEntity.ok(new ResponseObject("ok", "Tạo biến thể thành công", generatedVariants));
             }
@@ -200,7 +200,7 @@ public class ProductRestController {
         }
     }
 
-    // Áp dụng hàng loạt - Chỉnh sửa giá
+    
     @PutMapping("/variants/bulk-price")
     public ResponseEntity<ResponseObject> bulkUpdatePrice(@RequestBody Map<String, Object> request) {
         try {
@@ -218,7 +218,7 @@ public class ProductRestController {
         }
     }
 
-    // Áp dụng hàng loạt - Chỉnh sửa số lượng
+    
     @PutMapping("/variants/bulk-stock")
     public ResponseEntity<ResponseObject> bulkUpdateStock(@RequestBody Map<String, Object> request) {
         try {
@@ -236,7 +236,7 @@ public class ProductRestController {
         }
     }
 
-    // Áp dụng hàng loạt - Xóa biến thể
+    
     @DeleteMapping("/variants/bulk-delete")
     public ResponseEntity<ResponseObject> bulkDeleteVariants(@RequestBody Map<String, Object> request) {
         try {
@@ -252,7 +252,7 @@ public class ProductRestController {
         }
     }
 
-    // Xóa biến thể đơn lẻ
+    
     @DeleteMapping("/variant/{variantId}")
     public ResponseEntity<ResponseObject> deleteVariant(@PathVariable Long variantId) {
         try {
@@ -263,16 +263,16 @@ public class ProductRestController {
         }
     }
 
-    // API cho admin: lấy toàn bộ sản phẩm kèm biến thể (không phân trang)
+    
     @GetMapping("/admin/products-with-variants")
     public ResponseEntity<List<ProductDTO>> getAllProductsWithVariantsForAdmin() {
-        List<ProductDTO> products = productService.findAll2(); // đã bao gồm variants
+        List<ProductDTO> products = productService.findAll2(); 
         return ResponseEntity.ok(products);
     }
 
-    // ========== FRONTEND API ENDPOINTS ==========
     
-    // Lấy sản phẩm cho trang chủ (new arrivals, trending, etc.)
+    
+    
     @GetMapping("/home")
     public ResponseEntity<ResponseObject> getHomeProducts(
             @RequestParam(value = "category", required = false) String category,
@@ -298,7 +298,7 @@ public class ProductRestController {
         }
     }
     
-    // Lấy sản phẩm theo danh mục
+    
     @GetMapping("/category/{categoryId}")
     public ResponseEntity<ResponseObject> getProductsByCategory(
             @PathVariable Long categoryId,
@@ -316,7 +316,7 @@ public class ProductRestController {
         }
     }
     
-    // Lấy sản phẩm giảm giá
+    
     @GetMapping("/sale")
     public ResponseEntity<ResponseObject> getSaleProducts(
             @RequestParam(value = "limit", defaultValue = "8") int limit) {

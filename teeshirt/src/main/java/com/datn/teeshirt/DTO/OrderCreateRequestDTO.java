@@ -10,12 +10,12 @@ public class OrderCreateRequestDTO {
     private BigDecimal shippingFee;
     private BigDecimal discountAmount;
     private BigDecimal finalAmount;
-    private String orderType; // online/offline
+    private String orderType; 
     private String note;
     private ShippingAddressDTO shippingAddress;
     private List<OrderItemDTO> items;
     private PaymentDTO payment;
-    // Getter & Setter
+    
     public Long getCustomerId() { return customerId; }
     public void setCustomerId(Long customerId) { this.customerId = customerId; }
     public Long getEmployeeId() { return employeeId; }

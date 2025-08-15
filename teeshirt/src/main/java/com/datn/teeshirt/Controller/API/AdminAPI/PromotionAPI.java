@@ -18,7 +18,7 @@ public class PromotionAPI {
     @Autowired
     CouponService couponService;
 
-    // --- Promotion ---
+    
     @GetMapping("/promotion")
     public Page<PromotionDTO> getAllPromotions(@RequestParam(defaultValue = "0") int page,
                                                @RequestParam(defaultValue = "10") int size,
@@ -46,7 +46,7 @@ public class PromotionAPI {
         promotionService.delete(id);
     }
 
-    // --- Coupon ---
+    
     @GetMapping("/coupon")
     public Page<CouponDTO> getAllCoupons(@RequestParam(defaultValue = "0") int page,
                                          @RequestParam(defaultValue = "10") int size,
@@ -69,15 +69,15 @@ public class PromotionAPI {
         couponService.delete(id);
     }
 
-    // --- API thống kê cho dashboard ---
+    
     @GetMapping("/promotions")
     public java.util.List<PromotionDTO> getAllPromotionsForStats() {
-        // Lấy tất cả promotion không phân trang
+        
         return promotionService.getAll(0, Integer.MAX_VALUE, null).getContent();
     }
     @GetMapping("/promotions/coupons")
     public java.util.List<CouponDTO> getAllCouponsForStats() {
-        // Lấy tất cả coupon không phân trang
+        
         return couponService.getAll(0, Integer.MAX_VALUE, null).getContent();
     }
 }

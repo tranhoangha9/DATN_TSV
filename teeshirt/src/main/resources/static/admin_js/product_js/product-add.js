@@ -1,7 +1,7 @@
-// product-add.js
+
 
 document.addEventListener('DOMContentLoaded', function () {
-    // Cấu hình TinyMCE cho mô tả chi tiết
+    
     tinymce.init({
         selector: '#product-description',
         height: 600,
@@ -18,12 +18,12 @@ document.addEventListener('DOMContentLoaded', function () {
         ai_request: (request, respondWith) => respondWith.string(() => Promise.reject("See docs to implement AI Assistant")),
         setup: function (editor) {
             editor.on('init', function () {
-                // Dữ liệu đã được load tự động từ th:value
+                
             });
         }
     });
 
-    // Cấu hình TinyMCE cho mô tả ngắn
+    
     tinymce.init({
         selector: '#product-short-description',
         height: 300,
@@ -39,19 +39,19 @@ document.addEventListener('DOMContentLoaded', function () {
         ],
         setup: function (editor) {
             editor.on('init', function () {
-                // Dữ liệu đã được load tự động từ th:value
+                
             });
         }
     });
 
-    // Preview ảnh thumbnail
+    
     const thumbnailInput = document.getElementById('product-thumbnail');
     const previewDiv = document.getElementById('thumbnail-preview');
     if (thumbnailInput) {
         thumbnailInput.addEventListener('change', function (e) {
             const file = e.target.files[0];
             if (file) {
-                // Kiểm tra loại file
+                
                 if (!file.type.startsWith('image/')) {
                     alert('Vui lòng chọn file ảnh hợp lệ!');
                     this.value = '';
@@ -59,7 +59,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     return;
                 }
 
-                // Kiểm tra kích thước file (5MB)
+                
                 if (file.size > 5 * 1024 * 1024) {
                     alert('File ảnh quá lớn! Kích thước tối đa: 5MB');
                     this.value = '';
@@ -67,7 +67,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     return;
                 }
 
-                // Hiển thị preview
+                
                 const reader = new FileReader();
                 reader.onload = function (e) {
                     previewDiv.innerHTML = `
@@ -81,7 +81,7 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
-    // Validate form 
+    
     const form = document.getElementById('add-product-form');
     if (form) {
         form.addEventListener('submit', function (e) {
@@ -93,25 +93,25 @@ document.addEventListener('DOMContentLoaded', function () {
             let isValid = true;
             let errorMessage = '';
 
-            // Kiểm tra tên sản phẩm
+            
             if (name.length < 3) {
                 errorMessage += '- Tên sản phẩm phải có ít nhất 3 ký tự\n';
                 isValid = false;
             }
 
-            // Kiểm tra giá
+            
             if (!basePrice || parseFloat(basePrice) <= 0) {
                 errorMessage += '- Giá sản phẩm phải lớn hơn 0\n';
                 isValid = false;
             }
 
-            // Kiểm tra chất liệu
+            
             if (!materialId) {
                 errorMessage += '- Vui lòng chọn chất liệu\n';
                 isValid = false;
             }
 
-            // Kiểm tra ảnh thumbnail
+            
             if (!thumbnail) {
                 errorMessage += '- Vui lòng chọn ảnh thumbnail\n';
                 isValid = false;
@@ -123,14 +123,14 @@ document.addEventListener('DOMContentLoaded', function () {
                 return false;
             }
 
-            // Hiển thị loading
+            
             const submitBtn = form.querySelector('button[type="submit"]');
             if (submitBtn) {
                 submitBtn.disabled = true;
                 submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Đang xử lý...';
             }
 
-            // Lưu nội dung TinyMCE
+            
             if (typeof tinymce !== 'undefined') {
                 if (tinymce.get('product-description')) {
                     tinymce.get('product-description').save();
@@ -142,7 +142,7 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
-    // Xử lý category tree
+    
     const categoryCheckboxes = document.querySelectorAll('.category-checkbox');
     categoryCheckboxes.forEach(checkbox => {
         checkbox.addEventListener('change', function() {
@@ -154,7 +154,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     childrenContainer.style.display = 'block';
                 } else {
                     childrenContainer.style.display = 'none';
-                    // Bỏ chọn tất cả category con
+                    
                     const childCheckboxes = childrenContainer.querySelectorAll('.category-checkbox');
                     childCheckboxes.forEach(child => {
                         child.checked = false;
@@ -164,7 +164,7 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     });
 
-    // Function để toggle hiển thị danh mục con
+    
     function toggleChildren(element, childrenId) {
         const childrenElement = document.getElementById(childrenId);
         const icon = element.querySelector('i');

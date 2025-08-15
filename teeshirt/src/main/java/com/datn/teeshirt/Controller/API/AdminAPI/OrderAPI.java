@@ -66,7 +66,7 @@ public class OrderAPI {
                 orders = orderService.getAllOrders(pageable);
             }
             
-            // Convert to DTO to avoid circular reference
+            
             List<Map<String, Object>> orderResponses = orders.getContent().stream()
                     .map(order -> {
                         Map<String, Object> orderResponse = new HashMap<>();
@@ -117,7 +117,7 @@ public class OrderAPI {
             Order order = orderService.getOrderById(orderId)
                     .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy đơn hàng"));
             
-            // Convert to DTO to avoid circular reference
+            
             Map<String, Object> orderResponse = new HashMap<>();
             orderResponse.put("orderId", order.getOrderId());
             orderResponse.put("status", order.getStatus());
@@ -170,7 +170,7 @@ public class OrderAPI {
                 return ResponseEntity.badRequest().body(new ResponseObject("error", "Lý do giao hàng thất bại không được để trống", null));
             }
             
-            // Tạo ghi chú chi tiết
+            
             String detailedNote = String.format("Lý do: %s. %s", 
                 failureReason, note != null ? note : "");
             
@@ -190,11 +190,11 @@ public class OrderAPI {
             System.out.println("=== GET ORDER STATUS HISTORY ===");
             System.out.println("Order ID: " + orderId);
             
-            // Gọi service để lấy lịch sử trạng thái
+            
             List<OrderStatus> statusHistory = orderService.getOrderStatusHistory(orderId);
             System.out.println("Found " + statusHistory.size() + " status records");
             
-            // Convert to DTO
+            
             List<Map<String, Object>> historyDTOs = statusHistory.stream()
                 .map(status -> {
                     Map<String, Object> dto = new HashMap<>();
@@ -232,7 +232,7 @@ public class OrderAPI {
                 return ResponseEntity.badRequest().body(new ResponseObject("error", "Ghi chú không được để trống", null));
             }
             
-            // Gọi service để cập nhật ghi chú
+            
             orderService.updateOrderNote(orderId, newNote.trim());
             System.out.println("Order note updated successfully");
             
@@ -254,13 +254,13 @@ public class OrderAPI {
             System.out.println("Order ID: " + orderId);
             System.out.println("Request body: " + body);
             
-            // Đơn giản hóa - chỉ cần xác nhận hoàn tiền
+            
             String reason = "Đã hoàn tiền cho khách hàng";
             String note = "Xác nhận hoàn tiền thành công";
             
             System.out.println("Processing refund with reason: " + reason);
             
-            // Gọi service để cập nhật trạng thái payment
+            
             orderService.processRefund(orderId, BigDecimal.ZERO, reason, "admin");
             System.out.println("Refund processed successfully");
             
@@ -285,14 +285,14 @@ public class OrderAPI {
         }
     }
 
-    // Method updateOrderNote cũ đã được thay thế bằng method mới ở trên
+    
 
     @GetMapping("/debug/{orderId}")
     public ResponseEntity<ResponseObject> debugOrder(@PathVariable Long orderId) {
         try {
             System.out.println("=== DEBUG: Checking order " + orderId + " ===");
             
-            // Kiểm tra order có tồn tại không
+            
             Optional<Order> orderOpt = orderRepository.findById(orderId);
             if (!orderOpt.isPresent()) {
                 System.out.println("=== DEBUG: Order " + orderId + " not found ===");
@@ -302,11 +302,11 @@ public class OrderAPI {
             Order order = orderOpt.get();
             System.out.println("=== DEBUG: Order found - ID: " + order.getOrderId() + ", Status: " + order.getStatus() + " ===");
             
-            // Kiểm tra status history
+            
             List<OrderStatus> statusHistory = orderStatusRepository.findByOrderOrderIdOrderByCreatedAtDesc(orderId);
             System.out.println("=== DEBUG: Status history count: " + statusHistory.size() + " ===");
             
-            // Hiển thị chi tiết từng status
+            
             for (OrderStatus status : statusHistory) {
                 System.out.println("=== DEBUG: Status - ID: " + status.getOrderStatusId() + 
                     ", Name: " + status.getStatusName() + 
@@ -342,15 +342,15 @@ public class OrderAPI {
         try {
             System.out.println("=== DEBUG: Testing data ===");
             
-            // Kiểm tra số lượng orders
+            
             long orderCount = orderRepository.count();
             System.out.println("=== DEBUG: Total orders: " + orderCount + " ===");
             
-            // Kiểm tra số lượng order status
+            
             long statusCount = orderStatusRepository.count();
             System.out.println("=== DEBUG: Total order statuses: " + statusCount + " ===");
             
-            // Lấy tất cả orders
+            
             List<Order> orders = orderRepository.findAll();
             List<Map<String, Object>> orderData = orders.stream()
                     .map(order -> {
@@ -359,7 +359,7 @@ public class OrderAPI {
                         data.put("status", order.getStatus());
                         data.put("createdAt", order.getCreatedAt());
                         
-                        // Kiểm tra số lượng status history cho order này
+                        
                         List<OrderStatus> statusHistory = orderStatusRepository.findByOrderOrderIdOrderByCreatedAtDesc(order.getOrderId());
                         data.put("statusHistoryCount", statusHistory.size());
                         
@@ -380,7 +380,7 @@ public class OrderAPI {
         }
     }
 
-    // Method getOrderStatusHistory duplicate đã được xóa - sử dụng method ở trên
+    
 
     @GetMapping("/{orderId}/available-statuses")
     public ResponseEntity<ResponseObject> getAvailableNextStatuses(@PathVariable Long orderId) {
@@ -426,7 +426,7 @@ public class OrderAPI {
             @RequestParam(value = "images", required = false) List<MultipartFile> images,
             @RequestParam("returnType") String returnType) {
         try {
-            // Gọi service để tạo return request - sử dụng customerId = null cho admin
+            
             String result = returnRequestService.createReturnRequest(orderId, reason, description, productsJson, images, null, returnType);
             if (result.contains("thành công")) {
                 return ResponseEntity.ok(new ResponseObject("ok", result, null));

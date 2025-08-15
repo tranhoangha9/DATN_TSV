@@ -39,13 +39,13 @@ public class OrderController {
     @Autowired private ProductVariantRepository productVariantRepository;
     @Autowired private OrderItemRepository orderItemRepository;
 
-    // Tạo đơn hàng mới
+    
     @PostMapping
     public ResponseEntity<ResponseObject> createOrder(@RequestBody OrderCreateRequestDTO orderDTO) {
         try {
-            // Sử dụng createOrderFromDTO với customer null cho counter-sale
+            
             Order createdOrder = orderService.createOrderFromDTO(orderDTO, null);
-            // Trả về DTO đơn giản
+            
             OrderDetailDTO dto = orderService.convertToOrderDetailDTO(createdOrder);
             return ResponseEntity.ok(new ResponseObject("ok", "Tạo đơn hàng thành công", dto));
         } catch (Exception e) {
@@ -53,7 +53,7 @@ public class OrderController {
         }
     }
 
-    // Lấy chi tiết đơn hàng (để in hóa đơn)
+    
     @GetMapping("/{id}")
     public ResponseEntity<ResponseObject> getOrderDetail(@PathVariable Long id) {
         try {
@@ -66,7 +66,7 @@ public class OrderController {
         }
     }
 
-    // API để kiểm tra tồn kho của variant
+    
     @GetMapping("/check-stock/{variantId}")
     public ResponseEntity<ResponseObject> checkVariantStock(@PathVariable Long variantId) {
         try {
@@ -85,7 +85,7 @@ public class OrderController {
         }
     }
 
-    // API để kiểm tra OrderItems của một đơn hàng
+    
     @GetMapping("/{orderId}/items")
     public ResponseEntity<ResponseObject> getOrderItems(@PathVariable Long orderId) {
         try {
@@ -114,7 +114,7 @@ public class OrderController {
         }
     }
 
-    // Lấy danh sách đơn hàng có phân trang, tìm kiếm, lọc
+    
     @GetMapping
     public ResponseEntity<ResponseObject> getOrders(
             @RequestParam(defaultValue = "0") int page,
@@ -134,7 +134,7 @@ public class OrderController {
             } else {
                 orders = orderService.getAllOrders(pageable).getContent();
             }
-            // Trả về danh sách DTO đơn giản
+            
             List<Map<String, Object>> orderResponses = orders.stream()
                 .map(order -> {
                     Map<String, Object> orderResponse = new HashMap<>();
@@ -151,7 +151,7 @@ public class OrderController {
         }
     }
 
-    // Helper method để convert DTO sang Entity
+    
     private Order convertToOrder(OrderCreateRequestDTO orderDTO) {
         Order order = Order.builder()
                 .totalAmount(orderDTO.getFinalAmount() != null ? orderDTO.getFinalAmount() : BigDecimal.ZERO)
@@ -165,7 +165,7 @@ public class OrderController {
                 .updatedAt(LocalDateTime.now())
                 .build();
         
-        // Đảm bảo finalAmount không null
+        
         if (order.getFinalAmount() == null) {
             BigDecimal totalAmount = order.getTotalAmount() != null ? order.getTotalAmount() : BigDecimal.ZERO;
             BigDecimal shippingFee = order.getShippingFee() != null ? order.getShippingFee() : BigDecimal.ZERO;

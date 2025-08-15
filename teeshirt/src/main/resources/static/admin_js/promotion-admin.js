@@ -7,12 +7,12 @@ document.addEventListener('DOMContentLoaded', function() {
     function showError(message) { alert('Lỗi: ' + message); }
     function showSuccess(message) { alert(message); }
 
-    // --- STATUS LOGIC ---
+    
     function getPromotionStatus(promotion) {
         const now = new Date();
         const startDate = new Date(promotion.startDate);
         const endDate = new Date(promotion.endDate);
-        endDate.setHours(23, 59, 59, 999); // Set to end of day
+        endDate.setHours(23, 59, 59, 999); 
 
         if (now < startDate) {
             return { text: 'Sắp diễn ra', className: 'status-scheduled' };
@@ -23,7 +23,7 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     }
 
-    // --- CRUD PROMOTION ---
+    
     let currentPromotionPage = 0;
     let currentPromotionKeyword = '';
 
@@ -59,14 +59,14 @@ document.addEventListener('DOMContentLoaded', function() {
             });
     }
 
-    // Thêm hàm render phân trang động cho promotion
+    
     function renderPromotionPagination(data, keyword, size) {
         const pag = document.getElementById('promotion-pagination');
         if (!pag) return;
         pag.innerHTML = '';
         if (!data.totalPages || data.totalPages <= 1) return;
 
-        // Previous button
+        
         const prevLi = document.createElement('li');
         prevLi.className = 'page-item' + (data.first ? ' disabled' : '');
         const prevA = document.createElement('a');
@@ -80,7 +80,7 @@ document.addEventListener('DOMContentLoaded', function() {
         prevLi.appendChild(prevA);
         pag.appendChild(prevLi);
 
-        // Page numbers
+        
         for (let i = 0; i < data.totalPages; i++) {
             const li = document.createElement('li');
             li.className = 'page-item' + (i === data.number ? ' active' : '');
@@ -96,7 +96,7 @@ document.addEventListener('DOMContentLoaded', function() {
             pag.appendChild(li);
         }
 
-        // Next button
+        
         const nextLi = document.createElement('li');
         nextLi.className = 'page-item' + (data.last ? ' disabled' : '');
         const nextA = document.createElement('a');
@@ -167,7 +167,7 @@ document.addEventListener('DOMContentLoaded', function() {
         modal.show();
     }
 
-    // Form submit handler
+    
     document.getElementById('promotionForm').onsubmit = async function(e) {
         e.preventDefault();
         const form = e.target;
@@ -238,7 +238,7 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     };
 
-    // Event Handlers
+    
     document.querySelector('[data-bs-target="#addProgramModal"]').onclick = () => openPromotionModal(false);
     document.getElementById('programSearchBtn').onclick = () => {
         loadPromotions(document.getElementById('programSearchInput').value);
@@ -249,6 +249,6 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     };
 
-    // Initialize
+    
     loadPromotions();
 });

@@ -63,7 +63,7 @@ public class GuestCartService {
                     validatedItems.add(createCartItemDTO(request));
                 }
             } catch (Exception e) {
-                // Bỏ qua item không hợp lệ
+                
                 continue;
             }
         }

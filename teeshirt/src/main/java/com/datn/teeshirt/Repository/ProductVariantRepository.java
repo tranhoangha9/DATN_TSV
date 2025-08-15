@@ -27,16 +27,16 @@ public interface ProductVariantRepository extends JpaRepository<ProductVariant, 
 
     List<ProductVariant> findByProduct_ProductId(Long productId);
 
-    // Lấy biến thể theo màu sắc
+    
     List<ProductVariant> findByProduct_ProductIdAndColor_ColorIdAndDeletedAtIsNull(Long productId, Long colorId);
 
-    // Lấy biến thể theo size
+    
     List<ProductVariant> findByProduct_ProductIdAndSize_SizeIdAndDeletedAtIsNull(Long productId, Long sizeId);
 
-    // Kiểm tra biến thể đã tồn tại
+    
     boolean existsByProductAndColorAndSizeAndDeletedAtIsNull(Product product, Color color, Size size);
 
-    // Lấy biến thể theo product, color, size
+    
     Optional<ProductVariant> findByProductAndColorAndSizeAndDeletedAtIsNull(Product product, Color color, Size size);
 
     boolean existsByProduct_ProductIdAndColor_ColorIdAndSize_SizeIdAndDeletedAtIsNull(Long productId, Long colorId, Long sizeId);
@@ -47,10 +47,10 @@ public interface ProductVariantRepository extends JpaRepository<ProductVariant, 
 
     boolean existsBySkuAndDeletedAtIsNull(String sku);
     
-    // Method cho frontend
+    
     boolean existsByBarcode(String barcode);
     
-    // Dashboard methods
+    
     @Query("SELECT COUNT(pv) FROM ProductVariant pv WHERE pv.quantityInStock <= 10 AND pv.quantityInStock > 0 AND pv.isActive = true AND pv.deletedAt IS NULL")
     Long countLowStockProducts();
     
@@ -67,7 +67,7 @@ public interface ProductVariantRepository extends JpaRepository<ProductVariant, 
            "LIMIT :limit")
     List<Map<String, Object>> findLowStockProducts(@Param("limit") int limit);
     
-    // Method cho return request
+    
     @Query("SELECT pv FROM ProductVariant pv WHERE pv.quantityInStock > 0 AND pv.isActive = true AND pv.deletedAt IS NULL")
     List<ProductVariant> findByQuantityInStockGreaterThanAndIsActiveTrueAndDeletedAtIsNull(Integer quantity);
 }

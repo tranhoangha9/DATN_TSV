@@ -24,7 +24,7 @@ public class FrontendProductDTO {
     private Boolean inStock;
     private String category;
     
-    // Helper method để tạo slug từ name
+    
     public void generateSlug() {
         if (this.name != null && !this.name.trim().isEmpty()) {
             this.slug = this.name.toLowerCase()
@@ -37,11 +37,11 @@ public class FrontendProductDTO {
         }
     }
     
-    // Helper method để tính discount percentage
+    
     public void calculateDiscountPercentage() {
         if (this.originalPrice != null && this.price != null && this.originalPrice.compareTo(BigDecimal.ZERO) > 0) {
             if (this.price.compareTo(this.originalPrice) < 0) {
-                // Có giảm giá
+                
                 BigDecimal discount = this.originalPrice.subtract(this.price);
                 this.discountPercentage = discount.divide(this.originalPrice, 2, BigDecimal.ROUND_HALF_UP)
                         .multiply(new BigDecimal("100")).doubleValue();

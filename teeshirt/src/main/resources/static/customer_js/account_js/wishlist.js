@@ -34,7 +34,7 @@ document.addEventListener("DOMContentLoaded", function () {
             showAlert("Đã xóa khỏi danh sách yêu thích!");
             if (typeof updateWishlistBadge === "function")
               updateWishlistBadge();
-            // Xóa sản phẩm khỏi giao diện nếu cần
+            
             btn.closest(".col-md-4, .product").remove();
           } else if (data === "not_logged_in") {
             showAlert("Vui lòng đăng nhập để sử dụng tính năng này.", "danger");
@@ -56,16 +56,16 @@ function showAlert(message, type = "success") {
   }, 1500);
 }
 
-// Hàm cập nhật badge wishlist (tìm icon trái tim trong header)
+
 function updateWishlistBadge() {
   fetch("/account/wishlist/list")
     .then((res) => res.json())
     .then((data) => {
       const count = data.length;
-      // Tìm icon trái tim trong header
+      
       const header = document.getElementById("main-header");
       if (header) {
-        // Tìm thẻ <a> chứa .fa-heart
+        
         const heartLink = header.querySelector('a[href="/account/wishlist"]');
         if (heartLink) {
           const badge = heartLink.querySelector(".badge");

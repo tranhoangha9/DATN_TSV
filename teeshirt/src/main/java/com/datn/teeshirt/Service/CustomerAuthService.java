@@ -36,11 +36,11 @@ public class CustomerAuthService {
                 .build();
         Customer savedCustomer = customerRepository.save(customer);
 
-        // Tạo Cart và Wishlist cho customer mới
+        
         cartService.createCartForCustomer(savedCustomer);
         wishlistService.getOrCreateWishlist(savedCustomer);
 
-        // gửi email cho khách hàng
+        
         String subject = "Chào mừng bạn đến với TeeShirtVibe!";
         String text = "Xin chào " + savedCustomer.getName() + ",\n\n"
                 + "Bạn đã đăng ký tài khoản thành công tại TeeShirtVibe.\n"
@@ -66,7 +66,7 @@ public class CustomerAuthService {
         Customer customer = customerRepository.findByEmail(authRequestDTO.getEmail())
                 .orElseThrow(() -> new RuntimeException("Email hoặc mật khẩu không đúng"));
         
-        // Kiểm tra mật khẩu
+        
         if (!customer.getPassword().equals(authRequestDTO.getPassword())) {
             throw new RuntimeException("Email hoặc mật khẩu không đúng");
         }

@@ -198,9 +198,23 @@
               <span class="fw-bold">Giảm giá:</span>
               <span class="fw-bold text-success">-0 VND</span>
             </div>
-            <div class="d-flex justify-content-between mb-2">
-              <span class="fw-bold">Phí vận chuyển:</span>
-              <span class="fw-bold" id="shippingFee">0 VND</span>
+            <div class="d-flex justify-content-between mb-2 align-items-center">
+              <span class="fw-bold" style="min-width: 120px">Phí vận chuyển:</span>
+              <div class="d-flex w-100 align-items-center">
+                <div class="flex-grow-1">
+                  <div class="d-flex flex-row gap-3">
+                    <div class="form-check">
+                      <input class="form-check-input" type="radio" name="shippingMethod" id="fastShipping" value="40000" checked onchange="updateSummary()">
+                      <label class="form-check-label" for="fastShipping">Giao hàng nhanh (40.000 VNĐ)</label>
+                    </div>
+                    <div class="form-check">
+                      <input class="form-check-input" type="radio" name="shippingMethod" id="economyShipping" value="20000" onchange="updateSummary()">
+                      <label class="form-check-label" for="economyShipping">Giao hàng tiết kiệm (20.000 VNĐ)</label>
+                    </div>
+                  </div>
+                </div>
+                <span class="fw-bold ms-3 text-end" id="shippingFee" style="min-width:120px">40.000 VNĐ</span>
+              </div>
             </div>
             <div class="d-flex justify-content-between mb-3">
               <span class="fw-bold">Tổng cộng:</span>
@@ -370,14 +384,14 @@
       <script src="/js/address-data.js"></script>
       <script>
         let cart = [];
-        let selectedItems = []; // Mảng chứa index của các sản phẩm được chọn
+        let selectedItems = []; 
 
         function loadCartFromStorage() {
           cart = JSON.parse(localStorage.getItem("cart") || "[]");
         }
         loadCartFromStorage();
 
-        //lấy danh sách địa chỉ tài khoản đang đăng nhập
+        
         const customerAddress = async () => {
           const res = await fetch("/account/address/list", { method: "GET" });
           const data = await res.json();
@@ -386,7 +400,7 @@
           }
           return data.data || [];
         };
-        // Danh sách mã giảm giá mẫu (sẽ được load từ backend)
+        
         let discounts = [];
         let selectedDiscount = null;
         let discountAmount = 0;
@@ -442,7 +456,7 @@
           });
           cartBody.innerHTML = html;
 
-          // Reset checkbox và cập nhật giao diện
+          
           const selectAllCheckbox = document.getElementById("selectAll");
           if (selectAllCheckbox) {
             selectAllCheckbox.checked = true;
@@ -462,22 +476,22 @@
           const maxStock = cart[idx].quantityInStock || 99;
           let newQuantity = cart[idx].quantity + delta;
 
-          // Kiểm tra giới hạn số lượng
+          
           if (newQuantity > maxStock) {
             newQuantity = maxStock;
-            // showCustomModal('Không thể vượt quá tồn kho!');
-            return; // Không gọi API nếu vượt quá tồn kho
+            
+            return; 
           }
           if (newQuantity < 1) {
             newQuantity = 1;
-            // showCustomModal("Số lượng tối thiểu là 1!");
-            return; // Không gọi API nếu nhỏ hơn 1
+            
+            return; 
           }
 
-          // Nếu không thay đổi, không cần gọi API
+          
           if (newQuantity === cart[idx].quantity) return;
 
-          // Cập nhật số lượng trong database
+          
           try {
             const response = await fetch("/api/cart/update", {
               method: "PUT",
@@ -507,7 +521,7 @@
           const idx = Array.from(row.parentNode.children).indexOf(row);
           const itemToRemove = cart[idx];
 
-          // Xóa khỏi database trước
+          
           try {
             const response = await fetch(
               `/api/cart/remove/${itemToRemove.variantId}`,
@@ -517,25 +531,25 @@
             );
 
             if (response.ok) {
-              // Xóa thành công khỏi database, tiếp tục xóa khỏi localStorage
+              
               cart.splice(idx, 1);
               localStorage.setItem("cart", JSON.stringify(cart));
 
-              // Cập nhật badge số lượng giỏ hàng
+              
               updateCartBadge();
 
               renderCart();
             } else {
-              console.log("Lỗi khi xóa sản phẩm khỏi database");
+              
               alert("Có lỗi xảy ra khi xóa sản phẩm");
             }
           } catch (error) {
-            console.log("Lỗi khi xóa sản phẩm khỏi database:", error);
+            
             alert("Có lỗi xảy ra khi xóa sản phẩm");
           }
         }
 
-        // Chọn tất cả sản phẩm
+        
         function toggleSelectAll() {
           const selectAllCheckbox = document.getElementById("selectAll");
           const itemCheckboxes = document.querySelectorAll(".item-checkbox");
@@ -554,7 +568,7 @@
           updateSummary();
         }
 
-        // Cập nhật danh sách sản phẩm được chọn
+        
         function updateSelectedItems() {
           const itemCheckboxes = document.querySelectorAll(".item-checkbox");
           selectedItems = [];
@@ -565,7 +579,7 @@
             }
           });
 
-          // Cập nhật trạng thái checkbox "Chọn tất cả"
+          
           const selectAllCheckbox = document.getElementById("selectAll");
           selectAllCheckbox.checked =
             selectedItems.length === itemCheckboxes.length &&
@@ -577,7 +591,7 @@
           updateSummary();
         }
 
-        // Lấy danh sách mã giảm giá
+        
         async function fetchCouponList() {
           const response = await fetch("/api/cart/coupons/list", {
             method: "GET",
@@ -595,14 +609,14 @@
           }
         }
 
-        // Lấy danh sách sản phẩm được chọn
+        
         function getSelectedItems() {
           return selectedItems
             .map((index) => cart[index])
             .filter((item) => item);
         }
 
-        // Cập nhật badge số lượng giỏ hàng
+        
         function updateCartBadge() {
           const cartBadge = document.querySelector(".cart-badge");
           if (cartBadge) {
@@ -615,13 +629,13 @@
           }
         }
         function updateSummary() {
-          // Chỉ tính tổng tiền của các sản phẩm được chọn
+          
           let subtotal = selectedItems.reduce((sum, index) => {
             const item = cart[index];
             return sum + (item ? item.price * item.quantity : 0);
           }, 0);
 
-          // Hiển thị tạm tính
+          
           const subtotalElements = document.querySelectorAll(".fw-bold");
           subtotalElements.forEach((e) => {
             if (
@@ -633,7 +647,7 @@
             }
           });
 
-          // Hiển thị giảm giá
+          
           const discountRow = document.getElementById("discountRow2");
           if (discountAmount > 0) {
             discountRow.style.display = "flex";
@@ -644,22 +658,28 @@
             discountRow.style.display = "none";
           }
 
-          // Hiển thị phí vận chuyển (tạm thời free shipping)
-          document.getElementById("shippingFee").textContent = "0 VND";
+          
+          let shippingFee = 40000; 
+          const fastShipping = document.getElementById("fastShipping");
+          const economyShipping = document.getElementById("economyShipping");
+          if (economyShipping && economyShipping.checked) {
+            shippingFee = 20000;
+          }
+          
+          document.getElementById("shippingFee").textContent = shippingFee.toLocaleString() + " VND";
 
-          // Hiển thị tổng cộng
-          const finalAmount = subtotal - discountAmount;
+          
+          const finalAmount = subtotal - discountAmount + shippingFee;
           document
             .querySelectorAll(".fw-bold.text-danger")
             .forEach(
               (e) => (e.textContent = finalAmount.toLocaleString() + " VND")
             );
 
-          // Cập nhật thông tin giảm giá
+          
           if (selectedDiscount) {
             let discountText = `Đã chọn: ${selectedDiscount.code} (-${discountAmount.toLocaleString()} VNĐ)`;
             
-            // Thêm thông tin về validation nếu có
             if (window.lastCouponValidation) {
               const validation = window.lastCouponValidation;
               if (validation.maxDiscountAmount) {
@@ -671,7 +691,6 @@
                 }
               }
             }
-            
             document.getElementById("selectedDiscount").textContent = discountText;
           } else {
             document.getElementById("selectedDiscount").textContent = "";
@@ -683,20 +702,20 @@
           );
           modal.show();
           
-          // Thêm event listener cho input coupon để preview real-time
+          
           const couponInput = document.getElementById("couponCode");
           couponInput.addEventListener("input", debounce(async function() {
             const code = this.value.trim();
-            if (code.length >= 3) { // Chỉ kiểm tra khi có ít nhất 3 ký tự
+            if (code.length >= 3) { 
               await previewCouponValidation(code);
             } else {
               document.getElementById("couponDetails").style.display = "none";
               document.getElementById("couponMessage").textContent = "";
             }
-          }, 500)); // Debounce 500ms
+          }, 500)); 
         }
         
-        // Debounce function để tránh gọi API quá nhiều
+        
         function debounce(func, wait) {
           let timeout;
           return function executedFunction(...args) {
@@ -713,7 +732,7 @@
           try {
             const selectedCartItems = getSelectedItems();
             if (selectedCartItems.length === 0) {
-              return; // Không preview nếu chưa chọn sản phẩm
+              return; 
             }
             
             const subtotal = selectedCartItems.reduce(
@@ -730,7 +749,7 @@
             const data = await response.json();
             
             if (data.status === "ok") {
-              // Hiển thị thông tin preview
+              
               let detailsText = `✅ Mã giảm giá hợp lệ!\n`;
               detailsText += `📋 Mô tả: ${data.data.description || 'Không có mô tả'}\n`;
               detailsText += `💰 Giảm giá: ${data.data.percentage}%\n`;
@@ -761,7 +780,7 @@
               document.getElementById("couponDetails").style.display = "none";
             }
           } catch (error) {
-            // Không hiển thị lỗi cho preview
+            
             document.getElementById("couponDetails").style.display = "none";
           }
         }
@@ -783,12 +802,12 @@
             return;
           }
           
-          // Hiển thị thông tin preview trước khi áp dụng
+          
           await previewCouponDetails(code);
         }
         
         async function previewCouponDetails(code) {
-          // Áp dụng mã giảm giá trực tiếp vì đã có preview real-time
+          
           await selectDiscount(code);
         }
         async function selectDiscount(code) {
@@ -814,7 +833,7 @@
               };
               discountAmount = data.data.discountAmount;
               
-              // Lưu thông tin validation để sử dụng trong updateSummary
+              
               window.lastCouponValidation = {
                 maxDiscountAmount: data.data.maxDiscountAmount,
                 calculatedDiscount: data.data.calculatedDiscount,
@@ -822,10 +841,10 @@
                 percentage: data.data.percentage
               };
               
-              // Tạo thông báo chi tiết về giảm giá
+              
               let discountText = `Đã chọn: ${selectedDiscount.code} (-${discountAmount.toLocaleString()} VNĐ)`;
               
-              // Thêm thông tin về giảm giá tối đa nếu có
+              
               if (data.data.maxDiscountAmount) {
                 const maxDiscount = data.data.maxDiscountAmount;
                 const calculatedDiscount = data.data.calculatedDiscount;
@@ -843,7 +862,7 @@
               document.getElementById("couponDetails").style.display = "none";
               closeDiscountModal();
               updateSummary();
-              // Clear input
+              
               document.getElementById("couponCode").value = "";
             } else {
               document.getElementById("couponMessage").textContent =
@@ -862,7 +881,7 @@
           document.getElementById("addAddressForm").style.display = "none";
         }
         function fetchProvinces() {
-          // Wait for address data to be loaded
+          
           if (Object.keys(provincesData).length === 0) {
             setTimeout(() => fetchProvinces(), 100);
             return;
@@ -876,7 +895,7 @@
             '<option value="">Chọn phường/xã</option>';
         }
         function fetchWards() {
-          // Wait for address data to be loaded
+          
           if (Object.keys(wardsData).length === 0) {
             setTimeout(() => fetchWards(), 100);
             return;
@@ -900,7 +919,7 @@
           const provinceText = province.options[province.selectedIndex].text;
           const wardText = ward.options[ward.selectedIndex].text;
           const fullAddress = `${detail}, ${wardText}, ${provinceText}`;
-          // Thêm vào select địa chỉ
+          
           const select = document.querySelector("select.form-select.mb-2");
           select.innerHTML += `<option>${fullAddress}</option>`;
           select.value = fullAddress;
@@ -935,7 +954,7 @@
             provinceName: provinceText,
             wardName: wardText,
           };
-          // Thêm option vào dropdown
+          
           const select = document.getElementById(
             "select-address-form-customer"
           );
@@ -954,7 +973,7 @@
           var btn = document.getElementById("checkoutBtn");
           if (checkbox.checked) {
             btn.disabled = false;
-            btn.style.backgroundColor = "#0d6efd"; // xanh nước biển
+            btn.style.backgroundColor = "#0d6efd"; 
             btn.style.color = "white";
           } else {
             btn.disabled = true;
@@ -971,7 +990,7 @@
             "none";
         }
         async function handleCheckout() {
-          // Kiểm tra tồn kho trước khi đặt hàng
+          
           const selectedCartItems = getSelectedItems();
           for (const item of selectedCartItems) {
             try {
@@ -1007,7 +1026,7 @@
           var agree = document.getElementById("agreeTerms");
           var addressSelect = document.querySelector("select.form-select.mb-2");
 
-          // Validation
+          
           if (
             !addressSelect ||
             !addressSelect.value ||
@@ -1038,15 +1057,24 @@
 
           if (confirm("Xác nhận đặt hàng?")) {
             try {
-              // Chuẩn bị dữ liệu đơn hàng
+              
               const selectedCartItems = getSelectedItems();
               const subtotal = selectedCartItems.reduce(
                 (sum, item) => sum + item.price * item.quantity,
                 0
               );
-              const finalAmount = subtotal - discountAmount;
+              
+              
+              let shippingFee = 40000; 
+              const fastShipping = document.getElementById("fastShipping");
+              const economyShipping = document.getElementById("economyShipping");
+              if (economyShipping && economyShipping.checked) {
+                shippingFee = 20000;
+              }
+              
+              const finalAmount = subtotal - discountAmount + shippingFee;
 
-              // Lấy thông tin địa chỉ
+              
               const selectedAddressId = addressSelect.value;
               let selectedAddress;
               if (selectedAddressId === "temp") {
@@ -1063,9 +1091,9 @@
                 return;
               }
 
-              // Nếu chọn VNPAY thì tạo link thanh toán trước
+              
               if (bankRadio.checked) {
-                // Lấy thông tin customer hiện tại trước khi tạo orderData
+                
                 let currentCustomerId = null;
                 try {
                   const customerResponse = await fetch("/api/customer/current", {
@@ -1075,20 +1103,20 @@
                   const customerData = await customerResponse.json();
                   if (customerData.status === "ok" && customerData.data) {
                     currentCustomerId = customerData.data.customerId;
-                    console.log("Current customer ID:", currentCustomerId);
+                    
                   } else {
-                    console.log("Không lấy được thông tin customer, sẽ tạo đơn hàng như khách lẻ");
+                    
                   }
                 } catch (error) {
                   console.error("Lỗi khi lấy thông tin customer:", error);
                 }
                 
-                // Lưu thông tin đơn hàng vào localStorage để sử dụng sau khi thanh toán
+                
                 const orderData = {
-                  customerId: currentCustomerId, // Sử dụng customerId thực tế nếu có
-                  employeeId: null, // Customer đặt hàng không có employee
+                  customerId: currentCustomerId, 
+                  employeeId: null, 
                   couponId: selectedDiscount ? selectedDiscount.couponId : null,
-                  shippingFee: 0, // Tạm thời free shipping
+                  shippingFee: shippingFee, 
                   discountAmount: discountAmount,
                   finalAmount: finalAmount,
                   orderType: "online",
@@ -1109,17 +1137,17 @@
                   payment: {
                     paymentType: "VNPAY",
                     amount: finalAmount,
-                    paymentStatus: "pending", // luôn là pending khi tạo đơn
+                    paymentStatus: "pending", 
                     paymentDate: null,
                     transactionId: null,
                     paymentDetails: "Chuyển khoản",
                   },
                 };
                 
-                // Lưu thông tin đơn hàng vào localStorage
+                
                 localStorage.setItem("pendingOrderData", JSON.stringify(orderData));
                 
-                // Lưu lại các sản phẩm đã đặt để callback về sẽ xóa đúng
+                
                 const variantIdsToRemove = selectedCartItems.map(
                   (item) => item.variantId
                 );
@@ -1128,7 +1156,7 @@
                   JSON.stringify(variantIdsToRemove)
                 );
                 
-                // Gọi API tạo link VNPAY
+                
                 const res = await fetch("/api/payment/vnpay-url", {
                   method: "POST",
                   headers: { "Content-Type": "application/json" },
@@ -1141,7 +1169,7 @@
                 
                 hideGlobalLoading();
                 if (data.paymentDetails) {
-                  // Lưu TxnRef để sử dụng sau khi thanh toán
+                  
                   localStorage.setItem("vnpayTxnRef", data.transactionId);
                   window.location.href = data.paymentDetails;
                   return;
@@ -1151,8 +1179,8 @@
                 }
               }
 
-              // Nếu chọn COD thì đặt hàng như cũ
-              // Lấy thông tin customer hiện tại trước khi tạo orderData
+              
+              
               let currentCustomerId = null;
               try {
                 const customerResponse = await fetch("/api/customer/current", {
@@ -1162,20 +1190,20 @@
                 const customerData = await customerResponse.json();
                 if (customerData.status === "ok" && customerData.data) {
                   currentCustomerId = customerData.data.customerId;
-                  console.log("Current customer ID:", currentCustomerId);
+                  
                 } else {
-                  console.log("Không lấy được thông tin customer, sẽ tạo đơn hàng như khách lẻ");
+                  
                 }
               } catch (error) {
                 console.error("Lỗi khi lấy thông tin customer:", error);
               }
               
-              // Chuẩn bị order data
+              
               const orderData = {
-                customerId: currentCustomerId, // Sử dụng customerId thực tế nếu có
-                employeeId: null, // Customer đặt hàng không có employee
+                customerId: currentCustomerId, 
+                employeeId: null, 
                 couponId: selectedDiscount ? selectedDiscount.couponId : null,
-                shippingFee: 0, // Tạm thời free shipping
+                shippingFee: shippingFee, 
                 discountAmount: discountAmount,
                 finalAmount: finalAmount,
                 orderType: "online",
@@ -1196,14 +1224,14 @@
                 payment: {
                   paymentType: "COD",
                   amount: finalAmount,
-                  paymentStatus: "pending", // luôn là pending khi tạo đơn
+                  paymentStatus: "pending", 
                   paymentDate: null,
                   transactionId: null,
                   paymentDetails: "Thanh toán khi nhận hàng",
                 },
               };
 
-              // Gọi API đặt hàng
+              
               const response = await fetch("/api/customer/orders", {
                 method: "POST",
                 headers: {
@@ -1215,13 +1243,13 @@
               const result = await response.json();
 
               if (result.status === "ok") {
-                // Đặt hàng thành công - chỉ xóa các sản phẩm đã đặt hàng
+                
                 const selectedCartItems = getSelectedItems();
                 const variantIdsToRemove = selectedCartItems.map(
                   (item) => item.variantId
                 );
 
-                // Xóa sản phẩm khỏi database
+                
                 try {
                   const removeResponse = await fetch(
                     "/api/cart/remove-multiple",
@@ -1235,53 +1263,66 @@
                   );
 
                   if (removeResponse.ok) {
-                    // Xóa thành công khỏi database, tiếp tục xóa khỏi localStorage
+                    
                     const sortedSelectedItems = [...selectedItems].sort(
                       (a, b) => b - a
                     );
 
-                    // Xóa các sản phẩm đã đặt hàng khỏi giỏ hàng local
+                    
                     sortedSelectedItems.forEach((index) => {
                       if (index >= 0 && index < cart.length) {
                         cart.splice(index, 1);
                       }
                     });
 
-                    // Lưu lại giỏ hàng mới
+                    
                     localStorage.setItem("cart", JSON.stringify(cart));
 
-                    // Reset danh sách sản phẩm được chọn
+                    
                     selectedItems = [];
 
-                    // Cập nhật badge số lượng giỏ hàng
+                    
                     updateCartBadge();
 
-                    // Render lại giỏ hàng
+                    
                     renderCart();
                   } else {
-                    console.log("Lỗi khi xóa sản phẩm khỏi database");
+                    
                   }
                 } catch (error) {
-                  console.log("Lỗi khi xóa sản phẩm khỏi database:", error);
+                  
                 }
 
-                // Reset form
+                
                 document.getElementById("agreeTerms").checked = false;
                 toggleCheckoutButton();
 
-                // Reset địa chỉ
+                
                 if (addressSelect) {
                   addressSelect.innerHTML =
                     '<option value="">Chọn địa chỉ giao hàng</option>';
                 }
 
-                // Reset mã giảm giá
+                
+                if (selectedDiscount && selectedDiscount.couponId) {
+                  try {
+                    await fetch(`/api/cart/coupons/use/${selectedDiscount.couponId}`, {
+                      method: "POST",
+                      headers: { "Content-Type": "application/json" }
+                    });
+                    
+                  } catch (error) {
+                    console.error("Lỗi khi cập nhật số lần sử dụng coupon:", error);
+                  }
+                }
+                
+                
                 selectedDiscount = null;
                 discountAmount = 0;
                 window.lastCouponValidation = null;
                 document.getElementById("selectedDiscount").textContent = "";
 
-                // Hiển thị thông báo thành công
+                
                 showCustomModal(
                   "Đặt hàng thành công! Mã đơn hàng: " + result.data.orderId
                 );
@@ -1289,7 +1330,7 @@
                 showCustomModal("Đặt hàng thất bại: " + result.data);
               }
             } catch (error) {
-              console.log("Error:", error);
+              
               showCustomModal("Có lỗi xảy ra khi đặt hàng!");
             } finally {
               hideGlobalLoading();
@@ -1299,7 +1340,7 @@
           }
         }
 
-        // Modal thông báo đơn giản
+        
         function showCustomModal(message) {
           let modal = document.getElementById("customAlertModal");
           if (!modal) {
@@ -1322,7 +1363,7 @@
                             <div id='customAlertMessage' style='font-size:1.1rem;margin-bottom:20px;'></div>
                             <button class='btn btn-primary' onclick='document.getElementById("customAlertModal").style.display="none"'>Đóng</button>
                         </div>`;
-            // Đóng modal khi bấm ra ngoài
+            
             modal.addEventListener("mousedown", function (e) {
               if (e.target === modal) {
                 modal.style.display = "none";
@@ -1330,7 +1371,7 @@
             });
             document.body.appendChild(modal);
           }
-          // Đổi icon nếu là đặt hàng thành công
+          
           if (message.includes("Đặt hàng thành công")) {
             document.getElementById("customAlertIcon").innerHTML =
               "<i class='fa fa-check-circle'></i>";
@@ -1343,15 +1384,15 @@
           document.getElementById("customAlertMessage").textContent = message;
           modal.style.display = "flex";
         }
-        // Khởi tạo giao diện
-        // Cache để tránh gọi lại API khi đã lấy tên
+        
+        
         const provinceCache = {};
         const wardCache = {};
 
         function getProvinceNameById(id) {
           if (provinceCache[id]) return Promise.resolve(provinceCache[id]);
 
-          // Wait for address data to be loaded
+          
           if (Object.keys(provincesData).length === 0) {
             return new Promise((resolve) => {
               setTimeout(() => resolve(getProvinceNameById(id)), 100);
@@ -1364,7 +1405,7 @@
         }
 
         async function getWardNameFromProvince(provinceId, wardId) {
-          // Wait for address data to be loaded
+          
           if (Object.keys(wardsData).length === 0) {
             await new Promise((resolve) => setTimeout(resolve, 100));
             return getWardNameFromProvince(provinceId, wardId);
@@ -1377,7 +1418,7 @@
           return null;
         }
 
-        // Hàm load địa chỉ đầy đủ lên select
+        
         function loadCustomerAddresses() {
           fetch("/account/address/list")
             .then((res) => res.json())
@@ -1390,13 +1431,13 @@
                 select.innerHTML =
                   '<option value="">Chọn địa chỉ giao hàng</option>';
 
-                // Lưu vào biến global để sử dụng khi đặt hàng
+                
                 customerAddresses = addresses;
 
                 let defaultAddressId = null;
                 let hasDefaultAddress = false;
                 
-                // Sắp xếp địa chỉ: địa chỉ mặc định lên đầu, sau đó là các địa chỉ khác
+                
                 const sortedAddresses = addresses.sort((a, b) => {
                   if (a.isDefault && !b.isDefault) return -1;
                   if (!a.isDefault && b.isDefault) return 1;
@@ -1407,7 +1448,7 @@
                   const option = document.createElement("option");
                   option.value = addr.addressId;
                   
-                  // Thêm dấu hiệu cho địa chỉ mặc định
+                  
                   let displayText = addr.fullAddress + ` (${addr.name} - ${addr.phone})`;
                   if (addr.isDefault) {
                     displayText = "🏠 " + displayText + " [Mặc định]";
@@ -1419,22 +1460,22 @@
                   select.appendChild(option);
                 });
 
-                // Tự động chọn địa chỉ mặc định nếu có
+                
                 if (hasDefaultAddress && defaultAddressId) {
                   select.value = defaultAddressId;
                 } else if (addresses.length > 0) {
-                  // Nếu không có địa chỉ mặc định, chọn địa chỉ đầu tiên
+                  
                   select.value = addresses[0].addressId;
                 }
                 
-                // Xóa thông báo hướng dẫn nếu có
+                
                 const addressContainer = select.closest('div');
                 const noticeElement = addressContainer.querySelector('.address-notice');
                 if (noticeElement) {
                   noticeElement.remove();
                 }
                 
-                // Hiển thị thông tin số lượng địa chỉ
+                
                 let infoElement = addressContainer.querySelector('.address-info');
                 if (!infoElement) {
                   infoElement = document.createElement('small');
@@ -1445,14 +1486,14 @@
                 const defaultCount = addresses.filter(addr => addr.isDefault).length;
                 infoElement.textContent = `📋 Có ${addresses.length} địa chỉ${defaultCount > 0 ? ` (${defaultCount} địa chỉ mặc định)` : ''}`;
               } else {
-                // Nếu không có địa chỉ, hiển thị thông báo và hướng dẫn
+                
                 const select = document.getElementById(
                   "select-address-form-customer"
                 );
                 select.innerHTML =
                   '<option value="">Chưa có địa chỉ nào - Vui lòng thêm địa chỉ</option>';
                 
-                // Hiển thị thông báo nhỏ bên dưới select
+                
                 const addressContainer = select.closest('div');
                 let noticeElement = addressContainer.querySelector('.address-notice');
                 if (!noticeElement) {
@@ -1463,7 +1504,7 @@
                 }
                 noticeElement.textContent = '💡 Bạn có thể thêm địa chỉ mới bằng cách nhấn nút "Thêm địa chỉ +" bên dưới';
                 
-                // Xóa thông tin địa chỉ nếu có
+                
                 const infoElement = addressContainer.querySelector('.address-info');
                 if (infoElement) {
                   infoElement.remove();
@@ -1501,7 +1542,7 @@
                 const data = await res.json();
                 if (data.status === "ok" && data.data) {
                   item.quantityInStock = data.data.variant.quantityInStock;
-                  // Nếu số lượng trong cart > tồn kho, tự động giảm về tồn kho
+                  
                   if (item.quantity > item.quantityInStock) {
                     item.quantity = item.quantityInStock;
                     showCustomModal(
@@ -1509,7 +1550,7 @@
                     );
                   }
                 } else {
-                  item.quantityInStock = 0; // Nếu không lấy được dữ liệu, set tồn kho = 0
+                  item.quantityInStock = 0; 
                   showCustomModal(
                     `Không thể lấy thông tin tồn kho cho sản phẩm ${item.productName}.`
                   );
@@ -1529,26 +1570,26 @@
         document.addEventListener("DOMContentLoaded", async () => {
           await updateCartStockFromServer();
           renderCart();
-          // Cập nhật badge số lượng giỏ hàng
+          
           updateCartBadge();
-          // Gán lại sự kiện cho nút ĐẶT HÀNG
+          
           document.getElementById("checkoutBtn").onclick = handleCheckout;
-          // Gọi hàm khi trang được load
+          
           loadCustomerAddresses();
 
-          // Gán sự kiện cho radio
+          
           document
             .getElementById("bankTransfer")
             .addEventListener("change", updateCheckoutButtonText);
           document
             .getElementById("cash")
             .addEventListener("change", updateCheckoutButtonText);
-          // Gọi 1 lần khi load trang
+          
           updateCheckoutButtonText();
           fetchCouponList();
         });
 
-        // Khi callback về /shopping-cart?order=success, chỉ xóa các sản phẩm đã đặt
+        
         window.addEventListener("DOMContentLoaded", async function () {
           const urlParams = new URLSearchParams(window.location.search);
           const orderStatus = urlParams.get("order");
@@ -1556,58 +1597,73 @@
           const txnRef = urlParams.get("txnRef");
           const amount = urlParams.get("amount");
           
-          // Hiển thị global loading ngay khi có callback từ VNPay
+          
           if (paymentStatus === "success" && txnRef && amount) {
             showGlobalLoading();
-            console.log("VNPay callback detected, showing global loading...");
+            
           }
           
           if (orderStatus === "success") {
-            // Lấy danh sách sản phẩm đã đặt
+            
             const orderedVariantIds = JSON.parse(
               localStorage.getItem("orderedVariantIds") || "[]"
             );
+            
+            
+            const pendingOrderData = JSON.parse(localStorage.getItem("pendingOrderData") || "{}");
+            if (pendingOrderData.couponId) {
+              try {
+                await fetch(`/api/cart/coupons/use/${pendingOrderData.couponId}`, {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" }
+                });
+                
+              } catch (error) {
+                console.error("Lỗi khi cập nhật số lần sử dụng coupon:", error);
+              }
+            }
+            
             if (orderedVariantIds.length > 0) {
-              // Gọi API xóa trên server
+              
               await fetch("/api/cart/remove-multiple", {
                 method: "DELETE",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify(orderedVariantIds),
               });
-              // Xóa khỏi localStorage
+              
               cart = cart.filter(
                 (item) => !orderedVariantIds.includes(item.variantId)
               );
               localStorage.setItem("cart", JSON.stringify(cart));
               localStorage.removeItem("orderedVariantIds");
             } else {
-              // Nếu không có, fallback: xóa toàn bộ giỏ hàng
+              
               localStorage.removeItem("cart");
             }
             renderCart();
             updateCartBadge();
-            hideGlobalLoading(); // Ẩn loading sau khi hoàn tất
+            hideGlobalLoading(); 
             showCustomModal("Đặt hàng thành công! Cảm ơn bạn đã thanh toán.");
           } else if (orderStatus === "fail") {
-            hideGlobalLoading(); // Ẩn loading nếu thất bại
+            hideGlobalLoading(); 
             showCustomModal(
               "Thanh toán thất bại hoặc bị hủy. Đơn hàng chưa được ghi nhận."
             );
-            // Không xóa giỏ hàng
+            
           }
           
-          // Xử lý callback từ VNPay
+          
           if (paymentStatus === "success" && txnRef && amount) {
             await handleVNPaySuccess(txnRef, amount);
           }
         });
         
-        // Hàm xử lý khi VNPay thanh toán thành công
+        
         async function handleVNPaySuccess(txnRef, amount) {
           try {
-            console.log("Processing VNPay success callback...");
             
-            // Lấy thông tin đơn hàng từ localStorage
+            
+            
             const pendingOrderData = JSON.parse(localStorage.getItem("pendingOrderData") || "{}");
             if (!pendingOrderData.items || pendingOrderData.items.length === 0) {
               hideGlobalLoading();
@@ -1615,9 +1671,9 @@
               return;
             }
             
-            console.log("Creating order after VNPay payment...");
             
-            // Gọi API tạo đơn hàng sau khi thanh toán thành công
+            
+            
             const response = await fetch("/api/payment/create-order-after-vnpay", {
               method: "POST",
               headers: { "Content-Type": "application/json" },
@@ -1631,18 +1687,31 @@
             const result = await response.json();
             
             if (result.status === "success") {
-              console.log("Order created successfully:", result.orderId);
               
-              // Xóa thông tin đơn hàng tạm thời
+              
+              
+              if (pendingOrderData.couponId) {
+                try {
+                  await fetch(`/api/cart/coupons/use/${pendingOrderData.couponId}`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" }
+                  });
+                  
+                } catch (error) {
+                  console.error("Lỗi khi cập nhật số lần sử dụng coupon:", error);
+                }
+              }
+              
+              
               localStorage.removeItem("pendingOrderData");
               localStorage.removeItem("vnpayTxnRef");
               
-              // Xóa sản phẩm khỏi giỏ hàng
+              
               const orderedVariantIds = JSON.parse(
                 localStorage.getItem("orderedVariantIds") || "[]"
               );
               if (orderedVariantIds.length > 0) {
-                console.log("Removing ordered items from cart...");
+                
                 await fetch("/api/cart/remove-multiple", {
                   method: "DELETE",
                   headers: { "Content-Type": "application/json" },
@@ -1658,11 +1727,11 @@
               renderCart();
               updateCartBadge();
               
-              // Ẩn loading và hiển thị thông báo thành công
+              
               hideGlobalLoading();
               showCustomModal("Thanh toán thành công! Đơn hàng #" + result.orderId + " đã được tạo.");
               
-              // Xóa query parameters để tránh xử lý lại
+              
               const url = new URL(window.location);
               url.searchParams.delete("payment");
               url.searchParams.delete("txnRef");

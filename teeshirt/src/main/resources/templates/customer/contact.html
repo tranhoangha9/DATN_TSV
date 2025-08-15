@@ -143,7 +143,7 @@
     <th:block th:fragment="scripts">
         <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js"></script>
         <script>
-            // Floating label effect
+            
             document.querySelectorAll('.floating-label-group input, .floating-label-group textarea').forEach(function (input) {
                 input.addEventListener('focus', function () {
                     input.parentElement.classList.add('focused');
@@ -153,34 +153,34 @@
                 });
                 if (input.value) input.parentElement.classList.add('focused');
             });
-            // FAQ accordion effect: chỉ hiện câu hỏi, click mới trượt xuống câu trả lời
+            
             document.querySelectorAll('.accordion-faq h5').forEach(function (h) {
                 h.addEventListener('click', function () {
                     var item = h.parentElement;
                     var arrow = h.querySelector('.faq-arrow');
                     var answer = item.querySelector('p');
                     if (item.classList.contains('active')) {
-                        // Đang mở, đóng lại
+                        
                         answer.style.maxHeight = '0px';
                         answer.style.opacity = 0;
                         item.classList.remove('active');
                         if (arrow) arrow.classList.remove('fa-rotate-90');
                     } else {
-                        // Đang đóng, mở ra
+                        
                         answer.style.maxHeight = answer.scrollHeight + 'px';
                         answer.style.opacity = 1;
                         item.classList.add('active');
                         if (arrow) arrow.classList.add('fa-rotate-90');
                     }
                 });
-                // Ẩn hết câu trả lời ban đầu
+                
                 var answer = h.parentElement.querySelector('p');
                 answer.style.maxHeight = '0px';
                 answer.style.overflow = 'hidden';
                 answer.style.transition = 'max-height 0.4s cubic-bezier(0.4,0,0.2,1), opacity 0.3s';
                 answer.style.opacity = 0;
             });
-            // Hiệu ứng gửi form liên hệ qua AJAX
+            
             document.getElementById('contactForm').addEventListener('submit', async function (e) {
                 e.preventDefault();
                 const name = document.getElementById('name').value.trim();
@@ -219,7 +219,7 @@
                     alertBox.style.display = 'block';
                 }
             });
-            // Nút ripple effect
+            
             document.querySelectorAll('.ripple').forEach(function (btn) {
                 btn.addEventListener('click', function (e) {
                     let circle = document.createElement('span');

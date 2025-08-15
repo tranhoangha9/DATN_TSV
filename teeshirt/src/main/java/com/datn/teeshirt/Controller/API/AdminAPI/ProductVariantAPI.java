@@ -111,7 +111,7 @@ public class ProductVariantAPI {
         }
     }
     
-    // Lấy danh sách biến thể của sản phẩm
+    
     @GetMapping("/products/{productId}/variants")
     public ResponseEntity<ResponseObject> getProductVariants(@PathVariable Long productId) {
         try {

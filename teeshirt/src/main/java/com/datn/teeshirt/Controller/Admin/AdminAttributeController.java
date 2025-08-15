@@ -40,7 +40,7 @@ public class AdminAttributeController {
     @Autowired
     private MaterialService materialService;
 
-    // ========== SIZE MANAGEMENT ==========
+    
 
     @GetMapping("/size")
     public String listSizes(
@@ -48,7 +48,7 @@ public class AdminAttributeController {
             @RequestParam(value = "page", defaultValue = "0") int page,
             Model model) {
 
-        // Kiểm tra quyền admin
+        
         if (!SecurityUtils.isAdmin()) {
             return "redirect:/admin/order/counter-sale";
         }
@@ -140,7 +140,7 @@ public class AdminAttributeController {
         return response;
     }
 
-    // ========== COLOR MANAGEMENT ==========
+    
 
     @GetMapping("/color")
     public String listColors(
@@ -235,7 +235,7 @@ public class AdminAttributeController {
         return response;
     }
 
-    // ========== MATERIAL MANAGEMENT ==========
+    
 
     @GetMapping("/material")
     public String listMaterials(

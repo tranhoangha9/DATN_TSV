@@ -42,9 +42,9 @@ public class Payment implements Serializable{
     private BigDecimal amount;
 
     @Column(name = "payment_status", nullable = false)
-    private String paymentStatus; // Giữ nguyên String
+    private String paymentStatus; 
     
-    // Thêm method để đảm bảo paymentStatus được serialize đúng
+    
     @JsonValue
     public String getPaymentStatus() {
         return paymentStatus;

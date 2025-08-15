@@ -20,7 +20,7 @@ public class EmailService {
         Optional<Customer> customerOpt = customerRepository.findByEmail(email);
         if (customerOpt.isPresent()) {
             Customer customer = customerOpt.get();
-            // Gửi email chứa mật khẩu hiện tại
+            
             SimpleMailMessage message = new SimpleMailMessage();
             message.setTo(email);
             message.setSubject("Mật khẩu hiện tại của bạn");

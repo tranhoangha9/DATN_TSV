@@ -37,24 +37,24 @@ function debounce(fn, delay) {
     };
 }
 
-// New Workflow Status System
+
 const ORDER_STATUSES = {
     pending: {
         label: 'Chờ xác nhận',
         color: 'badge-pending',
-        canTransitionTo: ['confirmed', 'cancelled'], // Changed: pending -> confirmed
+        canTransitionTo: ['confirmed', 'cancelled'], 
         description: 'Đơn hàng mới, chờ xác nhận thanh toán hoặc tồn kho'
     },
     confirmed: {
         label: 'Đã xác nhận',
         color: 'badge-confirmed',
-        canTransitionTo: ['preparing', 'cancelled'], // Changed: confirmed -> preparing
+        canTransitionTo: ['preparing', 'cancelled'], 
         description: 'Đơn hàng đã được xác nhận, chuyển sang chuẩn bị hàng'
     },
     preparing: {
         label: 'Đang chuẩn bị',
         color: 'badge-preparing',
-        canTransitionTo: ['shipping', 'cancelled'], // Changed: preparing -> shipping
+        canTransitionTo: ['shipping', 'cancelled'], 
         description: 'Đang chuẩn bị hàng và sẵn sàng giao'
     },
     shipping: {
@@ -72,7 +72,7 @@ const ORDER_STATUSES = {
     delivery_failed: {
         label: 'Giao hàng thất bại',
         color: 'badge-delivery_failed',
-        canTransitionTo: ['shipping'], // Can retry delivery
+        canTransitionTo: ['shipping'], 
         description: 'Giao hàng thất bại, có thể thử giao lại'
     },
     return_requested: {
@@ -95,7 +95,7 @@ const ORDER_STATUSES = {
     }
 };
 
-// Legacy status mapping for backward compatibility
+
 const statusMap = {
     'cho-xac-nhan': 'pending',
     'da-xac-nhan': 'confirmed',
@@ -110,12 +110,12 @@ const statusMap = {
 function applyFilters() {
     currentKeyword = document.getElementById('searchKeyword').value.trim();
     let statusVN = document.getElementById('filterStatus').value;
-    currentStatus = statusMap[statusVN] || statusVN; // chuyển sang tiếng Anh nếu có
+    currentStatus = statusMap[statusVN] || statusVN; 
     currentOrderType = document.getElementById('filterSource').value;
     currentDate = document.getElementById('filterDate').value;
     currentPage = 0;
     
-    // Show active filters
+    
     showActiveFilters();
     
     loadOrders();
@@ -134,8 +134,8 @@ function showActiveFilters() {
     }
     if (currentDate) activeFilters.push(`Ngày: ${currentDate}`);
     
-    // You can add a visual indicator of active filters here
-    console.log('Active filters:', activeFilters);
+    
+    
 }
 
 function resetFilters() {
@@ -152,7 +152,7 @@ function formatDateForAPI(dateString) {
     if (!dateString) return null;
     const date = new Date(dateString);
     if (isNaN(date.getTime())) return null;
-    return date.toISOString().split('T')[0]; // Format: yyyy-MM-dd
+    return date.toISOString().split('T')[0]; 
 }
 
 async function loadOrders() {
@@ -168,13 +168,13 @@ async function loadOrders() {
         }
     }
 
-    console.log('Loading orders with URL:', url);
+    
     
     try {
         const res = await fetch(url);
         const data = await res.json();
         if (data.status === 'ok' && data.data) {
-            // data.data is a Page object with content and pagination info
+            
             ordersData = data.data.content || data.data;
             renderOrders(ordersData);
             renderPagination(data.data);
@@ -184,7 +184,7 @@ async function loadOrders() {
             renderPagination({ totalPages: 1, number: 0 });
         }
     } catch (e) {
-        console.log('Error loading orders:', e);
+        
         ordersData = [];
         renderOrders([]);
         renderPagination({ totalPages: 1, number: 0 });
@@ -208,11 +208,11 @@ function renderOrders(orders) {
         const customerName = order.shippingAddress?.name || order.customerName || 'Khách lẻ';
         const customerPhone = order.shippingAddress?.phone || order.customerPhone || '';
         
-        // Format date properly
+        
         const createdAt = formatDateTime(order.createdAt);
         const total = formatCurrency(order.finalAmount);
         
-        // Thông tin thanh toán
+        
         const paymentInfo = order.paymentType ? `
             <div class="mt-1">
                 <small class="text-muted">
@@ -255,9 +255,9 @@ function renderOrders(orders) {
     });
 }
 
-// Sử dụng functions từ order-utils.js
 
-// Permission Helper Functions
+
+
 function canAdminCancelOrder(status) {
     return ['pending', 'preparing', 'confirmed', 'shipping'].includes(status);
 }
@@ -271,13 +271,13 @@ function getAvailableStatusTransitions(currentStatus) {
 }
 
 function renderPagination(pageData) {
-    // Handle both Page object and simple pagination data
+    
     if (pageData.content) {
-        // Page object from Spring Data
+        
         totalPages = pageData.totalPages || 1;
         currentPage = pageData.number || 0;
     } else {
-        // Simple pagination data
+        
         totalPages = pageData.totalPages || 1;
         currentPage = pageData.number || 0;
     }
@@ -285,15 +285,15 @@ function renderPagination(pageData) {
     const pagination = document.getElementById('pagination');
     pagination.innerHTML = '';
     
-    // Previous button
+    
     pagination.innerHTML += `<li class="page-item ${currentPage === 0 ? 'disabled' : ''}"><a class="page-link" href="#" onclick="gotoPage(${currentPage - 1})">Trước</a></li>`;
     
-    // Page numbers
+    
     for (let i = 0; i < totalPages; i++) {
         pagination.innerHTML += `<li class="page-item ${i === currentPage ? 'active' : ''}"><a class="page-link" href="#" onclick="gotoPage(${i})">${i + 1}</a></li>`;
     }
     
-    // Next button
+    
     pagination.innerHTML += `<li class="page-item ${currentPage === totalPages - 1 ? 'disabled' : ''}"><a class="page-link" href="#" onclick="gotoPage(${currentPage + 1})">Sau</a></li>`;
 }
 
@@ -321,7 +321,7 @@ async function openOrderDetail(orderId) {
     }
 }
 
-// Hàm chuyển đến trang order-detail.html
+
 function goToOrderDetail(orderId) {
     window.location.href = `/admin/order/${orderId}`;
 }
@@ -333,7 +333,7 @@ async function openCancelOrder(orderId) {
         return;
     }
     
-    // Kiểm tra xem đơn hàng có thể hủy không
+    
     if (!canAdminCancelOrder(order.status)) {
         showToast('Không thể hủy đơn hàng ở trạng thái hiện tại!', 'warning');
         return;
@@ -342,7 +342,7 @@ async function openCancelOrder(orderId) {
     document.getElementById('cancelOrderId').textContent = `#ORD${order.orderId}`;
     document.getElementById('cancelReason').value = '';
     
-    // Set up the confirm button with the correct orderId
+    
     const confirmBtn = document.querySelector('#cancelOrderModal .btn-danger');
     confirmBtn.onclick = () => confirmCancel(orderId);
     
@@ -351,37 +351,37 @@ async function openCancelOrder(orderId) {
 }
 
 function populateOrderDetailModal(order) {
-    // Populate order summary
+    
     document.getElementById('detailOrderId').textContent = `#ORD${order.orderId}`;
     document.getElementById('detailStatusBadge').textContent = getOrderStatusVN(order.status);
     document.getElementById('detailStatusBadge').className = `badge ${getStatusColor(order.status)}`;
     document.getElementById('detailTotalAmount').textContent = formatCurrency(order.finalAmount);
     document.getElementById('detailCreatedAt').textContent = formatDateTime(order.createdAt);
     
-    // Populate customer info
+    
     document.getElementById('detailCustomer').textContent = order.shippingAddress?.name || order.customerName || 'Khách lẻ';
     document.getElementById('detailCustomerPhone').textContent = order.shippingAddress?.phone || order.customerPhone || 'N/A';
     document.getElementById('detailCustomerEmail').textContent = order.customerEmail || 'N/A';
     document.getElementById('detailSource').textContent = getOrderTypeVN(order.orderType);
     
-    // Populate shipping info
+    
     document.getElementById('detailShippingName').textContent = order.shippingAddress?.name || 'N/A';
     document.getElementById('detailShippingPhone').textContent = order.shippingAddress?.phone || 'N/A';
     document.getElementById('detailShippingAddress').textContent = order.shippingAddress?.address || 'N/A';
     
-    // Populate payment info
+    
     document.getElementById('detailPaymentMethod').textContent = order.paymentMethod || 'N/A';
     document.getElementById('detailPaymentStatus').textContent = order.paymentStatus || 'N/A';
     document.getElementById('detailPaymentDate').textContent = order.paymentDate ? formatDateTime(order.paymentDate) : 'N/A';
     document.getElementById('detailNote').textContent = order.note || 'Không có ghi chú';
     
-    // Populate order items
+    
     populateOrderItems(order.orderItems);
     
-    // Populate status dropdown
+    
     populateStatusDropdown(order.status);
     
-    // Load order timeline
+    
     loadOrderTimeline(order.orderId);
 }
 
@@ -502,10 +502,10 @@ async function updateOrderStatus() {
         
         if (data.status === 'success') {
             showToast('Cập nhật trạng thái thành công', 'success');
-            // Refresh order detail and close modal
+            
             await openOrderDetail(orderId);
             bootstrap.Modal.getInstance(document.getElementById('orderDetailModal')).hide();
-            // Refresh order list
+            
             loadOrders();
         } else {
             showToast(data.message || 'Không thể cập nhật trạng thái', 'danger');
@@ -517,12 +517,12 @@ async function updateOrderStatus() {
 }
 
 async function openStatusUpdate(orderId) {
-    // Open order detail modal first, then focus on status update
+    
     await openOrderDetail(orderId);
     const modal = new bootstrap.Modal(document.getElementById('orderDetailModal'));
     modal.show();
     
-    // Scroll to status update section
+    
     setTimeout(() => {
         const statusSection = document.querySelector('.card-header.bg-secondary').closest('.card');
         statusSection.scrollIntoView({ behavior: 'smooth' });

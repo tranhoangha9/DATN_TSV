@@ -1053,6 +1053,114 @@
         </div>
       </div>
     </main>
+    
+    <th:block th:fragment="styles">
+      <style>
+        /* Return request status styles */
+        .return-status-badge {
+          transition: all 0.3s ease;
+          font-size: 0.85rem;
+          padding: 0.5rem 0.75rem;
+        }
+        
+        .return-status-badge:hover {
+          transform: scale(1.05);
+          box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+        }
+        
+        /* Order card return indicator */
+        .order-return-indicator {
+          position: absolute;
+          top: 0;
+          left: 0;
+          z-index: 10;
+          font-size: 11px;
+          font-weight: 600;
+          border-radius: 0 0 8px 0;
+          box-shadow: 0 2px 4px rgba(0,0,0,0.15);
+          padding: 0.4rem 0.6rem;
+        }
+        
+        /* Enhanced button styles */
+        .btn-return-status {
+          transition: all 0.3s ease;
+          border-width: 2px;
+          font-weight: 600;
+        }
+        
+        .btn-return-status:hover {
+          transform: translateY(-2px);
+          box-shadow: 0 4px 8px rgba(0,0,0,0.15);
+        }
+        
+        /* Card hover effects */
+        .order-card {
+          transition: all 0.3s ease;
+          border: 1px solid rgba(0,0,0,0.1);
+        }
+        
+        .order-card:hover {
+          transform: translateY(-3px);
+          box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+          border-color: rgba(0,0,0,0.2);
+        }
+        
+        /* Status badge animations */
+        .status-badge {
+          animation: fadeInUp 0.5s ease;
+        }
+        
+        @keyframes fadeInUp {
+          from {
+            opacity: 0;
+            transform: translateY(20px);
+          }
+          to {
+            opacity: 1;
+            transform: translateY(0);
+          }
+        }
+        
+        /* Return request detail modal styles */
+        .return-request-detail-modal .modal-content {
+          border: none;
+          box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+        
+        .return-request-detail-modal .modal-header {
+          background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+          border-bottom: none;
+        }
+        
+        .return-request-detail-modal .modal-body {
+          max-height: 70vh;
+          overflow-y: auto;
+        }
+        
+        /* Product item styles in return request */
+        .return-product-item {
+          border: 1px solid #e9ecef;
+          border-radius: 8px;
+          transition: all 0.3s ease;
+        }
+        
+        .return-product-item:hover {
+          border-color: #007bff;
+          box-shadow: 0 2px 8px rgba(0,123,255,0.15);
+        }
+        
+        .return-product-item .product-image {
+          border-radius: 6px;
+          object-fit: cover;
+        }
+        
+        .return-product-item .sku-badge {
+          font-family: 'Courier New', monospace;
+          font-size: 0.8rem;
+        }
+      </style>
+    </th:block>
+    
     <th:block th:fragment="scripts">
       <script src="/js/address-data.js"></script>
       <script src="/admin_js/order-utils.js"></script>

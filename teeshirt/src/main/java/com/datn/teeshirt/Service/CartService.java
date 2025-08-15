@@ -30,7 +30,7 @@ public class CartService {
     @Autowired
     private ProductVariantRepository productVariantRepository;
 
-    // Lấy Customer từ Authentication
+    
     private Customer getCustomerFromAuth(Authentication authentication) {
         String email = ((UserDetails) authentication.getPrincipal()).getUsername();
         return customerService.findByEmail(email).orElseThrow();
@@ -61,7 +61,7 @@ public class CartService {
                         .quantity(item.getQuantity())
                         .price(price)
                         .imageUrl(imageUrl)
-                        .sku(variant.getSku()) // Thêm SKU
+                        .sku(variant.getSku()) 
                         .build());
             }
         }
@@ -77,7 +77,7 @@ public class CartService {
             cart = cartRepository.save(cart);
         }
         ProductVariant variant = productVariantRepository.findById(request.getVariantId()).orElseThrow();
-        // Kiểm tra đã có sản phẩm này trong giỏ chưa
+        
         CartItem existed = null;
         for (CartItem item : cart.getCartItems()) {
             if (item.getVariant().getVariantId().equals(request.getVariantId())) {
@@ -121,10 +121,10 @@ public class CartService {
             throw new RuntimeException("Không tìm thấy giỏ hàng");
         }
         
-        // Xóa CartItem trực tiếp bằng cartId và variantId
+        
         cartItemRepository.deleteByCartIdAndVariantId(cart.getCartId(), variantId);
         
-        // Refresh cart để cập nhật danh sách cartItems
+        
         cart = cartRepository.findByCustomer(customer).orElse(null);
     }
 
@@ -136,12 +136,12 @@ public class CartService {
             throw new RuntimeException("Không tìm thấy giỏ hàng");
         }
         
-        // Xóa nhiều CartItem cùng lúc
+        
         for (Long variantId : variantIds) {
             cartItemRepository.deleteByCartIdAndVariantId(cart.getCartId(), variantId);
         }
         
-        // Refresh cart để cập nhật danh sách cartItems
+        
         cart = cartRepository.findByCustomer(customer).orElse(null);
     }
 
@@ -182,7 +182,7 @@ public class CartService {
         return cartRepository.save(cart);
     }
 
-    // private CartDTO convertToCartDTO(Cart cart) {
-    // return CartDTO cart = new CartDTO();
-    // }
+    
+    
+    
 }

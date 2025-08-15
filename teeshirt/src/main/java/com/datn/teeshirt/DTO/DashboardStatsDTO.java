@@ -13,13 +13,13 @@ import java.util.Map;
 @NoArgsConstructor
 @AllArgsConstructor
 public class DashboardStatsDTO {
-    // Doanh thu
+    
     private BigDecimal totalRevenue;
     private BigDecimal onlineRevenue;
     private BigDecimal counterRevenue;
     private BigDecimal averageOrderValue;
     
-    // Đơn hàng
+    
     private Long totalOrders;
     private Long onlineOrders;
     private Long counterOrders;
@@ -31,27 +31,27 @@ public class DashboardStatsDTO {
     private Long cancelledOrders;
     private Long refundedOrders;
     
-    // Phân bố trạng thái đơn hàng
+    
     private Map<String, Long> orderStatusDistribution;
     private Map<String, BigDecimal> revenueByStatus;
     
-    // Sản phẩm
+    
     private Long totalProducts;
     private Long productsSold;
     private Long lowStockProducts;
     private Long outOfStockProducts;
     
-    // Khách hàng
+    
     private Long totalCustomers;
     private Long newCustomers;
     private Long activeCustomers;
     
-    // Tỷ lệ
+    
     private Double conversionRate;
     private Double returnRate;
     private Double customerRetentionRate;
     
-    // Thời gian
+    
     private String period;
     private String lastUpdated;
 } 

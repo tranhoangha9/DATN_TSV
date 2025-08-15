@@ -1,5 +1,5 @@
 document.addEventListener('DOMContentLoaded', function () {
-    //header js
+    
     const mobileMenuBtn = document.querySelector('.mobile-menu-btn');
     const headerMenu = document.querySelector('.header-menu');
 
@@ -13,7 +13,7 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     });
 
-    //slider flickity
+    
     var elem = document.querySelector('.carousel');
     var flkty = new Flickity(elem, {
         autoPlay: 3000,
@@ -38,7 +38,7 @@ document.addEventListener('DOMContentLoaded', function () {
         wrapAround: true,
         prevNextButtons: true,
     });
-    // tooltip js
+    
     var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'))
     var tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
         return new bootstrap.Tooltip(tooltipTriggerEl)

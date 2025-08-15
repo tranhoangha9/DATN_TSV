@@ -52,7 +52,7 @@ public class CustomerAddressService {
         return customerAddressRepository.findById(addressId).orElse(null);
     }
 
-    // Chuyển từ Entity sang DTO
+    
     public CustomerAddressDTO toDTO(CustomerAddress address) {
         if (address == null) return null;
         String fullAddress = addressService.buildFullAddress(
@@ -74,7 +74,7 @@ public class CustomerAddressService {
                 .build();
     }
 
-    // Chuyển từ DTO sang Entity
+    
     public CustomerAddress toEntity(CustomerAddressDTO dto, Customer customer) {
         if (dto == null) return null;
         return CustomerAddress.builder()
@@ -89,13 +89,13 @@ public class CustomerAddressService {
                 .build();
     }
 
-    // Ví dụ hàm trả về danh sách CustomerAddressDTO theo customerId
+    
     public List<CustomerAddressDTO> getAddressDTOsByCustomerId(Long customerId) {
         List<CustomerAddress> addresses = customerAddressRepository.findByCustomerCustomerId(customerId);
         return addresses.stream().map(this::toDTO).collect(Collectors.toList());
     }
 
-    // Lấy địa chỉ mặc định (nếu có), nếu không có thì lấy địa chỉ đầu tiên
+    
     public CustomerAddressDTO getDefaultAddressDTOByCustomerId(Long customerId) {
         List<CustomerAddress> addresses = customerAddressRepository.findByCustomerCustomerId(customerId);
         if (addresses.isEmpty()) return null;
@@ -103,7 +103,7 @@ public class CustomerAddressService {
         return toDTO(defaultAddr);
     }    
     public void setDefaultAddress(Long customerId, Long addressId) {
-        // Unset previous default addresses
+        
         List<CustomerAddress> addresses = findByCustomerId(customerId);
         for (CustomerAddress address : addresses) {
             if (address.getIsDefault() != null && address.getIsDefault()) {
@@ -111,7 +111,7 @@ public class CustomerAddressService {
                 save(address);
             }
         }
-        // Set the new default address
+        
         CustomerAddress newDefault = findById(addressId);
         if (newDefault != null && newDefault.getCustomer().getCustomerId().equals(customerId)) {
             newDefault.setIsDefault(true);

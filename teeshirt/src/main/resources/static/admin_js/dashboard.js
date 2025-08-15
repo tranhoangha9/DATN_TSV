@@ -1,9 +1,9 @@
-// Dashboard JavaScript
+
 let revenueChart, orderStatusChart;
 
-// Initialize charts
+
 function initializeCharts() {
-    // Revenue Chart
+    
     const revenueCtx = document.getElementById('revenueChart').getContext('2d');
     revenueChart = new Chart(revenueCtx, {
         type: 'line',
@@ -54,7 +54,7 @@ function initializeCharts() {
         }
     });
 
-    // Order Status Chart
+    
     const orderStatusCtx = document.getElementById('orderStatusChart').getContext('2d');
     orderStatusChart = new Chart(orderStatusCtx, {
         type: 'doughnut',
@@ -84,7 +84,7 @@ function initializeCharts() {
     });
 }
 
-// Format currency
+
 function formatCurrency(amount) {
     return new Intl.NumberFormat('vi-VN', {
         style: 'currency',
@@ -92,27 +92,27 @@ function formatCurrency(amount) {
     }).format(amount);
 }
 
-// Format number
+
 function formatNumber(number) {
     return new Intl.NumberFormat('vi-VN').format(number);
 }
 
-// Load dashboard data
+
 async function loadDashboardData(period = 'today') {
     try {
         setLoading(true);
         
-        // Load stats
+        
         const statsResponse = await fetch(`/admin/api/dashboard/stats?period=${period}`);
         const stats = await statsResponse.json();
         updateStatsCards(stats);
         updateOrderStatusGrid(stats);
         
-        // Load charts
+        
         await loadRevenueChart(7);
         await loadOrderStatusChart();
         
-        // Load tables
+        
         await loadTopProducts();
         await loadLowStockProducts();
         await loadRecentOrders();
@@ -125,7 +125,7 @@ async function loadDashboardData(period = 'today') {
     }
 }
 
-// Update stats cards
+
 function updateStatsCards(stats) {
     document.getElementById('totalRevenue').textContent = formatCurrency(stats.totalRevenue || 0);
     document.getElementById('totalOrders').textContent = formatNumber(stats.totalOrders || 0);
@@ -137,7 +137,7 @@ function updateStatsCards(stats) {
     document.getElementById('averageOrderValue').textContent = formatCurrency(stats.averageOrderValue || 0);
 }
 
-// Update order status grid
+
 function updateOrderStatusGrid(stats) {
     const grid = document.getElementById('orderStatusGrid');
     grid.innerHTML = '';
@@ -172,7 +172,7 @@ function updateOrderStatusGrid(stats) {
     });
 }
 
-// Load revenue chart
+
 async function loadRevenueChart(days) {
     try {
         const response = await fetch(`/admin/api/dashboard/revenue-chart?days=${days}`);
@@ -187,7 +187,7 @@ async function loadRevenueChart(days) {
     }
 }
 
-// Load order status chart
+
 async function loadOrderStatusChart() {
     try {
         const response = await fetch('/admin/api/dashboard/order-status-chart');
@@ -201,7 +201,7 @@ async function loadOrderStatusChart() {
     }
 }
 
-// Load top products
+
 async function loadTopProducts() {
     try {
         const response = await fetch('/admin/api/dashboard/top-products?limit=5');
@@ -229,7 +229,7 @@ async function loadTopProducts() {
     }
 }
 
-// Load low stock products
+
 async function loadLowStockProducts() {
     try {
         const response = await fetch('/admin/api/dashboard/low-stock-products?limit=5');
@@ -257,7 +257,7 @@ async function loadLowStockProducts() {
     }
 }
 
-// Load recent orders
+
 async function loadRecentOrders() {
     try {
         const response = await fetch('/admin/api/dashboard/recent-orders?limit=10');
@@ -287,7 +287,7 @@ async function loadRecentOrders() {
     }
 }
 
-// Helper functions
+
 function setLoading(loading) {
     const cards = document.querySelectorAll('.stat-card');
     cards.forEach(card => {
@@ -300,7 +300,7 @@ function setLoading(loading) {
 }
 
 function showError(message) {
-    // You can implement a toast notification here
+    
     console.error(message);
 }
 
@@ -323,13 +323,13 @@ function formatDateTime(dateTimeString) {
     return date.toLocaleString('vi-VN');
 }
 
-// Update dashboard based on time filter
+
 function updateDashboard() {
     const timeFilter = document.getElementById('timeFilter').value;
     loadDashboardData(timeFilter);
 }
 
-// Initialize dashboard on page load
+
 document.addEventListener('DOMContentLoaded', function() {
     initializeCharts();
     loadDashboardData();

@@ -275,7 +275,7 @@
     </main>
     <th:block th:fragment="scripts">
         <script>
-            // --- JS QUẢN LÝ NHÂN VIÊN BẰNG API ---
+            
             let currentDeleteId = null;
 
             async function fetchEmployees() {
@@ -315,14 +315,14 @@
                 });
             }
 
-            // Thêm nhân viên
+            
             async function addEmployeeHandler(e) {
                 e.preventDefault();
                 const form = e.target;
                 const employee = Object.fromEntries(new FormData(form).entries());
                 employee.gender = form.gender.value === 'true';
                 employee.role = form.role.value === 'true';
-                // Xóa lỗi cũ
+                
                 form.querySelectorAll('.is-invalid').forEach(el => el.classList.remove('is-invalid'));
                 form.querySelectorAll('.invalid-feedback').forEach(el => el.textContent = '');
                 let hasError = false;
@@ -375,7 +375,7 @@
                                 bootstrap.Modal.getInstance(document.getElementById('themNhanVienModal')).hide();
                                 fetchEmployees();
                             } else {
-                                // Hiển thị lỗi trả về từ backend
+                                
                                 form.querySelector('.form-error').textContent = data.data || 'Có lỗi xảy ra';
                             }
                         });
@@ -384,7 +384,7 @@
                 }
             }
 
-            // Sửa nhân viên
+            
             async function editEmployeeHandler(e) {
                 e.preventDefault();
                 const form = e.target;
@@ -392,7 +392,7 @@
                 const employee = Object.fromEntries(new FormData(form).entries());
                 employee.gender = form.gender.value === 'true';
                 employee.role = form.role.value === 'true';
-                // Xóa lỗi cũ
+                
                 form.querySelectorAll('.is-invalid').forEach(el => el.classList.remove('is-invalid'));
                 form.querySelectorAll('.invalid-feedback').forEach(el => el.textContent = '');
                 if (form.querySelector('.form-error')) form.querySelector('.form-error').textContent = '';
@@ -458,7 +458,7 @@
                 }
             }
 
-            // Xóa nhân viên
+            
             async function deleteEmployeeHandler(e) {
                 e.preventDefault();
                 try {
@@ -471,22 +471,22 @@
                 }
             }
 
-            // Mở modal sửa và fill dữ liệu
+            
             async function openEditModal(id) {
-                // Lấy thông tin nhân viên cần sửa
+                
                 const res = await fetch(`/api/employees/${id}`);
                 const emp = await res.json();
-                // Lấy thông tin user hiện tại
+                
                 const meRes = await fetch('/api/employees/me');
                 const me = await meRes.json();
                 const modal = document.getElementById('suaNhanVienModal');
 
-                // Nếu là quản lý khác thì không cho sửa
+                
                 if (emp.role === true && emp.email !== me.email) {
                     alert('Bạn không thể chỉnh sửa thông tin của quản lý khác!');
                     return;
                 }
-                // Nếu là chính mình và là quản lý, disable radio phân quyền
+                
                 if (emp.role === true && emp.email === me.email) {
                     modal.querySelectorAll('input[name="role"]').forEach(radio => {
                         radio.disabled = true;
@@ -496,7 +496,7 @@
                         radio.disabled = false;
                     });
                 }
-                // Fill dữ liệu như cũ
+                
                 modal.querySelector('input[name="employeeId"]').value = emp.employeeId;
                 modal.querySelector('input[name="fullName"]').value = emp.fullName;
                 modal.querySelector('input[name="phoneNumber"]').value = emp.phoneNumber || '';
@@ -512,7 +512,7 @@
                 new bootstrap.Modal(modal).show();
             }
 
-            // Mở modal xóa
+            
             function openDeleteModal(id, name) {
                 document.getElementById('xoaNhanVienTen').textContent = name;
                 currentDeleteId = id;

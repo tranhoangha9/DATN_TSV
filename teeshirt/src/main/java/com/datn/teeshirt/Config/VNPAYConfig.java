@@ -19,9 +19,9 @@ import jakarta.servlet.http.HttpServletRequest;
 public class VNPAYConfig {
     public static String vnp_PayUrl = "https://sandbox.vnpayment.vn/paymentv2/vpcpay.html";
     public static String vnp_ReturnUrl = "http://localhost:8080/payment-result";
-    public static String vnp_TmnCode = "CDD94C9U";//"WSKPMBP7";
-    public static String secretKey = "VHTCGGBBJPV6832B2TUCOU7RU17LJ6BW";//"BMIUH0T3B76HFWCCDA0V88JHM1KNLDIW";
-    //"YXVDLHFPDPTUKXVYXDCAMLIPMBQOXWUV";
+    public static String vnp_TmnCode = "CDD94C9U";
+    public static String secretKey = "VHTCGGBBJPV6832B2TUCOU7RU17LJ6BW";
+    
     public static String vnp_ApiUrl = "https://sandbox.vnpayment.vn/merchant_webapi/api/transaction";
     public static String vnp_Version = "2.1.0";
     public static String vnp_Command = "pay";
@@ -62,7 +62,7 @@ public class VNPAYConfig {
         return digest;
     }
 
-    // Util for VNPAY
+    
     public static String hashAllFields(Map fields) {
         List fieldNames = new ArrayList(fields.keySet());
         Collections.sort(fieldNames);

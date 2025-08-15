@@ -1,6 +1,6 @@
-// Variant Generation Script - Tránh conflict với product-detail.js
 
-// Dữ liệu mẫu (sẽ được thay thế bằng API call)
+
+
 let variantColors = [
     { colorId: 1, name: "Đỏ" },
     { colorId: 2, name: "Xanh" },
@@ -12,12 +12,12 @@ let variantSizes = [
     { sizeId: 3, name: "L" }
 ];
 
-// Lấy dữ liệu từ API
+
 async function getAllAttribute() {
     try {
         const response = await fetch('/api/attribute/get-all-attribute');
         const data = await response.json();
-        console.log(data);
+        
         if (data.status === 'ok') {
             variantColors = data.data.listColor;
             variantSizes = data.data.listSize;
@@ -31,7 +31,7 @@ async function getAllAttribute() {
     }
 }
 
-// Render check-box cho màu sắc
+
 function renderColorCheckboxes() {
     const group = document.getElementById('colorCheckboxGroup');
     if (!group) return;
@@ -44,7 +44,7 @@ function renderColorCheckboxes() {
     ).join('');
 }
 
-// Render check-box cho size
+
 function renderSizeCheckboxes() {
     const group = document.getElementById('sizeCheckboxGroup');
     if (!group) return;
@@ -57,12 +57,12 @@ function renderSizeCheckboxes() {
     ).join('');
 }
 
-// Lấy danh sách giá trị đã chọn
+
 function getCheckedValues(groupId) {
     return Array.from(document.querySelectorAll(`#${groupId} input[type=checkbox]:checked`)).map(cb => +cb.value);
 }
 
-// Kiểm tra biến thể đã tồn tại
+
 async function checkExistingVariants(selectedColors, selectedSizes) {
     const productId = getProductIdFromPage();
     if (!productId) {
@@ -71,7 +71,7 @@ async function checkExistingVariants(selectedColors, selectedSizes) {
     }
     
     try {
-        // Lấy danh sách biến thể hiện tại của sản phẩm
+        
         const response = await fetch(`/api/admin/products/${productId}/variants`);
         const data = await response.json();
         
@@ -79,12 +79,12 @@ async function checkExistingVariants(selectedColors, selectedSizes) {
             const existingVariants = data.data || [];
             const existingCombinations = new Set();
             
-            // Tạo set các combination đã tồn tại
+            
             existingVariants.forEach(variant => {
                 existingCombinations.add(`${variant.colorId}-${variant.sizeId}`);
             });
             
-            // Lọc ra các combination chưa tồn tại
+            
             const newCombinations = [];
             const existingCombinationsList = [];
             
@@ -99,7 +99,7 @@ async function checkExistingVariants(selectedColors, selectedSizes) {
                 });
             });
             
-            // Hiển thị thông báo nếu có biến thể đã tồn tại
+            
             if (existingCombinationsList.length > 0) {
                 const existingNames = existingCombinationsList.map(combo => {
                     const color = variantColors.find(c => c.colorId === combo.colorId);
@@ -126,27 +126,27 @@ async function checkExistingVariants(selectedColors, selectedSizes) {
                 }
                 
                 if (newCombinations.length > 0 && confirm(message)) {
-                    // Chỉ tạo biến thể mới
+                    
                     generateVariants(newCombinations.map(c => c.colorId), newCombinations.map(c => c.sizeId));
                 } else if (newCombinations.length === 0) {
                     showModalError('Tất cả biến thể đã tồn tại! Vui lòng chọn combination khác.');
                 }
             } else {
-                // Không có biến thể nào tồn tại, tạo tất cả
+                
                 generateVariants(selectedColors, selectedSizes);
             }
         } else {
-            // Nếu không lấy được danh sách, tạo bình thường
+            
             generateVariants(selectedColors, selectedSizes);
         }
     } catch (error) {
         console.error('Lỗi khi kiểm tra biến thể tồn tại:', error);
-        // Nếu có lỗi, tạo bình thường
+        
         generateVariants(selectedColors, selectedSizes);
     }
 }
 
-// Tạo biến thể sau khi kiểm tra
+
 function generateVariants(selectedColors, selectedSizes) {
     const defaultPrice = window.defaultPrice || 100000;
     const defaultStock = window.defaultStock || 10;
@@ -162,9 +162,9 @@ function generateVariants(selectedColors, selectedSizes) {
                 sizeName: variantSizes.find(s => s.sizeId === sizeId).name,
                 price: defaultPrice,
                 stock: defaultStock,
-                sku: generateTempSKU(colorId, sizeId, idx), // Tạm thời để preview
-                barcode: generateTempBarcode(colorId, sizeId, idx), // Tạm thời để preview
-                images: [] // Khởi tạo mảng ảnh rỗng
+                sku: generateTempSKU(colorId, sizeId, idx), 
+                barcode: generateTempBarcode(colorId, sizeId, idx), 
+                images: [] 
             });
             idx++;
         });
@@ -173,20 +173,20 @@ function generateVariants(selectedColors, selectedSizes) {
     hideModalError();
 }
 
-// Frontend tạo SKU và barcode tạm thời để preview
-// Sẽ được backend tạo lại chính thức khi lưu
+
+
 function generateTempSKU(colorId, sizeId, index) {
-    const productId = 1; // Sẽ được truyền từ backend
+    const productId = 1; 
     
-    // Chuyển đổi tên màu tiếng Việt sang Latin
+    
     const colorName = convertVietnameseToLatin(variantColors.find(c => c.colorId === colorId)?.name || '');
     const sizeName = variantSizes.find(s => s.sizeId === sizeId)?.name?.toUpperCase() || sizeId;
     
-    // Cấu trúc: TSV-ProductID-ColorName-SizeName
+    
     return `TSV-${String(productId).padStart(3, '0')}-${colorName}-${sizeName}`;
 }
 
-// Hàm chuyển đổi tiếng Việt sang Latin
+
 function convertVietnameseToLatin(text) {
     if (!text) return '';
     
@@ -219,20 +219,20 @@ function convertVietnameseToLatin(text) {
         'Đ': 'D'
     };
     
-    // Chuyển đổi từng ký tự
+    
     let result = '';
     for (let i = 0; i < text.length; i++) {
         const char = text[i];
         result += vietnameseMap[char] || char;
     }
     
-    // Lấy 3 ký tự đầu và chuyển thành chữ hoa
+    
     return result.substring(0, 3).toUpperCase();
 }
 
 function generateTempBarcode(colorId, sizeId, index) {
-    const productId = 1; // Sẽ được truyền từ backend
-    const timestamp = Date.now().toString().substring(8); // Lấy 6 số cuối
+    const productId = 1; 
+    const timestamp = Date.now().toString().substring(8); 
     const random = String(Math.floor(Math.random() * 1000)).padStart(3, '0');
     const productStr = String(productId).padStart(3, '0');
     const colorStr = String(colorId).padStart(3, '0');
@@ -240,10 +240,10 @@ function generateTempBarcode(colorId, sizeId, index) {
     return `TSV${productStr}${colorStr}${sizeStr}${timestamp}${random}`;
 }
 
-// Lưu biến thể tạm thời
+
 let generatedVariants = [];
 
-// Sự kiện sinh biến thể
+
 function initVariantGeneration() {
     const generateBtn = document.getElementById('generateVariantsBtn');
     if (generateBtn) {
@@ -253,7 +253,7 @@ function initVariantGeneration() {
             const defaultPrice = +document.getElementById('defaultPrice').value;
             const defaultStock = +document.getElementById('defaultStock').value;
 
-            // Validate trước khi tạo biến thể
+            
             if (selectedColors.length === 0) {
                 showModalError('Vui lòng chọn ít nhất một màu sắc');
                 return;
@@ -274,17 +274,17 @@ function initVariantGeneration() {
                 return;
             }
 
-            // Lưu giá trị mặc định để sử dụng sau
+            
             window.defaultPrice = defaultPrice;
             window.defaultStock = defaultStock;
 
-            // Kiểm tra biến thể đã tồn tại trước khi tạo
+            
             checkExistingVariants(selectedColors, selectedSizes);
         };
     }
 }
 
-// Hiển thị lỗi modal
+
 function showModalError(message) {
     const modalErrorElement = document.getElementById('modal-variant-error');
     if (modalErrorElement) {
@@ -293,7 +293,7 @@ function showModalError(message) {
     }
 }
 
-// Ẩn lỗi modal
+
 function hideModalError() {
     const modalErrorElement = document.getElementById('modal-variant-error');
     if (modalErrorElement) {
@@ -301,7 +301,7 @@ function hideModalError() {
     }
 }
 
-// Render bảng biến thể
+
 function renderVariantTable() {
     const tbody = document.getElementById('variantTableBody');
     const container = document.getElementById('variantTableContainer');
@@ -347,29 +347,29 @@ function renderVariantTable() {
         </tr>
     `).join('');
     
-    // Validate tất cả biến thể sau khi render
+    
     validateAllVariants();
     updateSaveButtonState();
 }
 
-// Cập nhật trường biến thể
+
 function updateVariantField(index, field, value) {
     if (generatedVariants[index]) {
-        console.log(`Cập nhật variant ${index}, field: ${field}, value: ${value}`);
+        
         generatedVariants[index][field] = value;
         
-        // Validate sau khi cập nhật
+        
         validateVariantField(index, field, value);
         validateAllVariants();
         
-        // Auto-save to localStorage
+        
         autoSaveVariants();
         
-        console.log(`Variant ${index} sau khi cập nhật:`, generatedVariants[index]);
+        
     }
 }
 
-// Auto-save variants to localStorage
+
 function autoSaveVariants() {
     try {
         const dataToSave = {
@@ -383,7 +383,7 @@ function autoSaveVariants() {
     }
 }
 
-// Load auto-saved variants
+
 function loadAutoSavedVariants() {
     try {
         const saved = localStorage.getItem('auto_saved_variants');
@@ -391,12 +391,12 @@ function loadAutoSavedVariants() {
             const data = JSON.parse(saved);
             const currentProductId = getProductIdFromPage();
             
-            // Chỉ load nếu cùng product
+            
             if (data.productId == currentProductId) {
                 const timeDiff = Date.now() - data.timestamp;
                 const hoursDiff = timeDiff / (1000 * 60 * 60);
                 
-                // Chỉ load nếu < 24 giờ
+                
                 if (hoursDiff < 24) {
                     generatedVariants = data.variants || [];
                     renderVariantTable();
@@ -405,7 +405,7 @@ function loadAutoSavedVariants() {
                         showSuccessMessage(`Đã khôi phục ${generatedVariants.length} biến thể từ auto-save`);
                     }
                 } else {
-                    // Xóa auto-save cũ
+                    
                     localStorage.removeItem('auto_saved_variants');
                 }
             }
@@ -415,11 +415,11 @@ function loadAutoSavedVariants() {
     }
 }
 
-// Test function để kiểm tra upload ảnh
+
 function testImageUpload() {
-    console.log('=== Test Image Upload ===');
-    console.log('Generated variants:', generatedVariants);
-    console.log('Generated variants length:', generatedVariants.length);
+    
+    
+    
     
     generatedVariants.forEach((variant, index) => {
         console.log(`Variant ${index + 1}:`, {
@@ -440,12 +440,12 @@ function testImageUpload() {
                 });
             });
         } else {
-            console.log(`  Variant ${index + 1} không có ảnh`);
+            
         }
     });
     
-    // Test tạo biến thể mới
-    console.log('=== Test tạo biến thể mới ===');
+    
+    
     const testVariant = {
         colorId: 1,
         sizeId: 1,
@@ -455,10 +455,10 @@ function testImageUpload() {
         barcode: 'TEST001',
         images: []
     };
-    console.log('Test variant:', testVariant);
+    
 }
 
-// Kiểm tra thay đổi SKU/Barcode
+
 function checkSkuBarcodeChanges(originalVariants, createdVariants) {
     if (!originalVariants || !createdVariants) return;
     
@@ -468,12 +468,12 @@ function checkSkuBarcodeChanges(originalVariants, createdVariants) {
         if (createdVariants[index]) {
             const created = createdVariants[index];
             
-            // So sánh SKU
+            
             if (original.sku !== created.sku) {
                 changes.push(`Variant ${index + 1}: SKU "${original.sku}" → "${created.sku}" (trùng lặp)`);
             }
             
-            // So sánh Barcode
+            
             if (original.barcode !== created.barcode) {
                 changes.push(`Variant ${index + 1}: Barcode "${original.barcode}" → "${created.barcode}" (trùng lặp)`);
             }
@@ -484,7 +484,7 @@ function checkSkuBarcodeChanges(originalVariants, createdVariants) {
         const message = 'Một số SKU/Barcode đã được thay đổi do trùng lặp:\n' + changes.join('\n');
         console.warn(message);
         
-        // Hiển thị thông báo cho user
+        
         const alertDiv = document.createElement('div');
         alertDiv.className = 'alert alert-warning alert-dismissible fade show position-fixed';
         alertDiv.style.cssText = 'top: 20px; left: 20px; z-index: 9999; max-width: 500px;';
@@ -495,7 +495,7 @@ function checkSkuBarcodeChanges(originalVariants, createdVariants) {
         `;
         document.body.appendChild(alertDiv);
         
-        // Tự động ẩn sau 8 giây
+        
         setTimeout(() => {
             if (alertDiv.parentNode) {
                 alertDiv.parentNode.removeChild(alertDiv);
@@ -504,7 +504,7 @@ function checkSkuBarcodeChanges(originalVariants, createdVariants) {
     }
 }
 
-// Validate trường biến thể cụ thể
+
 function validateVariantField(index, field, value) {
     const variant = generatedVariants[index];
     const errorElement = document.getElementById(`variant-error-${index}-${field}`);
@@ -552,38 +552,38 @@ function validateVariantField(index, field, value) {
             break;
     }
     
-    // Hiển thị lỗi
+    
     if (errorElement) {
         errorElement.textContent = errorMessage;
         errorElement.style.display = errorMessage ? 'block' : 'none';
     }
     
-    // Cập nhật trạng thái nút lưu
+    
     updateSaveButtonState();
 }
 
-// Kiểm tra trùng lặp SKU
+
 function isDuplicateSKU(sku, currentIndex) {
     return generatedVariants.some((variant, index) => 
         index !== currentIndex && variant.sku === sku
     );
 }
 
-// Kiểm tra trùng lặp Barcode
+
 function isDuplicateBarcode(barcode, currentIndex) {
     return generatedVariants.some((variant, index) => 
         index !== currentIndex && variant.barcode === barcode
     );
 }
 
-// Validate tất cả biến thể
+
 function validateAllVariants() {
     let hasErrors = false;
     let errorMessages = [];
     
-    // Kiểm tra từng biến thể
+    
     generatedVariants.forEach((variant, index) => {
-        // Validate SKU
+        
         if (!variant.sku || variant.sku.trim() === '') {
             hasErrors = true;
             errorMessages.push(`Biến thể ${index + 1}: SKU không được để trống`);
@@ -592,27 +592,27 @@ function validateAllVariants() {
             errorMessages.push(`Biến thể ${index + 1}: SKU đã trùng lặp`);
         }
         
-        // Validate giá
+        
         if (!variant.price || variant.price <= 0) {
             hasErrors = true;
             errorMessages.push(`Biến thể ${index + 1}: Giá không hợp lệ`);
         }
         
-        // Validate số lượng
+        
         if (variant.stock < 0) {
             hasErrors = true;
             errorMessages.push(`Biến thể ${index + 1}: Số lượng không hợp lệ`);
         }
     });
     
-    // Advanced validation
+    
     const advancedErrors = validateBusinessRules(generatedVariants);
     if (advancedErrors.length > 0) {
         hasErrors = true;
         errorMessages.push(...advancedErrors);
     }
     
-    // Hiển thị tổng hợp lỗi
+    
     const modalErrorElement = document.getElementById('modal-variant-error');
     if (modalErrorElement) {
         if (hasErrors) {
@@ -626,13 +626,13 @@ function validateAllVariants() {
     return !hasErrors;
 }
 
-// Advanced business rules validation
+
 function validateBusinessRules(variants) {
     const errors = [];
     
     if (variants.length === 0) return errors;
     
-    // Kiểm tra giá không chênh lệch quá 50%
+    
     const prices = variants.map(v => v.price);
     const avgPrice = prices.reduce((a, b) => a + b, 0) / prices.length;
     
@@ -646,7 +646,7 @@ function validateBusinessRules(variants) {
         }
     });
     
-    // Kiểm tra số lượng biến thể hợp lý
+    
     if (variants.length > 50) {
         errors.push('Cảnh báo: Số lượng biến thể quá lớn (>50) có thể ảnh hưởng đến hiệu suất');
     }
@@ -654,7 +654,7 @@ function validateBusinessRules(variants) {
     return errors;
 }
 
-// Format currency
+
 function formatCurrency(amount) {
     return new Intl.NumberFormat('vi-VN', {
         style: 'currency',
@@ -662,7 +662,7 @@ function formatCurrency(amount) {
     }).format(amount);
 }
 
-// Cập nhật trạng thái nút lưu
+
 function updateSaveButtonState() {
     const saveBtn = document.getElementById('saveAllVariantsBtn');
     if (saveBtn) {
@@ -679,16 +679,16 @@ function updateSaveButtonState() {
     }
 }
 
-// Xóa biến thể
+
 function removeVariant(index) {
     generatedVariants.splice(index, 1);
     renderVariantTable();
 }
 
-// Upload ảnh cho biến thể
+
 function uploadVariantImages(event, index) {
-    console.log('Upload ảnh cho variant index:', index);
-    console.log('Files selected:', event.target.files);
+    
+    
     
     const files = Array.from(event.target.files);
     const maxImages = 3;
@@ -696,13 +696,13 @@ function uploadVariantImages(event, index) {
 
     if (!generatedVariants[index].images) {
         generatedVariants[index].images = [];
-        console.log('Khởi tạo mảng images cho variant', index);
+        
     }
     let currentImages = generatedVariants[index].images;
 
-    console.log('Current images count:', currentImages.length);
+    
 
-    // Validate tổng số ảnh
+    
     if (currentImages.length + files.length > maxImages) {
         const errorDiv = document.getElementById(`img-error-${index}`);
         if (errorDiv) errorDiv.textContent = "Chỉ được chọn tối đa 3 ảnh!";
@@ -710,7 +710,7 @@ function uploadVariantImages(event, index) {
         return;
     }
 
-    // Validate từng ảnh
+    
     for (let file of files) {
         if (!file.type.startsWith("image/")) {
             const errorDiv = document.getElementById(`img-error-${index}`);
@@ -726,7 +726,7 @@ function uploadVariantImages(event, index) {
         }
     }
 
-    // Đọc và thêm ảnh
+    
     files.forEach((file, fileIndex) => {
         const reader = new FileReader();
         reader.onload = function (e) {
@@ -736,8 +736,8 @@ function uploadVariantImages(event, index) {
                 url: e.target.result 
             };
             currentImages.push(imageData);
-            console.log(`Đã thêm ảnh ${fileIndex + 1}:`, imageData.name, 'Size:', imageData.size);
-            console.log('Tổng số ảnh hiện tại:', currentImages.length);
+            
+            
             renderVariantTable();
         };
         reader.readAsDataURL(file);
@@ -748,12 +748,12 @@ function uploadVariantImages(event, index) {
     event.target.value = "";
 }
 
-// Lưu tất cả biến thể
+
 function initSaveVariants() {
     const saveBtn = document.getElementById('saveAllVariantsBtn');
     if (saveBtn) {
         saveBtn.onclick = async function () {
-            // Validate trước khi lưu
+            
             if (!validateAllVariants()) {
                 showModalError('Vui lòng sửa các lỗi trước khi lưu');
                 return;
@@ -764,16 +764,16 @@ function initSaveVariants() {
                 return;
             }
             
-            // Hiển thị loading và progress bar
+            
             const originalText = saveBtn.innerHTML;
             saveBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Đang lưu...';
             saveBtn.disabled = true;
             
-            // Hiển thị progress bar
+            
             showProgressBar(0, generatedVariants.length);
             
             try {
-                // Chuẩn bị dữ liệu để gửi
+                
                 const variantsToSave = generatedVariants.map(variant => ({
                     colorId: variant.colorId,
                     sizeId: variant.sizeId,
@@ -784,12 +784,12 @@ function initSaveVariants() {
                     images: variant.images || []
                 }));
                 
-                console.log('Dữ liệu sẽ gửi lên backend:', variantsToSave);
                 
-                // Lấy productId từ URL hoặc form
+                
+                
                 const productId = getProductIdFromPage();
                 
-                // Gọi API tạo biến thể với retry mechanism
+                
                 const response = await fetchWithRetry(`/api/admin/variants/bulk-create/${productId}`, {
                     method: 'POST',
                     headers: {
@@ -801,11 +801,11 @@ function initSaveVariants() {
                 const result = await response.json();
                 
                 if (result.status === 'ok') {
-                    console.log('Biến thể đã tạo:', result.data);
-                    console.log('Type của result.data:', typeof result.data);
-                    console.log('Is Array:', Array.isArray(result.data));
                     
-                    // Đảm bảo result.data là array
+                    
+                    
+                    
+                    
                     let variantsToUpload = result.data;
                     if (!Array.isArray(variantsToUpload)) {
                         if (variantsToUpload && typeof variantsToUpload === 'object') {
@@ -815,23 +815,23 @@ function initSaveVariants() {
                         }
                     }
                     
-                    console.log('Variants to upload:', variantsToUpload);
                     
-                    // Kiểm tra xem có SKU/barcode nào bị thay đổi không
+                    
+                    
                     checkSkuBarcodeChanges(generatedVariants, variantsToUpload);
                     
-                    // Upload ảnh cho từng biến thể đã tạo
+                    
                     if (variantsToUpload && variantsToUpload.length > 0) {
                         await uploadVariantsImagesToServer(variantsToUpload);
                     }
                     
-                    // Hiển thị thông báo thành công
+                    
                     showSuccessMessage(`Đã tạo thành công ${variantsToUpload.length} biến thể!`);
                     
-                    // Reset form
+                    
                     resetVariantForm();
                     
-                    // Refresh trang hoặc reload danh sách biến thể
+                    
                     setTimeout(() => {
                         window.location.reload();
                     }, 2000);
@@ -844,41 +844,41 @@ function initSaveVariants() {
                 console.error('Lỗi khi lưu biến thể:', error);
                 showModalError('Lỗi kết nối. Vui lòng thử lại.');
             } finally {
-                // Khôi phục trạng thái nút
+                
                 saveBtn.innerHTML = originalText;
                 saveBtn.disabled = false;
                 
-                // Ẩn progress bar
+                
                 hideProgressBar();
             }
         };
     }
 }
 
-// Lấy productId từ trang
+
 function getProductIdFromPage() {
-    // Thử lấy từ input hidden
+    
     const productIdInput = document.querySelector('input[name="productId"]');
     if (productIdInput) {
         return productIdInput.value;
     }
     
-    // Thử lấy từ URL
+    
     const urlParams = new URLSearchParams(window.location.search);
     const productId = urlParams.get('id');
     if (productId) {
         return productId;
     }
     
-    // Fallback
-    return 1; // Hoặc throw error nếu không tìm thấy
+    
+    return 1; 
 }
 
-// Upload ảnh cho biến thể sau khi tạo
+
 async function uploadVariantsImagesToServer(createdVariants) {
-    console.log('Upload ảnh - createdVariants:', createdVariants);
     
-    // Kiểm tra createdVariants có phải array không
+    
+    
     if (!createdVariants || !Array.isArray(createdVariants)) {
         console.error('createdVariants không phải array:', createdVariants);
         return;
@@ -887,22 +887,22 @@ async function uploadVariantsImagesToServer(createdVariants) {
     let processedCount = 0;
     
     for (const variant of createdVariants) {
-        console.log('Đang xử lý variant:', variant);
+        
         
         const originalVariant = generatedVariants.find(v => 
             v.colorId === variant.colorId && v.sizeId === variant.sizeId
         );
         
-        console.log('Original variant tìm được:', originalVariant);
+        
         
         if (originalVariant && originalVariant.images && originalVariant.images.length > 0) {
             try {
                 const formData = new FormData();
                 
-                // Chuyển base64 thành file và thêm vào FormData
+                
                 originalVariant.images.forEach((img, index) => {
                     try {
-                        // Validate ảnh trước khi chuyển đổi
+                        
                         if (!img.url || typeof img.url !== 'string') {
                             console.warn('Ảnh không hợp lệ:', img);
                             return;
@@ -910,28 +910,28 @@ async function uploadVariantsImagesToServer(createdVariants) {
                         
                         const file = dataURLtoFile(img.url, `variant_${variant.variantId}_${index}.jpg`);
                         
-                        // Validate file size (max 5MB)
+                        
                         if (file.size > 5 * 1024 * 1024) {
                             console.warn(`File ${file.name} quá lớn (${(file.size / 1024 / 1024).toFixed(2)}MB)`);
                             return;
                         }
                         
                         formData.append('images', file);
-                        console.log(`Đã thêm ảnh: ${file.name} (${(file.size / 1024).toFixed(2)}KB)`);
+                        
                         
                     } catch (error) {
                         console.warn('Lỗi khi chuyển đổi ảnh:', error);
                     }
                 });
                 
-                // Gọi API upload ảnh
+                
                 const response = await fetchWithRetry(`/api/admin/variants/${variant.variantId}/images`, {
                     method: 'POST',
                     body: formData
                 });
                 
                 if (response.ok) {
-                    console.log(`Upload ảnh thành công cho variant ${variant.variantId}`);
+                    
                 } else {
                     console.error(`Lỗi upload ảnh cho variant ${variant.variantId}:`, await response.text());
                 }
@@ -943,15 +943,15 @@ async function uploadVariantsImagesToServer(createdVariants) {
                 console.error('Lỗi khi upload ảnh cho biến thể:', error);
             }
         } else {
-            console.log('Variant không có ảnh hoặc không tìm thấy original variant');
-            // Nếu không có ảnh, vẫn tăng progress
+            
+            
             processedCount++;
             updateProgressBar(processedCount, createdVariants.length);
         }
     }
 }
 
-// Hiển thị progress bar
+
 function showProgressBar(current, total) {
     const container = document.getElementById('upload-progress-container');
     const progressBar = document.getElementById('upload-progress');
@@ -963,7 +963,7 @@ function showProgressBar(current, total) {
     }
 }
 
-// Cập nhật progress bar
+
 function updateProgressBar(current, total) {
     const progressBar = document.getElementById('upload-progress');
     const progressText = document.getElementById('progress-text');
@@ -975,7 +975,7 @@ function updateProgressBar(current, total) {
     }
 }
 
-// Ẩn progress bar
+
 function hideProgressBar() {
     const container = document.getElementById('upload-progress-container');
     if (container) {
@@ -983,7 +983,7 @@ function hideProgressBar() {
     }
 }
 
-// Retry mechanism cho API calls
+
 async function fetchWithRetry(url, options, maxRetries = 3) {
     for (let i = 0; i < maxRetries; i++) {
         try {
@@ -992,7 +992,7 @@ async function fetchWithRetry(url, options, maxRetries = 3) {
                 return response;
             }
             
-            // Nếu response không ok, throw error để retry
+            
             const errorText = await response.text();
             throw new Error(`HTTP ${response.status}: ${errorText}`);
             
@@ -1000,17 +1000,17 @@ async function fetchWithRetry(url, options, maxRetries = 3) {
             console.warn(`Attempt ${i + 1} failed:`, error.message);
             
             if (i === maxRetries - 1) {
-                throw error; // Throw error cuối cùng nếu hết retry
+                throw error; 
             }
             
-            // Delay trước khi retry (exponential backoff)
-            const delay = Math.pow(2, i) * 1000; // 1s, 2s, 4s
+            
+            const delay = Math.pow(2, i) * 1000; 
             await new Promise(resolve => setTimeout(resolve, delay));
         }
     }
 }
 
-// Chuyển đổi base64 thành file
+
 function dataURLtoFile(dataurl, filename) {
     try {
         const arr = dataurl.split(',');
@@ -1039,7 +1039,7 @@ function dataURLtoFile(dataurl, filename) {
     }
 }
 
-// Hiển thị thông báo thành công
+
 function showSuccessMessage(message) {
     const successDiv = document.createElement('div');
     successDiv.className = 'alert alert-success alert-dismissible fade show position-fixed';
@@ -1050,7 +1050,7 @@ function showSuccessMessage(message) {
     `;
     document.body.appendChild(successDiv);
     
-    // Tự động ẩn sau 5 giây
+    
     setTimeout(() => {
         if (successDiv.parentNode) {
             successDiv.parentNode.removeChild(successDiv);
@@ -1058,32 +1058,32 @@ function showSuccessMessage(message) {
     }, 5000);
 }
 
-// Reset form biến thể
+
 function resetVariantForm() {
     generatedVariants = [];
     renderVariantTable();
     
-    // Reset checkboxes
+    
     document.querySelectorAll('#colorCheckboxGroup input[type="checkbox"]').forEach(cb => cb.checked = false);
     document.querySelectorAll('#sizeCheckboxGroup input[type="checkbox"]').forEach(cb => cb.checked = false);
     
-    // Reset default values
+    
     document.getElementById('defaultPrice').value = '100000';
     document.getElementById('defaultStock').value = '10';
     
-    // Ẩn bảng biến thể
+    
     const container = document.getElementById('variantTableContainer');
     if (container) container.style.display = 'none';
 }
 
-// Keyboard shortcuts
+
 function initKeyboardShortcuts() {
     document.addEventListener('keydown', function(e) {
-        // Chỉ áp dụng khi modal đang mở
+        
         const modal = document.getElementById('autoVariantModal');
         if (!modal || !modal.classList.contains('show')) return;
         
-        // Ctrl+Enter: Lưu biến thể
+        
         if (e.ctrlKey && e.key === 'Enter') {
             e.preventDefault();
             const saveBtn = document.getElementById('saveAllVariantsBtn');
@@ -1092,7 +1092,7 @@ function initKeyboardShortcuts() {
             }
         }
         
-        // Ctrl+G: Tạo biến thể
+        
         if (e.ctrlKey && e.key === 'g') {
             e.preventDefault();
             const generateBtn = document.getElementById('generateVariantsBtn');
@@ -1101,19 +1101,19 @@ function initKeyboardShortcuts() {
             }
         }
         
-        // Ctrl+A: Chọn tất cả màu
+        
         if (e.ctrlKey && e.key === 'a') {
             e.preventDefault();
             document.querySelectorAll('#colorCheckboxGroup input[type="checkbox"]').forEach(cb => cb.checked = true);
         }
         
-        // Ctrl+S: Chọn tất cả size
+        
         if (e.ctrlKey && e.key === 's') {
             e.preventDefault();
             document.querySelectorAll('#sizeCheckboxGroup input[type="checkbox"]').forEach(cb => cb.checked = true);
         }
         
-        // Escape: Đóng modal
+        
         if (e.key === 'Escape') {
             e.preventDefault();
             const closeBtn = modal.querySelector('.btn-close');
@@ -1122,9 +1122,9 @@ function initKeyboardShortcuts() {
     });
 }
 
-// Hotkeys và tooltips
+
 function initHotkeys() {
-    // Thêm tooltip cho các nút
+    
     const generateBtn = document.getElementById('generateVariantsBtn');
     if (generateBtn) {
         generateBtn.title = 'Tạo biến thể (Ctrl+G)';
@@ -1135,7 +1135,7 @@ function initHotkeys() {
         saveBtn.title = 'Lưu tất cả (Ctrl+Enter)';
     }
     
-    // Thêm tooltip cho checkboxes
+    
     document.querySelectorAll('#colorCheckboxGroup, #sizeCheckboxGroup').forEach(group => {
         const label = group.previousElementSibling;
         if (label) {
@@ -1143,11 +1143,11 @@ function initHotkeys() {
         }
     });
     
-    // Thêm template buttons
+    
     addTemplateButtons();
 }
 
-// Thêm template buttons
+
 function addTemplateButtons() {
     const templateContainer = document.createElement('div');
     templateContainer.className = 'mt-3 p-3 border rounded bg-light';
@@ -1163,7 +1163,7 @@ function addTemplateButtons() {
         </div>
     `;
     
-    // Thêm vào modal
+    
     const modalBody = document.querySelector('#autoVariantModal .modal-body');
     if (modalBody) {
         modalBody.appendChild(templateContainer);
@@ -1171,7 +1171,7 @@ function addTemplateButtons() {
     }
 }
 
-// Lưu template hiện tại
+
 function saveCurrentTemplate() {
     const templateName = prompt('Nhập tên template:');
     if (!templateName) return;
@@ -1185,7 +1185,7 @@ function saveCurrentTemplate() {
         timestamp: Date.now()
     };
     
-    // Lưu vào localStorage
+    
     const templates = JSON.parse(localStorage.getItem('variant_templates') || '[]');
     templates.push(template);
     localStorage.setItem('variant_templates', JSON.stringify(templates));
@@ -1194,7 +1194,7 @@ function saveCurrentTemplate() {
     loadTemplates();
 }
 
-// Load templates
+
 function loadTemplates() {
     const templateList = document.getElementById('template-list');
     if (!templateList) return;
@@ -1209,31 +1209,31 @@ function loadTemplates() {
     `).join('');
 }
 
-// Load template
+
 function loadTemplate(templateName) {
     const templates = JSON.parse(localStorage.getItem('variant_templates') || '[]');
     const template = templates.find(t => t.name === templateName);
     
     if (!template) return;
     
-    // Load colors
+    
     document.querySelectorAll('#colorCheckboxGroup input[type="checkbox"]').forEach(cb => {
         cb.checked = template.colors.includes(parseInt(cb.value));
     });
     
-    // Load sizes
+    
     document.querySelectorAll('#sizeCheckboxGroup input[type="checkbox"]').forEach(cb => {
         cb.checked = template.sizes.includes(parseInt(cb.value));
     });
     
-    // Load default values
+    
     document.getElementById('defaultPrice').value = template.defaultPrice;
     document.getElementById('defaultStock').value = template.defaultStock;
     
     showSuccessMessage(`Template "${templateName}" đã được load!`);
 }
 
-// Khởi tạo khi DOM ready
+
 document.addEventListener('DOMContentLoaded', function() {
     getAllAttribute();
     initVariantGeneration();
@@ -1241,7 +1241,7 @@ document.addEventListener('DOMContentLoaded', function() {
     initKeyboardShortcuts();
     initHotkeys();
     
-    // Load auto-saved variants sau khi load attributes
+    
     setTimeout(() => {
         loadAutoSavedVariants();
     }, 1000);

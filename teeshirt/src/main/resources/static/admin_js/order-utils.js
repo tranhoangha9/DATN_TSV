@@ -1,5 +1,5 @@
-// Utility functions for order management
-// Hàm mapping trạng thái đơn hàng sang tiếng Việt
+
+
 function getOrderStatusVN(status) {
     const map = {
         'pending': 'Chờ xác nhận',
@@ -11,7 +11,7 @@ function getOrderStatusVN(status) {
         'return_requested': 'Yêu cầu hoàn trả',
         'returned': 'Đã hoàn trả',
         'cancelled': 'Đã huỷ',
-        // Thêm mapping cho các trạng thái có thể có từ backend
+        
         'PREPARING': 'Đang chuẩn bị hàng',
         'CONFIRMED': 'Đã xác nhận',
         'PENDING': 'Chờ xác nhận',
@@ -22,7 +22,7 @@ function getOrderStatusVN(status) {
     return map[status] || status;
 }
 
-// Hàm mapping loại đơn hàng sang tiếng Việt
+
 function getOrderTypeVN(type) {
     const map = {
         'online': 'Đặt online',
@@ -31,7 +31,7 @@ function getOrderTypeVN(type) {
     return map[type] || type;
 }
 
-// Hàm lấy màu badge cho trạng thái
+
 function getStatusColor(status) {
     switch (status) {
         case 'pending': return 'warning';
@@ -47,13 +47,13 @@ function getStatusColor(status) {
     }
 }
 
-// Hàm format tiền tệ
+
 function formatCurrency(amount) {
     if (!amount) return '0 VNĐ';
     return new Intl.NumberFormat('vi-VN').format(amount) + ' VNĐ';
 }
 
-// Hàm format ngày tháng
+
 function formatDateTime(dateString) {
     if (!dateString) return '';
     const date = new Date(dateString);
@@ -66,16 +66,16 @@ function formatDateTime(dateString) {
     });
 }
 
-// Hàm format ngày tháng ngắn
+
 function formatDate(dateString) {
     if (!dateString) return '';
     const date = new Date(dateString);
     return date.toLocaleDateString('vi-VN');
 }
 
-// === PAYMENT HELPER FUNCTIONS ===
 
-// Hàm mapping loại thanh toán sang tiếng Việt
+
+
 function getPaymentTypeVN(type) {
     const map = {
         'VNPAY': 'VNPay',
@@ -85,7 +85,7 @@ function getPaymentTypeVN(type) {
     return map[type] || type;
 }
 
-// Hàm mapping trạng thái thanh toán sang tiếng Việt
+
 function getPaymentStatusVN(status) {
     const map = {
         'pending': 'Chờ thanh toán',
@@ -97,7 +97,7 @@ function getPaymentStatusVN(status) {
     return map[status] || status;
 }
 
-// Hàm lấy màu badge cho trạng thái thanh toán
+
 function getPaymentStatusColor(status) {
     const colorMap = {
         'pending': 'warning',
@@ -109,12 +109,12 @@ function getPaymentStatusColor(status) {
     return colorMap[status] || 'secondary';
 }
 
-// Hàm kiểm tra đơn hàng có thể hoàn tiền không
+
 function canRefundOrder(paymentType, paymentStatus, orderStatus) {
-    // Chỉ cho phép hoàn tiền khi:
-    // - Đã thanh toán online (VNPay)
-    // - Payment status là completed
-    // - Order status phù hợp
+    
+    
+    
+    
     const validOrderStatuses = ['delivery_failed', 'cancelled', 'returned'];
     
     return paymentType === 'VNPAY' && 
@@ -122,7 +122,7 @@ function canRefundOrder(paymentType, paymentStatus, orderStatus) {
            validOrderStatuses.includes(orderStatus);
 }
 
-// Hàm kiểm tra đơn hàng có thể xử lý giao hàng thất bại không
+
 function canHandleDeliveryFailure(orderStatus) {
     return orderStatus === 'shipping';
 } 

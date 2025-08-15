@@ -18,7 +18,7 @@ public class AdminAuthService {
         Employee employee = employeeRepository.findByEmail(authRequestDTO.getEmail())
                 .orElseThrow(() -> new RuntimeException("Email hoặc mật khẩu không đúng"));
         
-        // Kiểm tra mật khẩu
+        
         if (!employee.getPassword().equals(authRequestDTO.getPassword())) {
             throw new RuntimeException("Email hoặc mật khẩu không đúng");
         }

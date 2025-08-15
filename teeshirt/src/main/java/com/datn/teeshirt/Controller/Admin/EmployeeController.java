@@ -35,7 +35,7 @@ public class EmployeeController {
     @Autowired
     private EmployeeService employeeService;
 
-    // Lấy danh sách nhân viên (phân trang, tìm kiếm)
+    
     @GetMapping
     public ResponseEntity<Page<EmployeeDTO>> getEmployees(
         @RequestParam(required = false) String searchTerm,
@@ -49,13 +49,13 @@ public class EmployeeController {
         return ResponseEntity.ok(result);
     }
 
-    // Lấy chi tiết nhân viên
+    
     @GetMapping("/{id}")
     public ResponseEntity<EmployeeDTO> getEmployee(@PathVariable Long id) {
         return ResponseEntity.ok(employeeService.getEmployeeById(id));
     }
 
-    // Lấy thông tin nhân viên hiện tại
+    
     @GetMapping("/me")
     public ResponseEntity<EmployeeDTO> getCurrentEmployee() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
@@ -75,7 +75,7 @@ public class EmployeeController {
         return ResponseEntity.ok(dto);
     }
 
-    // Thêm nhân viên
+    
     @PostMapping
     public ResponseEntity<ResponseObject> addEmployee(@RequestBody @Valid EmployeeDTO employeeDTO, BindingResult result) {
         
@@ -88,7 +88,7 @@ public class EmployeeController {
         }
     }
 
-    // Sửa nhân viên
+    
     @PutMapping("/{id}")
     public ResponseEntity<ResponseObject> updateEmployee(
         @PathVariable Long id,
@@ -109,7 +109,7 @@ public class EmployeeController {
         }
     }
 
-    // Xóa mềm nhân viên
+    
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteEmployee(@PathVariable Long id) {
         employeeService.setEmployeeInactive(id);

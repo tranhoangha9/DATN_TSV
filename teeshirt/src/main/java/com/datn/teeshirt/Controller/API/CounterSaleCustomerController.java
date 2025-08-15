@@ -36,7 +36,7 @@ public class CounterSaleCustomerController {
     @Autowired
     private AddressService addressService;
 
-    // Lấy tất cả khách hàng
+    
     @GetMapping("/all")
     public ResponseEntity<List<CustomerDTO>> getAllCustomers() {
         try {
@@ -47,7 +47,7 @@ public class CounterSaleCustomerController {
         }
     }
 
-    // Tìm kiếm khách hàng
+    
     @GetMapping("/search")
     public ResponseEntity<List<CustomerDTO>> searchCustomers(@RequestParam String query) {
         try {
@@ -58,7 +58,7 @@ public class CounterSaleCustomerController {
         }
     }
 
-    // Tạo khách hàng mới
+    
     @PostMapping
     public ResponseEntity<ResponseObject> createCustomer(@RequestBody Map<String, String> customerData) {
         try {
@@ -74,7 +74,7 @@ public class CounterSaleCustomerController {
         }
     }
     
-    // Khách hàng tự đăng ký bằng số điện thoại và email
+    
     @PostMapping("/register")
     public ResponseEntity<ResponseObject> registerCustomer(@RequestBody Map<String, String> customerData) {
         try {
@@ -82,7 +82,7 @@ public class CounterSaleCustomerController {
             String email = customerData.get("email");
             String name = customerData.get("name");
             
-            // Kiểm tra số điện thoại và email đã tồn tại chưa
+            
             if (phone != null && !phone.trim().isEmpty()) {
                 List<CustomerDTO> existingByPhone = customerService.searchCustomers(phone);
                 if (!existingByPhone.isEmpty()) {
@@ -96,7 +96,7 @@ public class CounterSaleCustomerController {
                 }
             }
             
-            // Tạo khách hàng mới
+            
             CustomerDTO customerDTO = new CustomerDTO();
             customerDTO.setName(name);
             customerDTO.setPhoneNumber(phone);
@@ -109,7 +109,7 @@ public class CounterSaleCustomerController {
         }
     }
 
-    // Lấy địa chỉ của khách hàng
+    
     @GetMapping("/{customerId}/addresses")
     public ResponseEntity<List<Map<String, Object>>> getCustomerAddresses(@PathVariable Long customerId) {
         try {
@@ -118,7 +118,7 @@ public class CounterSaleCustomerController {
                 return ResponseEntity.notFound().build();
             }
             
-            // Lấy danh sách địa chỉ thực từ database
+            
             List<CustomerAddress> customerAddresses = customerAddressService.findByCustomerId(customerId);
             List<Map<String, Object>> addresses = new ArrayList<>();
             
@@ -131,13 +131,13 @@ public class CounterSaleCustomerController {
                 addressMap.put("provinceId", address.getProvinceId());
                 addressMap.put("wardId", address.getWardId());
                 
-                // Thêm tên đầy đủ của tỉnh thành và phường xã
+                
                 String provinceName = addressService.getProvinceNameByCode(address.getProvinceId());
                 String wardName = addressService.getWardNameByCode(address.getWardId());
                 addressMap.put("provinceName", provinceName);
                 addressMap.put("wardName", wardName);
                 
-                // Tạo địa chỉ đầy đủ
+                
                 String fullAddress = addressService.buildFullAddress(
                     address.getSpecificAddress(), 
                     address.getProvinceId(), 

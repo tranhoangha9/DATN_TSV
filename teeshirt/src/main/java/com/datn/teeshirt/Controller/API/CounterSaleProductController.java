@@ -14,7 +14,7 @@ public class CounterSaleProductController {
     @Autowired
     private CategoryService categoryService;
 
-    // Lấy danh sách sản phẩm (tìm kiếm, lọc, phân trang)
+    
     @GetMapping
     public ResponseEntity<?> getProducts(
             @RequestParam(required = false) String keyword,
@@ -24,19 +24,19 @@ public class CounterSaleProductController {
         return ResponseEntity.ok(productService.getProducts(page, size, keyword, categoryId));
     }
 
-    // Lấy chi tiết sản phẩm (bao gồm biến thể)
+    
     @GetMapping("/{id}")
     public ResponseEntity<?> getProductDetail(@PathVariable Long id) {
         return ResponseEntity.ok(productService.getProductById(id));
     }
 
-    // Lấy sản phẩm theo mã vạch (barcode)
+    
     @GetMapping("/barcode/{barcode}")
     public ResponseEntity<?> getProductByBarcode(@PathVariable String barcode) {
         return ResponseEntity.ok(productService.getProductByBarcode(barcode));
     }
 
-    // Lấy danh sách danh mục sản phẩm
+    
     @GetMapping("/categories")
     public ResponseEntity<?> getCategories() {
         return ResponseEntity.ok(categoryService.getAllCategories());

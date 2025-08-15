@@ -22,7 +22,7 @@ public class OrderResponseDTO {
     private List<OrderItemDTO> items;
     private List<OrderStatusDTO> statusHistory;
     private PaymentDTO payment;
-    // Getter & Setter
+    
     public Long getOrderId() { return orderId; }
     public void setOrderId(Long orderId) { this.orderId = orderId; }
     public Long getCustomerId() { return customerId; }

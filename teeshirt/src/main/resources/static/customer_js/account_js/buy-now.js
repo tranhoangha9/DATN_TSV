@@ -1,9 +1,9 @@
-// Biến toàn cục cho trang mua ngay
+
 let buyNowProduct = null;
 let customerAddresses = [];
 let tempAddress = null;
 
-// Lấy thông tin sản phẩm từ URL parameters
+
 function getProductFromUrl() {
   const urlParams = new URLSearchParams(window.location.search);
   const variantId = urlParams.get('variantId');
@@ -16,7 +16,7 @@ function getProductFromUrl() {
   return { variantId: parseInt(variantId), quantity: quantity };
 }
 
-// Load thông tin sản phẩm
+
 async function loadProductInfo() {
   const productInfo = getProductFromUrl();
   if (!productInfo) return;
@@ -53,7 +53,7 @@ async function loadProductInfo() {
   }
 }
 
-// Render thông tin sản phẩm
+
 function renderProductInfo() {
   if (!buyNowProduct) return;
 
@@ -68,14 +68,14 @@ function renderProductInfo() {
   updateTotalPrice();
 }
 
-// Cập nhật tổng tiền
+
 function updateTotalPrice() {
   if (!buyNowProduct) return;
   const total = buyNowProduct.price * buyNowProduct.quantity;
   document.getElementById('totalPrice').textContent = total.toLocaleString() + ' VND';
 }
 
-// Thay đổi số lượng
+
 function changeQuantity(delta) {
   if (!buyNowProduct) return;
 
@@ -97,7 +97,7 @@ function changeQuantity(delta) {
   updateSummary();
 }
 
-// Cập nhật tổng kết
+
 function updateSummary() {
   if (!buyNowProduct) return;
 
@@ -109,7 +109,7 @@ function updateSummary() {
   document.getElementById('finalAmount').textContent = finalAmount.toLocaleString() + ' VND';
 }
 
-// Bật/tắt nút đặt hàng
+
 function toggleCheckoutButton() {
   const checkbox = document.getElementById('agreeTerms');
   const btn = document.getElementById('checkoutBtn');
@@ -124,19 +124,19 @@ function toggleCheckoutButton() {
   }
 }
 
-// Xử lý đặt hàng
+
 async function handleCheckout() {
   if (!buyNowProduct) {
     alert('Không có thông tin sản phẩm!');
     return;
   }
 
-  // Kiểm tra đăng nhập
+  
   const loggedIn = await isUserLoggedIn();
   if (!loggedIn || !loggedIn.isLoggedIn) {
-    // Chưa đăng nhập: thêm vào localStorage và chuyển đến guest checkout
+    
     try {
-      // Tạo cart item cho guest user
+      
       const cartItemRequest = {
         variantId: buyNowProduct.variantId,
         quantity: buyNowProduct.quantity
@@ -151,23 +151,23 @@ async function handleCheckout() {
       if (res.ok) {
         const data = await res.json();
         if (data.status === 'ok') {
-          // Lấy cart hiện tại từ localStorage
+          
           let cart = JSON.parse(localStorage.getItem('cart') || '[]');
           
-          // Kiểm tra xem sản phẩm đã có trong giỏ chưa
+          
           const existingItemIndex = cart.findIndex(item => item.variantId === buyNowProduct.variantId);
           
           if (existingItemIndex !== -1) {
-            // Cập nhật số lượng nếu đã có
+            
             cart[existingItemIndex].quantity += buyNowProduct.quantity;
           } else {
-            // Thêm mới nếu chưa có
+            
             cart.push(data.data);
           }
           
           localStorage.setItem('cart', JSON.stringify(cart));
           
-          // Chuyển hướng đến trang guest checkout
+          
           window.location.href = '/account/guest-checkout';
         } else {
           alert(data.message || 'Có lỗi xảy ra!');
@@ -201,7 +201,7 @@ async function handleCheckout() {
       const shippingFee = 30000;
       const finalAmount = subtotal + shippingFee;
 
-      // Lấy thông tin địa chỉ
+      
       const selectedAddressId = addressSelect.value;
       let selectedAddress;
       if (selectedAddressId === 'temp') {
@@ -268,7 +268,7 @@ async function handleCheckout() {
   }
 }
 
-// Load địa chỉ khách hàng
+
 function loadCustomerAddresses() {
   fetch('/account/address/list')
     .then(res => res.json())
@@ -292,18 +292,18 @@ function loadCustomerAddresses() {
     });
 }
 
-// Hiển thị form thêm địa chỉ
+
 function showAddAddressForm() {
   document.getElementById('addAddressForm').style.display = '';
   fetchProvinces();
 }
 
-// Ẩn form thêm địa chỉ
+
 function hideAddAddressForm() {
   document.getElementById('addAddressForm').style.display = 'none';
 }
 
-// Lấy danh sách tỉnh/thành
+
 function fetchProvinces() {
   fetch('https://provinces.open-api.vn/api/p/')
     .then(res => res.json())
@@ -316,7 +316,7 @@ function fetchProvinces() {
     });
 }
 
-// Lấy danh sách quận/huyện
+
 function fetchDistricts() {
   const provinceCode = document.getElementById('provinceSelect').value;
   if (!provinceCode) return;
@@ -330,7 +330,7 @@ function fetchDistricts() {
     });
 }
 
-// Lấy danh sách phường/xã
+
 function fetchWards() {
   const districtCode = document.getElementById('districtSelect').value;
   if (!districtCode) return;
@@ -343,7 +343,7 @@ function fetchWards() {
     });
 }
 
-// Lưu địa chỉ tạm
+
 function saveTempAddress() {
   const name = document.getElementById('addressName').value.trim();
   const phone = document.getElementById('addressPhone').value.trim();
@@ -385,7 +385,7 @@ function saveTempAddress() {
   hideAddAddressForm();
 }
 
-// Khởi tạo trang
+
 document.addEventListener('DOMContentLoaded', async () => {
   await loadProductInfo();
   loadCustomerAddresses();

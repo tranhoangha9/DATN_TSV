@@ -4,19 +4,19 @@ document.addEventListener("DOMContentLoaded", function () {
     const registerSuccess = document.getElementById("registerSuccess");
 
     registerForm.addEventListener("submit", async function (e) {
-        e.preventDefault(); // Ngăn reload trang
+        e.preventDefault(); 
 
-        // Lấy dữ liệu từ form
+        
         const name = document.getElementById("registerName").value.trim();
         const email = document.getElementById("registerEmail").value.trim();
         const password = document.getElementById("registerPassword").value;
         const confirmPassword = document.getElementById("registerConfirmPassword").value;
 
-        // Xóa thông báo cũ
+        
         registerError.style.display = "none";
         registerSuccess.style.display = "none";
 
-        // Kiểm tra mật khẩu
+        
         if (password !== confirmPassword) {
             registerError.textContent = "Mật khẩu xác nhận không khớp.";
             registerError.style.display = "block";
@@ -37,7 +37,7 @@ document.addEventListener("DOMContentLoaded", function () {
             });
 
             const data = await res.json();
-            console.log(data);
+            
             
             if (data.status === "ok") {
                 registerSuccess.textContent = data.message || "Đăng ký thành công!";

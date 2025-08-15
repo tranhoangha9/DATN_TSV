@@ -30,21 +30,21 @@ public class EmployeeService {
         return employeeRepository.findByEmail(email);
     }
 
-    // Get all employees
+    
     public List<EmployeeDTO> getAllEmployees() {
         return employeeRepository.findAll().stream()
                 .map(EmployeeDTO::fromEntity)
                 .collect(Collectors.toList());
     }
 
-    // Get employee by ID
+    
     public EmployeeDTO getEmployeeById(Long id) {
         Employee employee = employeeRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Employee not found with id: " + id));
         return EmployeeDTO.fromEntity(employee);
     }
 
-    // Create new employee
+    
     @Transactional
     public EmployeeDTO createEmployee(EmployeeDTO employeeDTO) {
         validateEmployee(employeeDTO);
@@ -53,13 +53,13 @@ public class EmployeeService {
         return EmployeeDTO.fromEntity(savedEmployee);
     }
 
-    // Update existing employee
+    
     @Transactional
     public EmployeeDTO updateEmployee(Long id, EmployeeDTO employeeDTO) {
         Employee existingEmployee = employeeRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Employee not found with id: " + id));
 
-        // Lấy user hiện tại
+        
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         String currentEmail = null;
         if (authentication != null && authentication.getPrincipal() instanceof UserDetails) {
@@ -71,15 +71,15 @@ public class EmployeeService {
         Employee currentUser = employeeRepository.findByEmail(currentEmail)
                 .orElseThrow(() -> new RuntimeException("Không tìm thấy thông tin người dùng hiện tại"));
 
-        // Nếu target là quản lý và không phải chính mình => cấm cập nhật
+        
         if (existingEmployee.getRole() == true && !existingEmployee.getEmployeeId().equals(currentUser.getEmployeeId())) {
             throw new RuntimeException("Không thể cập nhật thông tin của quản lý khác!");
         }
-        // Nếu đang hạ quyền quản lý xuống nhân viên (role true -> false)
+        
         if (existingEmployee.getRole() == true && employeeDTO.getRole() == false) {
             throw new RuntimeException("Không thể hạ quyền quản lý xuống nhân viên!");
         }
-        // Nếu tự hạ quyền của chính mình
+        
         if (existingEmployee.getEmployeeId().equals(currentUser.getEmployeeId()) && existingEmployee.getRole() == true && employeeDTO.getRole() == false) {
             throw new RuntimeException("Không thể tự hạ quyền của chính mình!");
         }
@@ -91,7 +91,7 @@ public class EmployeeService {
         return EmployeeDTO.fromEntity(updatedEmployee);
     }
 
-    // Delete employee (soft delete by updating status to inactive)
+    
     @Transactional
     public void setEmployeeInactive(Long id) {
         Employee employee = employeeRepository.findById(id).orElseThrow();
@@ -99,28 +99,28 @@ public class EmployeeService {
         employeeRepository.save(employee);
     }
 
-    // Search employees
+    
     public List<EmployeeDTO> searchEmployees(String searchTerm) {
         return employeeRepository.searchEmployees(searchTerm).stream()
                 .map(EmployeeDTO::fromEntity)
                 .collect(Collectors.toList());
     }
 
-    // Filter employees by status
+    
     public List<EmployeeDTO> filterByStatus(String status) {
         return employeeRepository.findByStatus(status).stream()
                 .map(EmployeeDTO::fromEntity)
                 .collect(Collectors.toList());
     }
 
-    // Filter employees by birthday range
+    
     public List<EmployeeDTO> filterByBirthdayRange(LocalDate startDate, LocalDate endDate) {
         return employeeRepository.findByBirthdayBetween(startDate, endDate).stream()
                 .map(EmployeeDTO::fromEntity)
                 .collect(Collectors.toList());
     }
 
-    // Tìm kiếm và phân trang nhân viên
+    
     public Page<EmployeeDTO> searchEmployees(String searchTerm, String status, LocalDate startDate, LocalDate endDate, Pageable pageable) {
         Specification<Employee> spec = (root, query, cb) -> {
             Predicate predicate = cb.conjunction();
@@ -144,7 +144,7 @@ public class EmployeeService {
         return employeeRepository.findAll(spec, pageable).map(EmployeeDTO::fromEntity);
     }
 
-    // Validate employee data
+    
     private void validateEmployee(EmployeeDTO employeeDTO, Long... id) {
         if (employeeDTO.getFullName() == null || employeeDTO.getFullName().trim().isEmpty()) {
             throw new IllegalArgumentException("Họ tên không được để trống");

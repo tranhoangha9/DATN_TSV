@@ -29,27 +29,27 @@ public class NotificationService {
     public Map<String, Object> getAllNotifications() {
         Map<String, Object> notifications = new HashMap<>();
         
-        // Đếm đơn hàng mới (trong 24h qua)
+        
         long newOrders = getNewOrdersCount();
         notifications.put("newOrders", newOrders);
         
-        // Đếm sản phẩm tồn kho thấp
+        
         long lowStockProducts = getLowStockProductsCount();
         notifications.put("lowStockProducts", lowStockProducts);
         
-        // Đếm sản phẩm hết hàng
+        
         long outOfStockProducts = getOutOfStockProductsCount();
         notifications.put("outOfStockProducts", outOfStockProducts);
         
-        // Đếm yêu cầu trả hàng chưa xử lý
+        
         long pendingRefunds = getPendingRefundsCount();
         notifications.put("pendingRefunds", pendingRefunds);
         
-        // Đếm khuyến mãi sắp hết hạn
+        
         long expiringPromotions = getExpiringPromotionsCount();
         notifications.put("expiringPromotions", expiringPromotions);
         
-        // Tổng số thông báo
+        
         long totalNotifications = newOrders + lowStockProducts + outOfStockProducts + pendingRefunds + expiringPromotions;
         notifications.put("totalNotifications", totalNotifications);
         
@@ -62,7 +62,7 @@ public class NotificationService {
     public List<Map<String, Object>> getNotificationDetails() {
         List<Map<String, Object>> notifications = new ArrayList<>();
         
-        // Thông báo đơn hàng mới
+        
         long newOrders = getNewOrdersCount();
         if (newOrders > 0) {
             Map<String, Object> notification = new HashMap<>();
@@ -76,7 +76,7 @@ public class NotificationService {
             notifications.add(notification);
         }
         
-        // Thông báo sản phẩm tồn kho thấp
+        
         long lowStockProducts = getLowStockProductsCount();
         if (lowStockProducts > 0) {
             Map<String, Object> notification = new HashMap<>();
@@ -90,7 +90,7 @@ public class NotificationService {
             notifications.add(notification);
         }
         
-        // Thông báo sản phẩm hết hàng
+        
         long outOfStockProducts = getOutOfStockProductsCount();
         if (outOfStockProducts > 0) {
             Map<String, Object> notification = new HashMap<>();
@@ -104,7 +104,7 @@ public class NotificationService {
             notifications.add(notification);
         }
         
-        // Thông báo yêu cầu trả hàng
+        
         long pendingRefunds = getPendingRefundsCount();
         if (pendingRefunds > 0) {
             Map<String, Object> notification = new HashMap<>();
@@ -118,7 +118,7 @@ public class NotificationService {
             notifications.add(notification);
         }
         
-        // Thông báo khuyến mãi sắp hết hạn
+        
         long expiringPromotions = getExpiringPromotionsCount();
         if (expiringPromotions > 0) {
             Map<String, Object> notification = new HashMap<>();
@@ -185,8 +185,8 @@ public class NotificationService {
      */
     private long getExpiringPromotionsCount() {
         try {
-            // Tạm thời return 0 vì PromotionRepository chưa có method này
-            // Có thể thêm method sau nếu cần
+            
+            
             return 0;
         } catch (Exception e) {
             return 0;

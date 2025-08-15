@@ -7,7 +7,7 @@ import lombok.Data;
 
 @Data
 public class AuthRequestDTO {
-    private String name; // Không bắt buộc khi đăng nhập, chỉ validate ở phía frontend khi đăng ký
+    private String name; 
 
     @NotBlank(message = "Email is required")
     @Email(message = "Invalid email format")

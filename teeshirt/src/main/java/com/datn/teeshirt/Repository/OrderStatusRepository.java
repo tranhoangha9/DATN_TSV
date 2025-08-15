@@ -28,23 +28,23 @@ public interface OrderStatusRepository extends JpaRepository<OrderStatus, Long> 
     @Query("SELECT os FROM OrderStatus os WHERE os.isAutomatic = :isAutomatic ORDER BY os.createdAt DESC")
     List<OrderStatus> findByIsAutomaticOrderByCreatedAtDesc(@Param("isAutomatic") Boolean isAutomatic);
     
-    // === NEW WORKFLOW QUERIES ===
     
-    // Đếm số lần thất bại delivery cho một order
+    
+    
     @Query("SELECT COUNT(os) FROM OrderStatus os WHERE os.order.orderId = :orderId AND os.statusName = :statusName")
     int countByOrderOrderIdAndStatusName(@Param("orderId") Long orderId, @Param("statusName") String statusName);
     
-    // Calculate average delivery time từ shipping -> delivered
+    
     @Query("SELECT AVG(DATEDIFF(hour, shipping.createdAt, delivered.createdAt)) " +
            "FROM OrderStatus shipping JOIN OrderStatus delivered ON shipping.order.orderId = delivered.order.orderId " +
            "WHERE shipping.statusName = 'shipping' AND delivered.statusName = 'delivered'")
     Double calculateAverageDeliveryTimeHours();
     
-    // Count orders by status name
+    
     @Query("SELECT COUNT(DISTINCT os.order.orderId) FROM OrderStatus os WHERE os.statusName = :statusName")
     long countDistinctOrdersByStatusName(@Param("statusName") String statusName);
     
-    // Get latest status for each order
+    
     @Query("SELECT os FROM OrderStatus os WHERE os.order.orderId = :orderId ORDER BY os.createdAt DESC LIMIT 1")
     OrderStatus findLatestByOrderId(@Param("orderId") Long orderId);
 } 

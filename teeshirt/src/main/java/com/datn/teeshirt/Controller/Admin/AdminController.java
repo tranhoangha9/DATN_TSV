@@ -13,7 +13,7 @@ public class AdminController {
 
     @GetMapping
     public String adminPage(Model model) {
-        // Kiểm tra quyền và redirect tương ứng
+        
         if (SecurityUtils.isAdmin()) {
             return "admin/index";
         } else if (SecurityUtils.isStaff()) {
@@ -30,7 +30,7 @@ public class AdminController {
     
     @GetMapping("/employees")
     public String employeesPage() {
-        // Kiểm tra quyền admin
+        
         if (!SecurityUtils.isAdmin()) {
             return "redirect:/admin/order/counter-sale";
         }
@@ -39,7 +39,7 @@ public class AdminController {
 
     @GetMapping("/promotion")
     public String promotionManagementPage() {
-        // Kiểm tra quyền admin
+        
         if (!SecurityUtils.isAdmin()) {
             return "redirect:/admin/order/counter-sale";
         }
@@ -48,7 +48,7 @@ public class AdminController {
 
     @GetMapping("/refund-management")
     public String refundManagementPage() {
-        // Kiểm tra quyền admin
+        
         if (!SecurityUtils.isAdmin()) {
             return "redirect:/admin/order/counter-sale";
         }

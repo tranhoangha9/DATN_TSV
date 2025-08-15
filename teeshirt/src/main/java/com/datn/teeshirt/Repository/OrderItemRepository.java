@@ -17,7 +17,7 @@ public interface OrderItemRepository extends JpaRepository<OrderItem, Long> {
     List<OrderItem> findByVariant_VariantId(Long variantId);
     Optional<OrderItem> findByOrder_OrderIdAndVariant_VariantId(Long orderId, Long variantId);
     
-    // Dashboard methods - Cập nhật để chỉ tính đơn hàng đã được xác nhận thanh toán
+    
     @Query("SELECT COUNT(oi) FROM OrderItem oi " +
            "WHERE oi.order.createdAt BETWEEN :startDate AND :endDate " +
            "AND oi.order.status IN ('confirmed', 'processing', 'shipping', 'completed') " +

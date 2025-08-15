@@ -1,14 +1,14 @@
 package com.datn.teeshirt.Entity;
 
 public enum OrderStatusEnum {
-    // === MAIN WORKFLOW ===
+    
     PENDING("pending", "Chờ xác nhận", "Đơn hàng mới tạo, chờ admin xác nhận"),
     CONFIRMED("confirmed", "Đã xác nhận", "Admin đã xác nhận đơn hàng"),
     PREPARING("preparing", "Đang chuẩn bị", "Đang chuẩn bị hàng hóa"),
     SHIPPING("shipping", "Đang giao hàng", "Đơn hàng đang được giao"),
     DELIVERED("delivered", "Đã giao thành công", "Giao hàng thành công"),
     
-    // === EXCEPTION STATUSES ===
+    
     CANCELLED("cancelled", "Đã hủy", "Đơn hàng đã bị hủy"),
     DELIVERY_FAILED("delivery_failed", "Giao hàng thất bại", "Không thể giao hàng"),
     RETURN_REQUESTED("return_requested", "Yêu cầu trả hàng", "Khách hàng yêu cầu trả hàng"),
@@ -49,12 +49,12 @@ public enum OrderStatusEnum {
         if (currentStatus == null || newStatus == null) {
             return false;
         }
-        // Không cho phép chuyển tiếp từ trạng thái cuối cùng
+        
         if (isFinalStatus(currentStatus)) {
             return false;
         }
         
-        // Business rules theo yêu cầu mới
+        
         switch (currentStatus) {
             case PENDING:
                 return newStatus == CONFIRMED || newStatus == CANCELLED;
@@ -69,14 +69,14 @@ public enum OrderStatusEnum {
                 return newStatus == DELIVERED || newStatus == DELIVERY_FAILED;
                 
             case DELIVERY_FAILED:
-                // Không cho phép giao lại, chỉ cho phép chuyển sang RETURNED
+                
                 return newStatus == RETURNED;
                 
             case DELIVERED:
                 return newStatus == RETURN_REQUESTED;
                 
             case RETURN_REQUESTED:
-                return newStatus == RETURNED || newStatus == DELIVERED; // Admin approve/reject
+                return newStatus == RETURNED || newStatus == DELIVERED; 
                 
             default:
                 return false;
@@ -97,7 +97,7 @@ public enum OrderStatusEnum {
             case SHIPPING:
                 return DELIVERED;
             case DELIVERY_FAILED:
-                return RETURNED; // Không còn giao lại, chuyển sang hoàn trả
+                return RETURNED; 
             case DELIVERED:
                 return RETURN_REQUESTED;
             case RETURN_REQUESTED:
@@ -111,13 +111,13 @@ public enum OrderStatusEnum {
         return status == DELIVERED || status == CANCELLED || status == RETURNED;
     }
 
-    // === PERMISSION METHODS ===
+    
     
     /**
      * Kiểm tra khách hàng có thể hủy đơn hàng không
      */
     public static boolean canCustomerCancel(OrderStatusEnum status) {
-        return status == PENDING; // Chỉ cho phép hủy khi pending
+        return status == PENDING; 
     }
     
     /**
@@ -159,7 +159,7 @@ enum DeliveryFailureReason {
     
     private final String code;
     private final String displayName;
-    private final boolean shouldReturnToStock; // Có nên trả về kho không
+    private final boolean shouldReturnToStock; 
     
     DeliveryFailureReason(String code, String displayName, boolean shouldReturnToStock) {
         this.code = code;

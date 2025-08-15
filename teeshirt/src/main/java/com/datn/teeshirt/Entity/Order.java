@@ -49,7 +49,7 @@ public class Order {
     private Coupon coupon;
 
     @Column(name = "order_type", nullable = false, length = 20)
-    private String orderType; // 'online' hoặc 'offline'
+    private String orderType; 
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "employee_id")

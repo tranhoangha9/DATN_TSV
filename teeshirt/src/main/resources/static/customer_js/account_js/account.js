@@ -1,6 +1,6 @@
-// ====== GLOBAL SCOPE: Đặt ở đầu file, ngoài cùng ======
 
-// Hàm mapping trạng thái đơn hàng sang tiếng Việt
+
+
 function getOrderStatusVN(status) {
     const map = {
         'pending': 'Chờ xác nhận',
@@ -12,7 +12,7 @@ function getOrderStatusVN(status) {
         'return_requested': 'Yêu cầu hoàn trả',
         'returned': 'Đã hoàn trả',
         'cancelled': 'Đã huỷ',
-        // Thêm mapping cho các trạng thái có thể có từ backend
+        
         'PREPARING': 'Đang chuẩn bị hàng',
         'CONFIRMED': 'Đã xác nhận',
         'PENDING': 'Chờ xác nhận',
@@ -23,7 +23,7 @@ function getOrderStatusVN(status) {
     return map[status] || status;
 }
 
-// Hàm lấy màu badge cho trạng thái
+
 function getStatusColor(status) {
     switch (status) {
         case 'pending': return 'warning';
@@ -39,7 +39,7 @@ function getStatusColor(status) {
     }
 }
 
-// Hàm formatCurrency dùng chung cho toàn file (đặt ngoài cùng, trước updateReturnTotal)
+
 function formatCurrency(amount) {
     return new Intl.NumberFormat('vi-VN').format(amount);
 }
@@ -59,29 +59,29 @@ function updateReturnTotal(containerId) {
     if (totalRefundEl) totalRefundEl.textContent = formatCurrency(total) + 'đ';
 }
 
-// Function kiểm tra xem đơn hàng có thể hoàn trả không (trong vòng 1 ngày)
+
 function canReturnOrder(order) {
     if (order.status !== 'delivered') {
         return false;
     }
     
-    // Lấy thời gian giao hàng từ order status history
-    // Nếu không có thông tin chi tiết, sử dụng thời gian tạo đơn hàng
+    
+    
     const deliveredDate = new Date(order.createdAt);
     const currentDate = new Date();
     
-    // quá 7 ngày thì không thể hoàn trả
+    
     const timeDifference = currentDate.getTime() - deliveredDate.getTime();
     const daysDifference = Math.floor(timeDifference / (1000 * 3600 * 24));
     return daysDifference <= 7;
 }
 
-// ========== ADDRESS MANAGEMENT IMPROVEMENTS ==========
-// Validation functions for address
+
+
 function validateAddressData(data) {
     const errors = [];
     
-    // Validate name
+    
     if (!data.name || data.name.trim().length === 0) {
         errors.push('Vui lòng nhập tên người nhận');
     } else if (data.name.trim().length < 2) {
@@ -90,29 +90,29 @@ function validateAddressData(data) {
         errors.push('Tên người nhận không được vượt quá 50 ký tự');
     }
     
-    // Validate phone
+    
     if (!data.phone || data.phone.trim().length === 0) {
         errors.push('Vui lòng nhập số điện thoại');
     } else if (!/^0[0-9]{9}$/.test(data.phone.trim())) {
         errors.push('Số điện thoại phải có 10 số và bắt đầu bằng số 0');
     }
     
-    // Validate province
+    
     if (!data.provinceId || data.provinceId === '') {
         errors.push('Vui lòng chọn tỉnh/thành phố');
     }
     
-    // Validate district
+    
     if (!data.districtId || data.districtId === '') {
         errors.push('Vui lòng chọn quận/huyện');
     }
     
-    // Validate ward
+    
     if (!data.wardId || data.wardId === '') {
         errors.push('Vui lòng chọn phường/xã');
     }
     
-    // Validate specific address
+    
     if (!data.specificAddress || data.specificAddress.trim().length === 0) {
         errors.push('Vui lòng nhập địa chỉ cụ thể');
     } else if (data.specificAddress.trim().length < 10) {
@@ -127,7 +127,7 @@ function validateAddressData(data) {
     };
 }
 
-// Show toast notification
+
 function showToast(message, type = 'success') {
     const toastContainer = document.getElementById('toastContainer') || createToastContainer();
     
@@ -151,13 +151,13 @@ function showToast(message, type = 'success') {
     const bsToast = new bootstrap.Toast(toast);
     bsToast.show();
     
-    // Remove toast after it's hidden
+    
     toast.addEventListener('hidden.bs.toast', () => {
         toast.remove();
     });
 }
 
-// Create toast container if it doesn't exist
+
 function createToastContainer() {
     const container = document.createElement('div');
     container.id = 'toastContainer';
@@ -167,9 +167,9 @@ function createToastContainer() {
     return container;
 }
 
-// Enhanced form submission with better error handling
+
 function handleAddressFormSubmission(url, method, formData, successMessage) {
-    // Show loading state
+    
     const submitBtn = document.querySelector('button[type="submit"]');
     const originalText = submitBtn ? submitBtn.innerHTML : '';
     if (submitBtn) {
@@ -192,14 +192,14 @@ function handleAddressFormSubmission(url, method, formData, successMessage) {
             showToast(data.message || successMessage, 'success');
             localStorage.setItem('activeTab', 'address-book');
             
-            // Close modal if exists
+            
             const modal = document.querySelector('.modal.show');
             if (modal) {
                 const bsModal = bootstrap.Modal.getInstance(modal);
                 if (bsModal) bsModal.hide();
             }
             
-            // Reload page after a short delay
+            
             setTimeout(() => {
                 location.reload();
             }, 1000);
@@ -212,7 +212,7 @@ function handleAddressFormSubmission(url, method, formData, successMessage) {
         showToast(error.message || 'Có lỗi xảy ra. Vui lòng thử lại.', 'danger');
     })
     .finally(() => {
-        // Restore button state
+        
         if (submitBtn) {
             submitBtn.innerHTML = originalText;
             submitBtn.disabled = false;
@@ -221,48 +221,48 @@ function handleAddressFormSubmission(url, method, formData, successMessage) {
 }
 
     function loadProvinces(selectElement) {
-        console.log('loadProvinces called, provincesData length:', Object.keys(provincesData).length);
-        // Wait for address data to be loaded
+        
+        
         if (Object.keys(provincesData).length === 0) {
-            console.log('Provinces data not loaded yet, retrying...');
+            
             setTimeout(() => loadProvinces(selectElement), 100);
             return;
         }
 
-        console.log('Populating province select with', Object.keys(provincesData).length, 'provinces');
+        
         populateProvinceSelect(selectElement);
     }
 
     function loadWards(provinceCode, selectElement) {
-        console.log('loadWards called for province:', provinceCode, 'wardsData length:', Object.keys(wardsData).length);
-        // Wait for address data to be loaded
+        
+        
         if (Object.keys(wardsData).length === 0) {
-            console.log('Wards data not loaded yet, retrying...');
+            
             setTimeout(() => loadWards(provinceCode, selectElement), 100);
             return;
         }
 
-        console.log('Populating ward select for province:', provinceCode);
+        
         populateWardSelect(selectElement, provinceCode);
     }
 
 document.addEventListener('DOMContentLoaded', function () {
-    console.log('Account page loaded');
-    console.log('Checking if address data functions are available:');
-    console.log('provincesData:', typeof window.provincesData);
-    console.log('populateProvinceSelect:', typeof window.populateProvinceSelect);
-    console.log('initializeAddressData:', typeof window.initializeAddressData);
+    
+    
+    
+    
+    
 
-    // ========== LOAD ORDER HISTORY TABS ==========
+    
     const orderHistoryTabs = document.getElementById('orderHistoryTabs');
     if (orderHistoryTabs) {
-        // Mặc định load tab "Tất cả" khi vào trang lịch sử đơn hàng
+        
         loadOrdersByStatus('all');
         
-        // Cập nhật badge số lượng
+        
         updateStatusCountBadges();
 
-        // Bắt sự kiện khi chọn tab
+        
         orderHistoryTabs.addEventListener('click', function (e) {
             if (e.target.classList.contains('nav-link')) {
                 const status = e.target.getAttribute('data-status');
@@ -273,7 +273,7 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
-    // ========== KHÔI PHỤC TAB SAU KHI RELOAD ==========
+    
     const activeTab = localStorage.getItem('activeTab');
     if (activeTab === 'address-book') {
         const addressBookTab = document.getElementById('v-pills-address-tab');
@@ -284,12 +284,12 @@ document.addEventListener('DOMContentLoaded', function () {
         localStorage.removeItem('activeTab');
     }
 
-    // ========== ĐỊA CHỈ MẶC ĐỊNH ==========
+    
     function updateDefaultDisplay() {
-        // Reset tất cả badge và radio
+        
         document.querySelectorAll('.default-badge').forEach(badge => badge.style.display = 'none');
         document.querySelectorAll('.default-address-radio').forEach(radio => {
-            // Nếu radio được checked (do Thymeleaf render isDefault), hiển thị badge
+            
             if (radio.checked) {
                 const badge = radio.closest('.address-item')?.querySelector('.default-badge');
                 if (badge) badge.style.display = 'inline-block';
@@ -304,7 +304,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 fetch(`/account/address/set-default/${addressId}`, { method: 'PUT' })
                     .then(res => res.text())
                     .then(() => {
-                        // Cập nhật giao diện: chỉ radio này checked, các radio khác bỏ checked, badge "Mặc định" đúng
+                        
                         document.querySelectorAll('.default-address-radio').forEach(r => r.checked = false);
                         this.checked = true;
                         document.querySelectorAll('.default-badge').forEach(badge => badge.style.display = 'none');
@@ -317,7 +317,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     updateDefaultDisplay();
 })
-    // ========== MODAL SETUP ==========
+    
     const addAddressModal = document.getElementById('addAddressModal');
     const editAddressModal = document.getElementById('editAddressModal');
 
@@ -333,7 +333,7 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
-    // Province/Ward change handlers
+    
     ['add', 'edit'].forEach(prefix => {
         const provinceSelect = document.getElementById(`${prefix}ProvinceSelect`);
         const wardSelect = document.getElementById(`${prefix}WardSelect`);
@@ -345,7 +345,7 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     });
 
-    // ========== FORM SUBMISSIONS ==========
+    
     function handleFormSubmission(url, method, formData, successMessage) {
         return fetch(url, {
             method: method,
@@ -404,9 +404,9 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
-    // ========== EVENT DELEGATION ==========
+    
     document.addEventListener('click', function (e) {
-        // Xử lý nút sửa địa chỉ
+        
         if (e.target.classList.contains('edit-address-btn')) {
             const button = e.target;
             const addressId = button.getAttribute('data-id');
@@ -421,7 +421,7 @@ document.addEventListener('DOMContentLoaded', function () {
             document.getElementById('editInputPhone').value = phone;
             document.getElementById('editInputSpecificAddress').value = specificAddress;
 
-            // Set giá trị cho các select sau khi load
+            
             setTimeout(() => {
                 if (provinceId) {
                     document.getElementById('editProvinceSelect').value = provinceId;
@@ -436,7 +436,7 @@ document.addEventListener('DOMContentLoaded', function () {
             }, 500);
         }
 
-        // Xử lý nút xóa địa chỉ
+        
         if (e.target.classList.contains('delete-address-btn')) {
             const button = e.target;
             const addressId = button.getAttribute('data-id');
@@ -466,7 +466,7 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     });
 
-  // ========== AVATAR UPLOAD ==========
+  
   const avatarImage = document.getElementById('avatarImage');
   const avatarInput = document.getElementById('avatarInput');
 
@@ -502,9 +502,9 @@ document.addEventListener('DOMContentLoaded', function () {
       });
   }
 
-  // ========== ORDER HISTORY TABS ==========
   
-  // Xử lý sự kiện tìm kiếm
+  
+  
   document.getElementById('orderSearchInput')?.addEventListener('input', function() {
       const activeTab = document.querySelector('#orderHistoryTabs .nav-link.active');
       if (activeTab) {
@@ -514,7 +514,7 @@ document.addEventListener('DOMContentLoaded', function () {
   });
 
   function loadOrdersByStatus(status) {
-      // Mapping giữa status và orderListId
+      
       const statusMapping = {
           'shipped': 'shippedOrders',
           'returned': 'returnedOrders',
@@ -555,18 +555,18 @@ document.addEventListener('DOMContentLoaded', function () {
   function displayOrders(orders, container, status) {
       let filteredOrders = orders;
       
-      // Lấy giá trị tìm kiếm
+      
       const searchInput = document.getElementById('orderSearchInput');
       const searchTerm = searchInput ? searchInput.value.trim().toLowerCase() : '';
       
-      // Lọc theo mã đơn hàng nếu có searchTerm
+      
       if (searchTerm) {
           filteredOrders = filteredOrders.filter(order => 
               order.orderId.toString().toLowerCase().includes(searchTerm)
           );
       }
       
-      // Nếu là tab 'cancelled', lấy cả các status 'cancelled', 'đã huỷ', 'da huy', 'da hủy'... (không phân biệt hoa thường, có dấu)
+      
       if (status === 'cancelled') {
           filteredOrders = filteredOrders.filter(order => {
               const s = (order.status || '').toLowerCase();
@@ -574,7 +574,7 @@ document.addEventListener('DOMContentLoaded', function () {
           });
       }
       
-      // Hiển thị kết quả
+      
       if (filteredOrders.length === 0) {
           container.innerHTML = `
               <div class="text-center py-5 text-muted">
@@ -587,7 +587,7 @@ document.addEventListener('DOMContentLoaded', function () {
           container.innerHTML = `<div class="row gy-4">${orderCards}</div>`;
       }
       
-      // Cập nhật badge số lượng
+      
       updateStatusCountBadges();
   }
 
@@ -611,7 +611,7 @@ document.addEventListener('DOMContentLoaded', function () {
           </div>
       `;
       
-      // Cập nhật badge số lượng
+      
       updateStatusCountBadges();
   }
 
@@ -620,14 +620,14 @@ document.addEventListener('DOMContentLoaded', function () {
    */
   async function updateStatusCountBadges() {
       try {
-          // Lấy tất cả đơn hàng để đếm
+          
           const response = await fetch('/account/orders');
           const data = await response.json();
           
           if (data.status === 'ok' && data.data) {
               const orders = data.data;
               
-              // Đếm số lượng đơn hàng theo từng trạng thái
+              
               const counts = {
                   'all': orders.length,
                   'pending': orders.filter(o => o.status === 'pending').length,
@@ -639,7 +639,7 @@ document.addEventListener('DOMContentLoaded', function () {
                   'returned': orders.filter(o => o.status === 'returned').length
               };
               
-              // Cập nhật các badge
+              
               Object.keys(counts).forEach(status => {
                   const badgeElement = document.getElementById(`count-${status}`);
                   if (badgeElement) {
@@ -676,15 +676,15 @@ document.addEventListener('DOMContentLoaded', function () {
           'returned': 'Đã trả hàng'
       };
       
-      // Normalize status
+      
       let statusKey = (order.status || '').toLowerCase();
       const color = statusColors[statusKey] || 'secondary';
       const label = statusLabels[statusKey] || order.status;
       
-      // Generate action buttons based on new workflow
+      
       let actionButtons = [];
       
-      // Cancel button - chỉ khi pending
+      
       if (statusKey === 'pending') {
           actionButtons.push(`
               <button class="btn btn-outline-danger btn-sm me-2" onclick="showCancelOrderModal(${order.orderId})">
@@ -693,24 +693,53 @@ document.addEventListener('DOMContentLoaded', function () {
           `);
       }
       
-      // Return button - chỉ khi delivered (và trong 7 ngày)
+      
       if (statusKey === 'delivered') {
-          // Kiểm tra xem đã có return request chưa
+          
           const hasReturnRequest = order.hasReturnRequest || false;
           if (hasReturnRequest) {
               const returnStatus = order.returnRequestStatus || 'pending';
-              const statusText = returnStatus === 'pending' ? 'Chờ xử lý' : 
-                               returnStatus === 'approved' ? 'Đã duyệt' : 
-                               returnStatus === 'rejected' ? 'Đã từ chối' : 
-                               returnStatus === 'completed' ? 'Hoàn tất' : 'Đã yêu cầu';
+              let statusText, statusClass, statusIcon;
+              
+              switch(returnStatus.toLowerCase()) {
+                  case 'pending':
+                      statusText = 'Chờ xử lý';
+                      statusClass = 'warning';
+                      statusIcon = 'fas fa-clock';
+                      break;
+                  case 'approved':
+                      statusText = 'Đã duyệt';
+                      statusClass = 'success';
+                      statusIcon = 'fas fa-check-circle';
+                      break;
+                  case 'rejected':
+                      statusText = 'Đã từ chối';
+                      statusClass = 'danger';
+                      statusIcon = 'fas fa-times-circle';
+                      break;
+                  case 'completed':
+                      statusText = 'Hoàn tất';
+                      statusClass = 'info';
+                      statusIcon = 'fas fa-check-double';
+                      break;
+                  case 'cancelled':
+                      statusText = 'Đã hủy';
+                      statusClass = 'secondary';
+                      statusIcon = 'fas fa-ban';
+                      break;
+                  default:
+                      statusText = 'Đã yêu cầu';
+                      statusClass = 'secondary';
+                      statusIcon = 'fas fa-undo';
+              }
               
               actionButtons.push(`
-                  <button class="btn btn-outline-info btn-sm me-2" onclick="viewReturnRequest(${order.orderId})" title="Xem chi tiết yêu cầu trả hàng">
-                      <i class="fas fa-eye me-1"></i>${statusText}
+                  <button class="btn btn-outline-${statusClass} btn-sm me-2 btn-return-status" onclick="viewReturnRequest(${order.orderId})" title="Xem chi tiết yêu cầu trả hàng">
+                      <i class="${statusIcon} me-1"></i>${statusText}
                   </button>
               `);
           } else {
-              // Sẽ được check permission từ API
+              
               actionButtons.push(`
                   <button class="btn btn-outline-warning btn-sm me-2" onclick="showReturnRequestModal(${order.orderId})" id="returnBtn-${order.orderId}">
                       <i class="fas fa-undo me-1"></i>Yêu cầu trả hàng
@@ -719,7 +748,7 @@ document.addEventListener('DOMContentLoaded', function () {
           }
       }
       
-      // Return status info
+      
       if (statusKey === 'return_requested') {
           actionButtons.push(`
               <span class="badge bg-warning text-dark">
@@ -736,20 +765,61 @@ document.addEventListener('DOMContentLoaded', function () {
           `);
       }
       
-      // View detail button - always show
+      
       actionButtons.push(`
           <button class="btn btn-outline-primary btn-sm" onclick="loadOrderDetail(${order.orderId})">
               <i class="fas fa-eye me-1"></i>Xem chi tiết
           </button>
       `);
       
-      // Tracking info for delivered orders
+      
       let trackingInfo = '';
       if (statusKey === 'delivered' && order.trackingInfo) {
           trackingInfo = `<div class="text-muted small mt-1">${order.trackingInfo}</div>`;
       }
       
-      // Tính tổng số lượng sản phẩm
+      
+      let returnStatusInfo = '';
+      if (statusKey === 'delivered' && order.hasReturnRequest) {
+          const returnStatus = order.returnRequestStatus || 'pending';
+          let statusText, statusClass, statusIcon;
+          
+          switch(returnStatus.toLowerCase()) {
+              case 'pending':
+                  statusText = 'Chờ xử lý yêu cầu hoàn trả';
+                  statusClass = 'warning';
+                  statusIcon = 'fas fa-clock';
+                  break;
+              case 'approved':
+                  statusText = 'Yêu cầu hoàn trả đã được duyệt';
+                  statusClass = 'success';
+                  statusIcon = 'fas fa-check-circle';
+                  break;
+              case 'rejected':
+                  statusText = 'Yêu cầu hoàn trả bị từ chối';
+                  statusClass = 'danger';
+                  statusIcon = 'fas fa-times-circle';
+                  break;
+              case 'completed':
+                  statusText = 'Hoàn trả đã hoàn tất';
+                  statusClass = 'info';
+                  statusIcon = 'fas fa-check-double';
+                  break;
+              case 'cancelled':
+                  statusText = 'Yêu cầu hoàn trả đã bị hủy';
+                  statusClass = 'secondary';
+                  statusIcon = 'fas fa-ban';
+                  break;
+              default:
+                  statusText = 'Đã yêu cầu hoàn trả';
+                  statusClass = 'secondary';
+                  statusIcon = 'fas fa-undo';
+          }
+          
+          returnStatusInfo = `<div class="mt-2"><span class="badge bg-${statusClass} text-white return-status-badge"><i class="${statusIcon} me-1"></i>${statusText}</span></div>`;
+      }
+      
+      
       let totalQuantity = 0;
       if (order.orderItems && Array.isArray(order.orderItems)) {
           totalQuantity = order.orderItems.reduce((sum, item) => sum + (parseInt(item.quantity) || 0), 0);
@@ -757,14 +827,20 @@ document.addEventListener('DOMContentLoaded', function () {
       
       return `
           <div class="col-12">
-              <div class="card rounded-3 border-0 shadow-sm mb-3">
+              <div class="card rounded-3 border-0 shadow-sm mb-3 position-relative order-card">
+                  ${statusKey === 'delivered' && order.hasReturnRequest ? `
+                  <div class="order-return-indicator bg-warning text-dark px-2 py-1">
+                      <i class="fas fa-undo me-1"></i>Đã yêu cầu hoàn trả
+                  </div>
+                  ` : ''}
                   <div class="card-header bg-${color} text-white d-flex justify-content-between align-items-center">
                       <div>
                           <div class="fw-bold">#${order.orderId}</div>
                           <div class="small opacity-75">Ngày đặt: ${formatDate(order.createdAt)} | SL: ${totalQuantity}</div>
                           ${trackingInfo}
+                          ${returnStatusInfo}
                       </div>
-                      <span class="badge bg-white text-${color} fw-semibold px-3 py-2">${label}</span>
+                      <span class="badge bg-white text-${color} fw-semibold px-3 py-2 status-badge">${label}</span>
                   </div>
                   <div class="card-footer bg-light d-flex justify-content-between align-items-center">
                       <div class="d-flex gap-2 flex-wrap">
@@ -791,9 +867,9 @@ document.addEventListener('DOMContentLoaded', function () {
           const sizeName = variant.sizeName || '';
           const attributes = [colorName, sizeName].filter(attr => attr).join(' / ');
 
-          // Debug: Log item data
-          console.log('Order item:', item);
-          console.log('Variant:', variant);
+          
+          
+          
 
           return `
               <div class="d-flex align-items-center gap-4 mb-3">
@@ -815,19 +891,19 @@ document.addEventListener('DOMContentLoaded', function () {
       return date.toLocaleDateString('vi-VN');
   }
 
-  // Định nghĩa loadOrderDetail ở global scope
+  
   window.loadOrderDetail = function (orderId) {
-      console.log('Loading order detail for orderId:', orderId);
+      
       fetch(`/account/orders/${orderId}/detail`)
           .then(response => response.json())
           .then(data => {
-              console.log('Order data:', data);
+              
               if (data.status === 'ok' && data.data) {
-                  console.log('data.data:', data.data);
-                  // data.data contains {order: {...}, canCancel: boolean, canReturn: boolean}
-                  // Pass the order object and permissions separately
+                  
+                  
+                  
                   populateOrderDetailModal(data.data.order, data.data.canCancel, data.data.canReturn);
-                  // Mở modal
+                  
                   const modal = new bootstrap.Modal(document.getElementById('orderDetailModal'));
                   modal.show();
               } else {
@@ -841,9 +917,9 @@ document.addEventListener('DOMContentLoaded', function () {
   };
 
   function populateOrderDetailModal(order, canCancel = false, canReturn = false) {
-      console.log('Populating modal with order:', order, 'canCancel:', canCancel, 'canReturn:', canReturn);
       
-      // Kiểm tra order có hợp lệ không
+      
+      
       if (!order || !order.orderId) {
           console.error('Invalid order data:', order);
           alert('Dữ liệu đơn hàng không hợp lệ');
@@ -852,15 +928,15 @@ document.addEventListener('DOMContentLoaded', function () {
 
       document.getElementById('orderDetailModalLabel').textContent = `Chi tiết đơn hàng #${order.orderId}`;
       
-      // Lấy thông tin người nhận từ shipping address hoặc customer info
+      
       let customerName = order.shippingName || order.customerName || 'Không có thông tin';
       let customerPhone = order.shippingPhone || order.customerPhone || 'Không có thông tin';
       let customerEmail = order.customerEmail || 'Không có thông tin';
       
-      // Xử lý địa chỉ đầy đủ
+      
       let customerAddress = order.shippingFullAddress || order.shippingAddress || 'Không có thông tin';
       
-      // Lấy phương thức thanh toán với status
+      
       let paymentType = 'Không có thông tin';
       let paymentStatus = '';
       console.log('Payment info debug:', {
@@ -870,7 +946,7 @@ document.addEventListener('DOMContentLoaded', function () {
       });
       
       if (order.paymentType) {
-          // So sánh không phân biệt hoa thường
+          
           const paymentTypeLower = order.paymentType.toLowerCase();
           if (paymentTypeLower === 'vnpay') {
               paymentType = 'Chuyển khoản ngân hàng (VNPay)';
@@ -891,7 +967,7 @@ document.addEventListener('DOMContentLoaded', function () {
                   paymentStatus = '<span class="badge bg-secondary ms-2">THANH TOÁN KHI NHẬN HÀNG</span>';
               }
           } else {
-              // Xử lý các trường hợp khác
+              
               paymentType = order.paymentType;
               if (order.paymentStatus === 'completed') {
                   paymentStatus = '<span class="badge bg-success ms-2">ĐÃ THANH TOÁN</span>';
@@ -1076,11 +1152,11 @@ document.addEventListener('DOMContentLoaded', function () {
           </div>
       `;
       
-      // Render footer với permissions thực tế từ API
+      
       const modalFooter = document.getElementById('orderDetailModalFooter');
       let actionButtons = [];
       
-      // Cancel button - based on canCancel permission
+      
       if (canCancel) {
           actionButtons.push(`
               <button class="btn btn-danger rounded-pill px-4 fw-bold me-2" onclick="showCancelOrderModal(${order.orderId})">
@@ -1089,7 +1165,7 @@ document.addEventListener('DOMContentLoaded', function () {
           `);
       }
       
-      // Return button - based on canReturn permission  
+      
       if (canReturn) {
           actionButtons.push(`
               <button class="btn btn-warning rounded-pill px-4 fw-bold me-2" onclick="showReturnRequestModal(${order.orderId})">
@@ -1120,13 +1196,13 @@ document.addEventListener('DOMContentLoaded', function () {
               </button>
           </div>
       `;
-      // Gọi hàm loadOrderStatusTimeline để hiển thị lịch sử trạng thái
+      
       loadOrderStatusTimeline(order.orderId);
   }
 
-  // Load order status history
+  
   function loadOrderStatusTimeline(orderId) {
-      console.log('Loading status timeline for orderId:', orderId);
+      
       
       if (!orderId || orderId === 'undefined') {
           console.error('Invalid orderId for status timeline:', orderId);
@@ -1140,8 +1216,8 @@ document.addEventListener('DOMContentLoaded', function () {
       fetch(`/account/orders/${orderId}/status-history`)
           .then(res => res.json())
           .then(data => {
-              console.log('response order status: ', data);
-              console.log('status timeline data: ', data.data);
+              
+              
               if (data.status === 'ok' && data.data) {
                   const statusTimeline = data.data;
                   const container = document.getElementById('orderStatusHistory');
@@ -1149,26 +1225,26 @@ document.addEventListener('DOMContentLoaded', function () {
                       container.innerHTML = '<p class="text-muted text-center">Chưa có lịch sử trạng thái</p>';
                       return;
                   }
-                  // Sắp xếp theo thời gian tạo (cũ nhất trước - để hiển thị đúng timeline)
+                  
                   statusTimeline.sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt));
                   
-                  // Debug: Log thứ tự timeline
-                  console.log('Timeline order:');
+                  
+                  
                   statusTimeline.forEach((status, index) => {
-                      console.log(`${index + 1}. ${status.statusName} - ${status.createdAt}`);
+                      
                   });
                   
                   let historyHtml = '<div class="timeline">';
                   statusTimeline.forEach((status, index) => {
-                      // Chỉ status cuối cùng (mới nhất) là active, các status trước đó là completed
+                      
                       const isActive = index === statusTimeline.length - 1;
                       const statusClass = isActive ? 'active' : 'completed';
                       const statusLabel = getOrderStatusVN(status.statusName);
                       
-                      // Debug log
-                      console.log(`Status ${index}: ${status.statusName} - ${status.createdAt} - Active: ${isActive}`);
                       
-                      // Thêm lý do hủy đơn hàng nếu có
+                      
+                      
+                      
                       let displayLabel = statusLabel;
                       if (status.statusName === 'cancelled' && status.note && status.note.trim() !== '') {
                           displayLabel = `${statusLabel} (${status.note})`;
@@ -1194,7 +1270,7 @@ document.addEventListener('DOMContentLoaded', function () {
           });
   }
 
-  // Helper functions cho status history
+  
   function getStatusIcon(statusName) {
       const icons = {
           'pending': 'fas fa-clock text-warning',
@@ -1300,7 +1376,7 @@ document.addEventListener('DOMContentLoaded', function () {
       return `${date.getHours().toString().padStart(2, '0')}:${date.getMinutes().toString().padStart(2, '0')} ${date.toLocaleDateString('vi-VN')}`;
   }
 
-  // Hủy đơn hàng
+  
   window.cancelOrder = function (orderId) {
       if (confirm('Bạn có chắc chắn muốn hủy đơn hàng này?')) {
           fetch(`/account/orders/${orderId}/cancel`, {
@@ -1313,13 +1389,13 @@ document.addEventListener('DOMContentLoaded', function () {
               .then(data => {
                   if (data.status === 'ok') {
                       alert('Hủy đơn hàng thành công!');
-                      // Reload lại tab hiện tại
+                      
                       const activeTab = document.querySelector('#orderHistoryTabs .nav-link.active');
                       if (activeTab) {
                           const status = activeTab.getAttribute('data-status');
                           loadOrdersByStatus(status);
                       }
-                      // Cập nhật badge số lượng
+                      
                       updateStatusCountBadges();
                   } else {
                       alert('Lỗi: ' + (data.message || 'Không thể hủy đơn hàng'));
@@ -1331,38 +1407,38 @@ document.addEventListener('DOMContentLoaded', function () {
       }
   }
 
-  // ========== HOÀN TRẢ HÀNG ==========
   
-  // Biến global để lưu trữ ảnh hoàn trả
+  
+  
   window._returnImagesFiles = [];
   
-  // Hàm mở modal yêu cầu hoàn trả
+  
   window.openReturnModal = function (orderId) {
-    console.log('Opening return modal for order:', orderId);
     
-    // Reset form và dữ liệu
+    
+    
     resetReturnForm();
     
-    // Load thông tin đơn hàng
+    
     fetch(`/account/orders/${orderId}/detail`)
         .then(res => res.json())
         .then(orderData => {
             if (orderData.status === 'ok' && orderData.data) {
                 const order = orderData.data;
-                console.log('Order data loaded:', order);
                 
-                // Set order ID vào form - dùng orderId parameter thay vì từ API response
+                
+                
                 setOrderIdInForm(orderId);
                 
-                // Render danh sách sản phẩm - sửa để truy cập đúng data structure
-                console.log('Full order data structure:', order);
-                console.log('order.order:', order.order);
-                console.log('order.order?.items:', order.order?.items);
-                console.log('order.items:', order.items);
+                
+                
+                
+                
+                
                 
                 const orderItems = order.order?.items || order.items || [];
-                console.log('Final orderItems to render:', orderItems);
-                console.log('orderItems length:', orderItems.length);
+                
+                
                 
                 if (orderItems.length === 0) {
                     console.warn('No order items found! This might be a data structure issue.');
@@ -1370,16 +1446,16 @@ document.addEventListener('DOMContentLoaded', function () {
                 
                 renderReturnProductList(orderItems);
                 
-                // Gắn sự kiện cho các sản phẩm
+                
                 attachReturnProductEvents();
                 
-                // Cập nhật tổng tiền
+                
                 updateReturnTotal('returnTotal');
                 
-                // Hiện nút gửi yêu cầu
+                
                 showSubmitReturnButton();
                 
-                // Mở modal với delay để đảm bảo DOM ready
+                
                 setTimeout(() => {
                     const modal = new bootstrap.Modal(document.getElementById('returnModal'));
                     modal.show();
@@ -1395,7 +1471,7 @@ document.addEventListener('DOMContentLoaded', function () {
         });
   };
   
-     // Hàm reset form hoàn trả
+     
    function resetReturnForm() {
        const returnForm = document.getElementById('returnForm');
        if (returnForm) {
@@ -1405,32 +1481,32 @@ document.addEventListener('DOMContentLoaded', function () {
            Array.from(returnForm.elements).forEach(el => el.disabled = false);
        }
        
-       // Reset ảnh
+       
        const imagePreviewContainer = document.getElementById('imagePreviewContainer');
        if (imagePreviewContainer) imagePreviewContainer.innerHTML = '';
        window._returnImagesFiles = [];
        
-       // Reset các trường khác
+       
        const reasonSelect = document.getElementById('returnReason');
        if (reasonSelect) reasonSelect.value = '';
        
        const descTextarea = document.getElementById('returnDescription');
        if (descTextarea) descTextarea.value = '';
        
-       // Ẩn thông báo trạng thái
+       
        const statusNotification = document.getElementById('returnStatusNotification');
        if (statusNotification) {
            statusNotification.style.display = 'none';
        }
        
-       // Reset footer nút hủy
+       
        const footer = document.querySelector('#returnModal .modal-footer');
        if (footer) {
            footer.querySelectorAll('#cancelReturnRequestBtn').forEach(btn => btn.remove());
        }
    }
   
-  // Hàm set order ID vào form
+  
   function setOrderIdInForm(orderId) {
     const returnForm = document.getElementById('returnForm');
     if (returnForm) {
@@ -1444,7 +1520,7 @@ document.addEventListener('DOMContentLoaded', function () {
     }
   }
   
-  // Hàm render danh sách sản phẩm hoàn trả
+  
   function renderReturnProductList(orderItems) {
     const productListContainer = document.querySelector('#returnModal .product-selection .row.g-3');
     if (!productListContainer) {
@@ -1506,9 +1582,9 @@ document.addEventListener('DOMContentLoaded', function () {
     }).join('');
   }
   
-  // Hàm gắn sự kiện cho các sản phẩm hoàn trả
+  
   function attachReturnProductEvents() {
-    // Gắn sự kiện cập nhật tổng tiền
+    
     document.querySelectorAll('#returnModal .product-return-item .return-product-checkbox, #returnModal .product-return-item .return-quantity-input')
         .forEach(el => {
             el.addEventListener('change', function () {
@@ -1516,7 +1592,7 @@ document.addEventListener('DOMContentLoaded', function () {
             });
         });
     
-    // Gắn sự kiện validation số lượng hoàn trả
+    
     document.querySelectorAll('#returnModal .product-return-item .return-quantity-input')
         .forEach(input => {
             input.addEventListener('input', function() {
@@ -1525,7 +1601,7 @@ document.addEventListener('DOMContentLoaded', function () {
         });
   }
   
-     // Hàm validation số lượng hoàn trả
+     
    function validateReturnQuantity(input) {
      const maxQty = parseInt(input.getAttribute('max'));
      const inputValue = parseInt(input.value);
@@ -1543,11 +1619,11 @@ document.addEventListener('DOMContentLoaded', function () {
          hideReturnQuantityError(input);
      }
      
-     // Cập nhật tổng tiền sau khi validate
+     
      updateReturnTotal('returnTotal');
    }
   
-  // Hàm hiển thị lỗi số lượng
+  
   function showReturnQuantityError(input, message) {
     let errorDiv = input.parentNode.querySelector('.invalid-feedback');
     if (!errorDiv) {
@@ -1559,7 +1635,7 @@ document.addEventListener('DOMContentLoaded', function () {
     errorDiv.style.display = 'block';
   }
   
-  // Hàm ẩn lỗi số lượng
+  
   function hideReturnQuantityError(input) {
     const errorDiv = input.parentNode.querySelector('.invalid-feedback');
     if (errorDiv) {
@@ -1567,7 +1643,7 @@ document.addEventListener('DOMContentLoaded', function () {
     }
   }
   
-  // Hàm hiện nút gửi yêu cầu
+  
   function showSubmitReturnButton() {
     const submitReturnBtn = document.getElementById('submitReturnBtn');
     if (submitReturnBtn) {
@@ -1576,22 +1652,22 @@ document.addEventListener('DOMContentLoaded', function () {
     }
   }
   
-     // Hàm mở modal hoàn trả
+     
    function openReturnModal() {
      const modal = new bootstrap.Modal(document.getElementById('returnModal'));
      modal.show();
    }
    
-   // Hàm kiểm tra xem đơn hàng có thể hoàn trả không
+   
    function canReturnOrder(order) {
        if (!order || !order.status) return false;
        
-       // Chỉ cho phép hoàn trả đơn hàng đã giao thành công
+       
        if (order.status !== 'delivered') {
            return { canReturn: false, reason: 'Chỉ có thể hoàn trả đơn hàng đã giao thành công' };
        }
        
-       // Kiểm tra thời gian giao hàng (trong vòng 7 ngày)
+       
        if (order.deliveredAt) {
            const deliveredDate = new Date(order.deliveredAt);
            const currentDate = new Date();
@@ -1606,7 +1682,7 @@ document.addEventListener('DOMContentLoaded', function () {
        return { canReturn: true, reason: '' };
    }
    
-   // Hàm hiển thị thông báo lỗi hoàn trả
+   
    function showReturnError(message) {
        const errorContainer = document.getElementById('returnErrorContainer');
        if (errorContainer) {
@@ -1621,7 +1697,7 @@ document.addEventListener('DOMContentLoaded', function () {
        }
    }
    
-   // Hàm ẩn thông báo lỗi hoàn trả
+   
    function hideReturnError() {
        const errorContainer = document.getElementById('returnErrorContainer');
        if (errorContainer) {
@@ -1629,7 +1705,7 @@ document.addEventListener('DOMContentLoaded', function () {
        }
    }
    
-   // Hàm cập nhật trạng thái nút gửi yêu cầu
+   
    function updateSubmitButtonState() {
        const submitBtn = document.getElementById('submitReturnBtn');
        if (!submitBtn) return;
@@ -1650,21 +1726,21 @@ document.addEventListener('DOMContentLoaded', function () {
        }
    }
    
-   // Hàm gắn sự kiện real-time validation
+   
    function setupRealTimeValidation() {
-       // Validate khi thay đổi lý do
+       
        const reasonSelect = document.getElementById('returnReason');
        if (reasonSelect) {
            reasonSelect.addEventListener('change', updateSubmitButtonState);
        }
        
-       // Validate khi thay đổi mô tả
+       
        const descTextarea = document.getElementById('returnDescription');
        if (descTextarea) {
            descTextarea.addEventListener('input', updateSubmitButtonState);
        }
        
-       // Validate khi thay đổi sản phẩm
+       
        document.addEventListener('change', function(e) {
            if (e.target.matches('.return-product-checkbox, .return-quantity-input, .return-condition-select')) {
                updateSubmitButtonState();
@@ -1673,46 +1749,46 @@ document.addEventListener('DOMContentLoaded', function () {
    }
 
 
-   // Hàm gửi yêu cầu hoàn trả
+   
    function submitReturnRequest() {
-       console.log('Submitting return request...');
        
-       // Lấy orderId từ input hidden
+       
+       
        const orderId = document.getElementById('returnOrderId').value;
-       console.log('submitReturnRequest - orderId from input:', orderId);
+       
        if (!orderId || orderId === 'undefined') {
            alert('Không thể xác định ID đơn hàng!');
            return;
        }
        
-       // Lấy danh sách sản phẩm hoàn trả
+       
        const selectedProducts = getSelectedReturnProducts();
        if (selectedProducts.length === 0) {
            alert('Vui lòng chọn ít nhất 1 sản phẩm để hoàn trả!');
            return;
        }
        
-       // Validate form
+       
        const validation = validateReturnForm();
        if (!validation.isValid) {
            alert(validation.message);
            return;
        }
        
-       // Hiển thị xác nhận
+       
        const confirmMessage = `Bạn có chắc chắn muốn gửi yêu cầu hoàn trả ${selectedProducts.length} sản phẩm?`;
        if (!confirm(confirmMessage)) {
            return;
        }
        
-       // Tạo FormData để gửi cả ảnh
+       
        const formData = createReturnFormData(orderId, selectedProducts);
        
-       // Gửi yêu cầu lên server
+       
        sendReturnRequest(formData);
    }
    
-   // Hàm lấy danh sách sản phẩm được chọn để hoàn trả
+   
    function getSelectedReturnProducts() {
        const selectedProducts = [];
        document.querySelectorAll('#returnModal .product-return-item').forEach(itemDiv => {
@@ -1737,7 +1813,7 @@ document.addEventListener('DOMContentLoaded', function () {
        return selectedProducts;
    }
    
-   // Hàm validate form hoàn trả
+   
    function validateReturnForm() {
        const reason = document.getElementById('returnReason').value;
        const description = document.getElementById('returnDescription').value;
@@ -1750,13 +1826,13 @@ document.addEventListener('DOMContentLoaded', function () {
            return { isValid: false, message: 'Vui lòng nhập mô tả chi tiết!' };
        }
        
-       // Kiểm tra xem có sản phẩm nào được chọn không
+       
        const selectedProducts = getSelectedReturnProducts();
        if (selectedProducts.length === 0) {
            return { isValid: false, message: 'Vui lòng chọn ít nhất 1 sản phẩm để hoàn trả!' };
        }
        
-       // Kiểm tra số lượng hoàn trả hợp lệ
+       
        for (let product of selectedProducts) {
            if (product.returnQuantity <= 0) {
                return { isValid: false, message: 'Số lượng hoàn trả phải lớn hơn 0!' };
@@ -1766,16 +1842,16 @@ document.addEventListener('DOMContentLoaded', function () {
        return { isValid: true, message: '' };
    }
    
-   // Hàm tạo FormData cho yêu cầu hoàn trả
+   
    function createReturnFormData(orderId, selectedProducts) {
        const formData = new FormData();
        formData.append('orderId', orderId);
        formData.append('reason', document.getElementById('returnReason').value);
        formData.append('description', document.getElementById('returnDescription').value);
-       formData.append('returnType', 'return'); // Mặc định là trả hàng
+       formData.append('returnType', 'return'); 
        formData.append('products', JSON.stringify(selectedProducts));
        
-       // Thêm ảnh nếu có
+       
        const images = window._returnImagesFiles ? window._returnImagesFiles.slice(0, 5) : [];
        images.forEach((file, idx) => {
            formData.append('images', file);
@@ -1784,9 +1860,9 @@ document.addEventListener('DOMContentLoaded', function () {
        return formData;
    }
    
-   // Hàm gửi yêu cầu hoàn trả lên server
+   
    function sendReturnRequest(formData) {
-       // Disable nút gửi để tránh gửi nhiều lần
+       
        const submitBtn = document.getElementById('submitReturnBtn');
        if (submitBtn) {
            submitBtn.disabled = true;
@@ -1810,7 +1886,7 @@ document.addEventListener('DOMContentLoaded', function () {
            handleReturnRequestError('Có lỗi xảy ra khi gửi yêu cầu hoàn trả!');
        })
        .finally(() => {
-           // Re-enable nút gửi
+           
            if (submitBtn) {
                submitBtn.disabled = false;
                const selectedProducts = getSelectedReturnProducts();
@@ -1821,7 +1897,7 @@ document.addEventListener('DOMContentLoaded', function () {
        });
    }
    
-   // Hàm xử lý khi gửi yêu cầu hoàn trả thành công
+   
    function handleReturnRequestSuccess() {
        const selectedProducts = getSelectedReturnProducts();
        const message = selectedProducts.length === 1 
@@ -1830,47 +1906,47 @@ document.addEventListener('DOMContentLoaded', function () {
        
        alert(message);
        
-       // Đóng modal
+       
        const modal = bootstrap.Modal.getInstance(document.getElementById('returnModal'));
        if (modal) modal.hide();
        
-       // Reset form và dữ liệu
+       
        resetReturnForm();
        resetReturnProductSelection();
        
-       // Reload orders và cập nhật UI
+       
        reloadOrdersAndUpdateUI();
    }
    
-   // Hàm xử lý khi gửi yêu cầu hoàn trả thất bại
+   
    function handleReturnRequestError(message) {
        alert('Lỗi: ' + (message || 'Không gửi được yêu cầu hoàn trả'));
    }
    
-   // Hàm reset lựa chọn sản phẩm hoàn trả
+   
    function resetReturnProductSelection() {
-       // Reset checkboxes
+       
        document.querySelectorAll('.return-product-checkbox').forEach(checkbox => {
            checkbox.checked = false;
        });
        
-       // Reset quantity inputs
+       
        document.querySelectorAll('.return-quantity-input').forEach(input => {
            input.value = 1;
        });
        
-       // Reset condition selects
+       
        document.querySelectorAll('.return-condition-select').forEach(select => {
            select.value = 'NEW';
        });
        
-       // Reset total
+       
        updateReturnTotal('returnTotal');
    }
    
-   // Hàm reload orders và cập nhật UI
+   
    function reloadOrdersAndUpdateUI() {
-       // Reload orders
+       
        const activeTab = document.querySelector('#orderHistoryTabs .nav-link.active');
        if (activeTab) {
            const status = activeTab.getAttribute('data-status');
@@ -1879,19 +1955,19 @@ document.addEventListener('DOMContentLoaded', function () {
            }
        }
        
-       // Cập nhật badge số lượng
+       
        updateStatusCountBadges();
    }
    
-   // Gắn sự kiện cho nút gửi yêu cầu hoàn trả
+   
    const submitReturnBtn = document.getElementById('submitReturnBtn');
    if (submitReturnBtn) {
        submitReturnBtn.onclick = submitReturnRequest;
    }
 
-   // ========== XỬ LÝ ẢNH HOÀN TRẢ ==========
    
-   // Hàm xử lý thêm ảnh hoàn trả
+   
+   
    function setupImageHandling() {
        const addImageBtn = document.getElementById('addImageBtn');
        const returnImagesInput = document.getElementById('returnImages');
@@ -1902,42 +1978,42 @@ document.addEventListener('DOMContentLoaded', function () {
            return;
        }
        
-       // Xử lý click nút thêm ảnh
+       
        addImageBtn.onclick = function () {
            returnImagesInput.click();
        };
        
-       // Xử lý khi chọn ảnh
+       
        returnImagesInput.onchange = function (e) {
            handleImageSelection(e.target.files, imagePreviewContainer);
        };
    }
    
-   // Hàm xử lý khi chọn ảnh
+   
    function handleImageSelection(files, container) {
        if (!files || files.length === 0) return;
        
        const newFiles = Array.from(files);
        const totalFiles = window._returnImagesFiles.length + newFiles.length;
        
-       // Giới hạn tối đa 5 ảnh
+       
        if (totalFiles > 5) {
            alert('Chỉ được chọn tối đa 5 ảnh!');
            return;
        }
        
-       // Thêm ảnh mới vào danh sách
+       
        window._returnImagesFiles = window._returnImagesFiles.concat(newFiles);
        
-       // Hiển thị preview
+       
        renderImagePreviews(container);
        
-       // Reset input
+       
        const returnImagesInput = document.getElementById('returnImages');
        if (returnImagesInput) returnImagesInput.value = '';
    }
    
-   // Hàm render preview ảnh
+   
    function renderImagePreviews(container) {
        if (!container) return;
        
@@ -1966,12 +2042,12 @@ document.addEventListener('DOMContentLoaded', function () {
        });
    }
    
-   // Hàm xóa ảnh hoàn trả (global để có thể gọi từ HTML)
+   
    window.removeReturnImage = function(index) {
        if (window._returnImagesFiles && window._returnImagesFiles[index]) {
            window._returnImagesFiles.splice(index, 1);
            
-           // Re-render preview
+           
            const container = document.getElementById('imagePreviewContainer');
            if (container) {
                renderImagePreviews(container);
@@ -1979,22 +2055,22 @@ document.addEventListener('DOMContentLoaded', function () {
        }
    }
    
-   // ========== SỰ KIỆN MODAL HOÀN TRẢ ==========
    
-   // Hàm setup các sự kiện cho modal hoàn trả
+   
+   
    function setupReturnModalEvents() {
        const returnModal = document.getElementById('returnModal');
        if (!returnModal) return;
        
-       // Khi đóng modal
+       
        returnModal.addEventListener('hidden.bs.modal', function() {
-           console.log('Return modal hidden');
            
-           // Reset form và dữ liệu
+           
+           
            resetReturnForm();
            resetReturnProductSelection();
            
-           // Hiện lại nút gửi yêu cầu
+           
            const submitReturnBtn = document.getElementById('submitReturnBtn');
            if (submitReturnBtn) {
                submitReturnBtn.style.display = '';
@@ -2003,14 +2079,14 @@ document.addEventListener('DOMContentLoaded', function () {
            }
        });
        
-       // Khi mở modal
+       
        returnModal.addEventListener('show.bs.modal', function() {
-           console.log('Return modal shown');
            
-           // Reset dữ liệu cũ
+           
+           
            window._returnImagesFiles = [];
            
-           // Reset preview ảnh
+           
            const imagePreviewContainer = document.getElementById('imagePreviewContainer');
            if (imagePreviewContainer) {
                imagePreviewContainer.innerHTML = '';
@@ -2018,48 +2094,48 @@ document.addEventListener('DOMContentLoaded', function () {
        });
    }
    
-   // ========== KHỞI TẠO HOÀN TRẢ ==========
    
-   // Hàm khởi tạo toàn bộ chức năng hoàn trả
+   
+   
    function initializeReturnSystem() {
-       console.log('Initializing return system...');
        
-       // Setup xử lý ảnh
+       
+       
        setupImageHandling();
        
-       // Setup sự kiện modal
+       
        setupReturnModalEvents();
        
-       // Setup real-time validation
+       
        setupRealTimeValidation();
        
-       // Gắn sự kiện cho nút gửi yêu cầu
+       
        const submitReturnBtn = document.getElementById('submitReturnBtn');
        if (submitReturnBtn) {
            submitReturnBtn.onclick = submitReturnRequest;
        }
        
-       // Khởi tạo trạng thái nút gửi
+       
        updateSubmitButtonState();
        
-       console.log('Return system initialized successfully');
+       
    }
    
-   // Khởi tạo hệ thống hoàn trả khi DOM ready
+   
    if (document.readyState === 'loading') {
        document.addEventListener('DOMContentLoaded', initializeReturnSystem);
    } else {
        initializeReturnSystem();
    }
 
-  // ========== PROFILE FORM ==========
-  // Xử lý trường nhập liệu có thể chỉnh sửa khi click
+  
+  
   document.querySelectorAll('.editable-field').forEach(field => {
       const fieldText = field.querySelector('.field-text');
       const fieldEdit = field.querySelector('.field-edit');
       const input = fieldEdit.querySelector('input');
 
-      // Khi click vào text, hiện input để chỉnh sửa
+      
       fieldText.addEventListener('click', function () {
           fieldText.style.display = 'none';
           fieldEdit.style.display = 'block';
@@ -2067,7 +2143,7 @@ document.addEventListener('DOMContentLoaded', function () {
       });
   });
 
-  // Xử lý form cập nhật thông tin
+  
   const updateProfileBtn = document.getElementById('updateProfileBtn');
 
   /**
@@ -2077,7 +2153,7 @@ document.addEventListener('DOMContentLoaded', function () {
    * @return {Object} Kết quả kiểm tra với các thuộc tính isValid và message
    */
   function validateProfileData(name, phone) {
-      // Kiểm tra họ tên
+      
       if (!name || name.trim().length === 0) {
           return {
               isValid: false,
@@ -2085,7 +2161,7 @@ document.addEventListener('DOMContentLoaded', function () {
           };
       }
 
-      // Kiểm tra độ dài họ tên
+      
       if (name.trim().length < 2) {
           return {
               isValid: false,
@@ -2100,7 +2176,7 @@ document.addEventListener('DOMContentLoaded', function () {
           };
       }
 
-      // Kiểm tra số điện thoại nếu có nhập
+      
       if (phone && phone.trim().length > 0) {
           if (!/^0[0-9]{9}$/.test(phone)) {
               return {
@@ -2110,7 +2186,7 @@ document.addEventListener('DOMContentLoaded', function () {
           }
       }
 
-      // Nếu tất cả đều hợp lệ
+      
       return {
           isValid: true,
           message: ''
@@ -2119,32 +2195,32 @@ document.addEventListener('DOMContentLoaded', function () {
 
   if (updateProfileBtn) {
       updateProfileBtn.addEventListener('click', function () {
-          // Lấy giá trị từ các input
+          
           const nameInput = document.getElementById('customerName');
           const phoneInput = document.getElementById('customerPhone');
 
           const name = nameInput ? nameInput.value.trim() : '';
           const phone = phoneInput ? phoneInput.value.trim() : '';
 
-          // Kiểm tra dữ liệu đầu vào
+          
           const validationResult = validateProfileData(name, phone);
           if (!validationResult.isValid) {
               alert(validationResult.message);
               return;
           }
 
-          // Hiển thị trạng thái đang xử lý
+          
           const originalBtnText = updateProfileBtn.innerHTML;
           updateProfileBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin me-2"></i>Đang cập nhật...';
           updateProfileBtn.disabled = true;
 
-          // Chuẩn bị dữ liệu để gửi
+          
           const data = {
               name: name,
               phone: phone
           };
 
-          // Gửi request cập nhật
+          
           fetch('/account/update-profile', {
               method: 'POST',
               headers: {
@@ -2155,7 +2231,7 @@ document.addEventListener('DOMContentLoaded', function () {
               .then(response => response.json())
               .then(result => {
                   if (result.status === 'ok') {
-                      // Cập nhật lại text hiển thị
+                      
                       document.querySelectorAll('.editable-field').forEach(field => {
                           const fieldName = field.getAttribute('data-field');
                           const fieldText = field.querySelector('.field-text');
@@ -2164,38 +2240,38 @@ document.addEventListener('DOMContentLoaded', function () {
                           if (fieldName === 'name' && name) {
                               fieldText.textContent = name;
                           } else if (fieldName === 'phone') {
-                              // Nếu phone có giá trị thì hiển thị, nếu không thì hiện "Chưa cập nhật"
+                              
                               fieldText.textContent = phone || 'Chưa cập nhật';
                           }
 
-                          // Hiển thị lại text, ẩn input
+                          
                           fieldText.style.display = '';
                           field.querySelector('.field-edit').style.display = 'none';
                       });
 
-                      // Hiển thị thông báo với Toast
+                      
                       alert('Thành công', 'Cập nhật thông tin thành công!');
                   } else {
-                      // Hiển thị lỗi nếu có với Toast
+                      
                       const errorMessage = result.message || 'Có lỗi xảy ra khi cập nhật thông tin';
                       alert('Lỗi', errorMessage);
                   }
 
-                  // Khôi phục trạng thái nút
+                  
                   updateProfileBtn.innerHTML = originalBtnText;
                   updateProfileBtn.disabled = false;
               })
               .catch(error => {
                   alert('Có lỗi xảy ra khi cập nhật thông tin');
 
-                  // Khôi phục trạng thái nút
+                  
                   updateProfileBtn.innerHTML = originalBtnText;
                   updateProfileBtn.disabled = false;
               });
       });
   }
 
-  // Event listeners cho order history tabs
+  
   document.querySelectorAll('#orderHistoryTabs button[data-bs-toggle="tab"]').forEach(tab => {
       tab.addEventListener('shown.bs.tab', function (e) {
           const status = this.getAttribute('data-status');
@@ -2205,39 +2281,39 @@ document.addEventListener('DOMContentLoaded', function () {
       });
   });
 
-  // Load đơn hàng cho tab đầu tiên khi vào trang lịch sử đơn hàng
+  
   const orderHistoryTab = document.getElementById('v-pills-order-history-tab');
   if (orderHistoryTab) {
       orderHistoryTab.addEventListener('shown.bs.tab', function () {
-          // Load tab đầu tiên (pending) ngay khi vào trang lịch sử đơn hàng
+          
           loadOrdersByStatus('pending');
       });
   }
 
-  // Khởi tạo trang - gộp vào event listener chính ở cuối file
+  
 
-// Đảm bảo openViewReturnRequestModal là global, ngoài mọi function
+
 window.openViewReturnRequestModal = function(orderId) {
-  console.log('=== DEBUG: openViewReturnRequestModal for orderId: ' + orderId + ' ===');
+  
   
   fetch(`/account/return-request/${orderId}`)
       .then(res => res.json())
       .then(data => {
-          console.log('Return request data:', data);
+          
           
           if (data.status === 'ok' && data.data) {
               const dto = data.data;
-              console.log('Return request DTO:', dto);
-              console.log('Return items:', dto.returnItems);
+              
+              
               
               fetch(`/account/orders/${orderId}/detail`)
                   .then(res => res.json())
                   .then(orderData => {
-                      console.log('Order detail data:', orderData);
+                      
                       
                       if (orderData.status === 'ok' && orderData.data) {
                           const orderItems = orderData.data.items || [];
-                          console.log('Order items:', orderItems);
+                          
                           
                           const returnForm = document.getElementById('returnForm');
                           if (returnForm) {
@@ -2257,14 +2333,14 @@ window.openViewReturnRequestModal = function(orderId) {
                                   }
                               }
                               
-                              // Render toàn bộ sản phẩm của đơn hàng, tick đúng sản phẩm đã hoàn trả
+                              
                               const productListContainer = document.querySelector('#returnModal .product-selection .row.g-3');
-                              console.log('Product list container found:', !!productListContainer);
-                              console.log('Order items length:', orderItems.length);
-                              console.log('Return items length:', dto.returnItems ? dto.returnItems.length : 0);
+                              
+                              
+                              
                               
                               if (productListContainer) {
-                                  console.log('Rendering products...');
+                                  
                                   productListContainer.innerHTML = orderItems.map((item, idx) => {
                                       const variant = item.variant || {};
                                       const images = variant.images || [];
@@ -2274,13 +2350,13 @@ window.openViewReturnRequestModal = function(orderId) {
                                       const sizeName = variant.sizeName || '';
                                       const attributes = [colorName, sizeName].filter(attr => attr).join(' / ');
                                       
-                                      // Kiểm tra sản phẩm này có trong returnItems không
+                                      
                                       const returnItem = (dto.returnItems || []).find(ri => String(ri.variantId) === String(variant.variantId));
                                       const isReturned = !!returnItem;
                                       const returnQuantity = isReturned ? returnItem.returnQuantity : item.quantity;
                                       const productCondition = isReturned ? returnItem.productCondition : 'NEW';
                                       
-                                      console.log(`Item ${idx}: variantId=${variant.variantId}, isReturned=${isReturned}, returnQuantity=${returnQuantity}, productCondition=${productCondition}`);
+                                      
                                       
                                       return `
                                           <div class="col-12">
@@ -2304,26 +2380,26 @@ window.openViewReturnRequestModal = function(orderId) {
                                           </div>
                                       `;
                                   }).join('');
-                                  console.log('Products rendered successfully');
+                                  
                               } else {
                                   console.error('Product list container not found!');
                               }
                               
-                              // Tính tổng tiền hoàn trả đúng dựa trên returnItems
+                              
                               let totalRefund = 0;
                               if (dto.returnItems && dto.returnItems.length > 0) {
                                   dto.returnItems.forEach(returnItem => {
                                       if (returnItem.price && returnItem.returnQuantity) {
-                                          // Chuyển BigDecimal thành số JavaScript
+                                          
                                           const price = parseFloat(returnItem.price) || 0;
                                           const itemTotal = price * returnItem.returnQuantity;
                                           totalRefund += itemTotal;
-                                          console.log(`Return item: variantId=${returnItem.variantId}, price=${price}, quantity=${returnItem.returnQuantity}, itemTotal=${itemTotal}`);
+                                          
                                       }
                                   });
                               }
                               
-                              console.log('Total refund calculated:', totalRefund);
+                              
                               
                               const returnTotalEl = document.getElementById('returnTotal');
                               if (returnTotalEl) {
@@ -2332,11 +2408,11 @@ window.openViewReturnRequestModal = function(orderId) {
                           }
                       }
                       
-                      // Ẩn nút gửi yêu cầu hoàn trả
+                      
                       const submitReturnBtn = document.getElementById('submitReturnBtn');
                       if (submitReturnBtn) submitReturnBtn.style.display = 'none';
                       
-                      // Hiển thị thông báo trạng thái
+                      
                       const statusNotification = document.getElementById('returnStatusNotification');
                       const statusAlert = document.getElementById('returnStatusAlert');
                       const statusIcon = document.getElementById('returnStatusIcon');
@@ -2345,7 +2421,7 @@ window.openViewReturnRequestModal = function(orderId) {
                       if (statusNotification && statusAlert && statusIcon && statusText) {
                           statusNotification.style.display = 'block';
                           
-                          // Xác định trạng thái và hiển thị thông báo tương ứng
+                          
                           let alertClass = '';
                           let iconClass = '';
                           let message = '';
@@ -2383,7 +2459,7 @@ window.openViewReturnRequestModal = function(orderId) {
                           }
                       }
                       
-                      // Xử lý nút huỷ yêu cầu hoàn trả
+                      
                       const footer = document.querySelector('#returnModal .modal-footer');
                       if (footer) {
                           footer.querySelectorAll('#cancelReturnRequestBtn').forEach(btn => btn.remove());
@@ -2437,9 +2513,55 @@ window.openViewReturnRequestModal = function(orderId) {
       });
 };
 
-// Function xem chi tiết return request
+
+function showReturnRequestDetailModal(content) {
+    
+    let modal = document.getElementById('returnRequestDetailModal');
+    if (!modal) {
+        modal = document.createElement('div');
+        modal.className = 'modal fade';
+        modal.id = 'returnRequestDetailModal';
+        modal.setAttribute('tabindex', '-1');
+        modal.setAttribute('aria-hidden', 'true');
+        
+        modal.innerHTML = `
+            <div class="modal-dialog modal-lg modal-dialog-centered return-request-detail-modal">
+                <div class="modal-content rounded-4">
+                    <div class="modal-header bg-primary text-white">
+                        <h5 class="modal-title">
+                            <i class="fas fa-undo me-2"></i>Chi tiết yêu cầu hoàn trả
+                        </h5>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body" id="returnRequestDetailContent">
+                        ${content}
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary rounded-pill px-4" data-bs-dismiss="modal">
+                            <i class="fas fa-times me-2"></i>Đóng
+                        </button>
+                    </div>
+                </div>
+            </div>
+        `;
+        
+        document.body.appendChild(modal);
+    } else {
+        
+        const contentDiv = modal.querySelector('#returnRequestDetailContent');
+        if (contentDiv) {
+            contentDiv.innerHTML = content;
+        }
+    }
+    
+    
+    const bsModal = new bootstrap.Modal(modal);
+    bsModal.show();
+}
+
+
 window.viewReturnRequest = function(orderId) {
-    console.log('Viewing return request for orderId:', orderId);
+    
     
     fetch(`/account/return-request/${orderId}`)
     .then(response => response.json())
@@ -2447,48 +2569,136 @@ window.viewReturnRequest = function(orderId) {
         if (data.status === 'ok' && data.data) {
             const returnRequest = data.data;
             
-            // Hiển thị thông tin return request
+            
             let statusText = '';
             let statusClass = '';
+            let statusIcon = '';
             
             switch(returnRequest.returnStatus) {
                 case 'pending':
                     statusText = 'Chờ xử lý';
                     statusClass = 'warning';
+                    statusIcon = 'fas fa-clock';
                     break;
                 case 'approved':
                     statusText = 'Đã duyệt';
                     statusClass = 'success';
+                    statusIcon = 'fas fa-check-circle';
                     break;
                 case 'rejected':
                     statusText = 'Đã từ chối';
                     statusClass = 'danger';
+                    statusIcon = 'fas fa-times-circle';
                     break;
                 case 'completed':
                     statusText = 'Hoàn tất';
                     statusClass = 'info';
+                    statusIcon = 'fas fa-check-double';
+                    break;
+                case 'cancelled':
+                    statusText = 'Đã hủy';
+                    statusClass = 'secondary';
+                    statusIcon = 'fas fa-ban';
                     break;
                 default:
                     statusText = 'Không xác định';
                     statusClass = 'secondary';
+                    statusIcon = 'fas fa-question-circle';
+            }
+            
+            
+            let productsList = '';
+            if (returnRequest.returnItems && returnRequest.returnItems.length > 0) {
+                productsList = `
+                    <div class="mb-3">
+                        <strong><i class="fas fa-box me-1"></i>Sản phẩm hoàn trả:</strong>
+                        <div class="ms-3">
+                            ${returnRequest.returnItems.map((item, index) => `
+                                <div class="return-product-item border rounded p-3 mb-2 bg-light">
+                                    <div class="d-flex align-items-center gap-3">
+                                        <img src="${item.images && item.images.length > 0 ? item.images[0] : '/images/no-image.png'}" 
+                                             alt="${item.productName}" class="product-image rounded" width="60" height="60" style="object-fit: cover;">
+                                        <div class="flex-grow-1">
+                                            <div class="fw-bold text-primary mb-1">${item.productName}</div>
+                                            <div class="small text-muted mb-2">
+                                                <span class="sku-badge badge bg-dark">SKU: ${item.sku || 'N/A'}</span>
+                                                ${item.color ? `<span class="badge bg-light text-dark ms-1">Màu: ${item.color}</span>` : ''}
+                                                ${item.size ? `<span class="badge bg-light text-dark ms-1">Size: ${item.size}</span>` : ''}
+                                            </div>
+                                            <div class="d-flex gap-2 mb-2">
+                                                <span class="badge bg-primary">Số lượng: ${item.returnQuantity}</span>
+                                                <span class="badge bg-info">Tình trạng: ${item.productCondition || 'N/A'}</span>
+                                            </div>
+                                            ${item.itemReturnReason ? `
+                                            <div class="small text-muted">
+                                                <i class="fas fa-exclamation-circle me-1"></i>Lý do: ${item.itemReturnReason}
+                                            </div>
+                                            ` : ''}
+                                            ${item.priceAtPurchase ? `
+                                            <div class="small text-success fw-bold mt-1">
+                                                <i class="fas fa-tag me-1"></i>Giá: ${formatCurrency(item.priceAtPurchase)}đ
+                                            </div>
+                                            ` : ''}
+                                        </div>
+                                    </div>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                `;
+            }
+            
+            
+            let cancelButton = '';
+            if (returnRequest.returnStatus === 'pending') {
+                cancelButton = `
+                    <div class="mt-3">
+                        <button class="btn btn-danger btn-sm" onclick="cancelReturnRequest(${returnRequest.returnId})">
+                            <i class="fas fa-times me-1"></i>Hủy yêu cầu hoàn trả
+                        </button>
+                    </div>
+                `;
             }
             
             const message = `
                 <div class="text-center">
-                    <h5 class="mb-3">Chi tiết yêu cầu trả hàng</h5>
+                    <h5 class="mb-3"><i class="fas fa-undo me-2"></i>Chi tiết yêu cầu trả hàng</h5>
                     <div class="alert alert-${statusClass}">
-                        <strong>Trạng thái:</strong> ${statusText}
+                        <i class="${statusIcon} me-2"></i><strong>Trạng thái:</strong> ${statusText}
                     </div>
                     <div class="text-start">
-                        <p><strong>Lý do trả hàng:</strong> ${returnRequest.returnReason || 'Không có'}</p>
-                        <p><strong>Ghi chú:</strong> ${returnRequest.returnNote || 'Không có'}</p>
-                        <p><strong>Ngày yêu cầu:</strong> ${returnRequest.requestDate || 'Không có'}</p>
-                        ${returnRequest.refundAmount ? `<p><strong>Số tiền hoàn trả:</strong> ${returnRequest.refundAmount}đ</p>` : ''}
+                        <div class="mb-2">
+                            <strong><i class="fas fa-exclamation-triangle me-1"></i>Lý do trả hàng:</strong>
+                            <div class="ms-3">${returnRequest.returnReason || 'Không có'}</div>
+                        </div>
+                        <div class="mb-2">
+                            <strong><i class="fas fa-sticky-note me-1"></i>Ghi chú:</strong>
+                            <div class="ms-3">${returnRequest.returnNote || 'Không có'}</div>
+                        </div>
+                        <div class="mb-2">
+                            <strong><i class="fas fa-calendar me-1"></i>Ngày yêu cầu:</strong>
+                            <div class="ms-3">${returnRequest.requestDate || 'Không có'}</div>
+                        </div>
+                        ${returnRequest.refundAmount ? `
+                        <div class="mb-2">
+                            <strong><i class="fas fa-money-bill-wave me-1"></i>Số tiền hoàn trả:</strong>
+                            <div class="ms-3 text-success fw-bold">${formatCurrency(returnRequest.refundAmount)}đ</div>
+                        </div>
+                        ` : ''}
+                        ${returnRequest.adminNote ? `
+                        <div class="mb-2">
+                            <strong><i class="fas fa-comment-dots me-1"></i>Ghi chú từ admin:</strong>
+                            <div class="ms-3 text-info">${returnRequest.adminNote}</div>
+                        </div>
+                        ` : ''}
+                        ${productsList}
                     </div>
+                    ${cancelButton}
                 </div>
             `;
             
-            alert(message);
+            
+            showReturnRequestDetailModal(message);
         } else {
             alert('Không thể tải thông tin yêu cầu trả hàng');
         }
@@ -2499,7 +2709,51 @@ window.viewReturnRequest = function(orderId) {
     });
 };
 
-// Thêm lại logic modal huỷ đơn hàng với textarea lý do và xử lý xác nhận
+
+window.cancelReturnRequest = function(returnId) {
+    if (!confirm('Bạn có chắc chắn muốn hủy yêu cầu hoàn trả này?')) {
+        return;
+    }
+    
+    fetch(`/account/return-request/${returnId}/cancel`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json'
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.status === 'ok') {
+            alert('Hủy yêu cầu hoàn trả thành công!');
+            
+            
+            const modal = bootstrap.Modal.getInstance(document.getElementById('returnRequestDetailModal'));
+            if (modal) {
+                modal.hide();
+            }
+            
+            
+            const activeTab = document.querySelector('#orderHistoryTabs .nav-link.active');
+            if (activeTab) {
+                const status = activeTab.getAttribute('data-status');
+                if (status) {
+                    loadOrdersByStatus(status);
+                }
+            }
+            
+            
+            updateStatusCountBadges();
+        } else {
+            alert('Lỗi: ' + (data.message || 'Không thể hủy yêu cầu hoàn trả'));
+        }
+    })
+    .catch(error => {
+        console.error('Error cancelling return request:', error);
+        alert('Có lỗi xảy ra khi hủy yêu cầu hoàn trả');
+    });
+};
+
+
 window.openCancelOrderModal = function (orderId) {
   const cancelReasonTextarea = document.getElementById('cancelReason');
   if (cancelReasonTextarea) {
@@ -2538,7 +2792,7 @@ window.confirmCancelOrder = function () {
               modal.hide();
           }
           
-          // Reload lại danh sách đơn hàng để cập nhật trạng thái
+          
           const activeTab = document.querySelector('#orderHistoryTabs .nav-link.active');
           if (activeTab) {
               const status = activeTab.getAttribute('data-status');
@@ -2547,10 +2801,10 @@ window.confirmCancelOrder = function () {
               }
           }
           
-          // Nếu đang xem chi tiết đơn hàng, reload lại modal chi tiết
+          
           const orderDetailModal = document.getElementById('orderDetailModal');
           if (orderDetailModal && orderDetailModal.classList.contains('show')) {
-              // Chỉ cập nhật nội dung, không mở modal mới
+              
               fetch(`/account/orders/${orderId}/detail`)
                   .then(response => response.json())
                   .then(data => {
@@ -2571,21 +2825,21 @@ window.confirmCancelOrder = function () {
   });
 }
 
-// ========== NEW WORKFLOW FUNCTIONS ==========
 
-// Global variables for current order
+
+
 let currentOrderForAction = null;
 
-// Show cancel order modal
+
 function showCancelOrderModal(orderId) {
-    // Fetch order details and permissions
+    
     fetch(`/account/orders/${orderId}/permissions`)
     .then(response => response.json())
     .then(data => {
         if (data.status === 'ok' && data.data.canCancel) {
             currentOrderForAction = orderId;
             
-            // Populate modal with order info
+            
             fetch(`/account/orders/${orderId}/detail`)
             .then(response => response.json())
             .then(orderData => {
@@ -2598,7 +2852,7 @@ function showCancelOrderModal(orderId) {
                     statusBadge.textContent = getOrderStatusVN(order.status);
                     statusBadge.className = `badge bg-${getStatusColor(order.status)}`;
                     
-                    // Show modal
+                    
                     const modal = new bootstrap.Modal(document.getElementById('cancelOrderModal'));
                     modal.show();
                 }
@@ -2613,40 +2867,40 @@ function showCancelOrderModal(orderId) {
     });
 }
 
-// Show return request modal - Global function để gọi từ HTML
+
 window.showReturnRequestModal = function(orderId) {
-    console.log('showReturnRequestModal called with orderId:', orderId);
     
-    // Kiểm tra quyền hoàn trả trực tiếp từ đơn hàng
+    
+    
     fetch(`/account/orders/${orderId}/detail`)
     .then(response => response.json())
     .then(data => {
-        console.log('Order detail response:', data);
+        
         
         if (data.status === 'ok' && data.data) {
             const orderData = data.data;
-            console.log('Order data:', orderData);
             
-            // Kiểm tra quyền hoàn trả từ API response
+            
+            
             console.log('Checking return permissions:', {
                 canReturn: orderData.canReturn,
                 daysLeft: orderData.daysLeftForReturn,
                 trackingInfo: orderData.trackingInfo
             });
             
-            // Kiểm tra đơn giản: chỉ khi canReturn = true và daysLeft > 0
+            
             if (orderData.canReturn === true && orderData.daysLeftForReturn > 0) {
-                console.log('Order can be returned. Opening return modal...');
-                console.log(`Days left for return: ${orderData.daysLeftForReturn}`);
                 
-                // Mở modal hoàn trả
-                console.log('Calling openReturnModal with orderId:', orderId);
+                
+                
+                
+                
                 window.openReturnModal(orderId);
                 
             } else {
-                console.log('Order cannot be returned');
                 
-                // Hiển thị thông báo chi tiết
+                
+                
                 let errorMessage = 'Không thể yêu cầu trả hàng cho đơn hàng này!';
                 
                 if (orderData.daysLeftForReturn === 0) {
@@ -2657,7 +2911,7 @@ window.showReturnRequestModal = function(orderId) {
                     errorMessage = 'Đơn hàng này không đủ điều kiện để yêu cầu trả hàng';
                 }
                 
-                console.log('Final error message:', errorMessage);
+                
                 alert(errorMessage);
             }
             
@@ -2675,9 +2929,9 @@ window.showReturnRequestModal = function(orderId) {
 
 
 
-// Event listeners setup
+
 document.addEventListener('DOMContentLoaded', function() {
-    // Cancel order modal events
+    
     const confirmCancelBtn = document.getElementById('confirmCancelBtn');
     if (confirmCancelBtn) {
         confirmCancelBtn.addEventListener('click', function() {
@@ -2692,7 +2946,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     finalReason = reason || 'Khách hàng hủy đơn hàng';
                 }
                 
-                // Call API to cancel order
+                
                 const formData = new FormData();
                 formData.append('reason', finalReason);
                 
@@ -2705,22 +2959,22 @@ document.addEventListener('DOMContentLoaded', function() {
                     if (data.status === 'ok') {
                         alert('Đã hủy đơn hàng thành công!');
                         
-                        // Hide modal
+                        
                         const modal = bootstrap.Modal.getInstance(document.getElementById('cancelOrderModal'));
                         if (modal) {
                             modal.hide();
                         }
                         
-                        // Reload orders
+                        
                         const activeTab = document.querySelector('#orderHistoryTabs .nav-link.active');
                         if (activeTab) {
                             loadOrdersByStatus(activeTab.getAttribute('data-status'));
                         }
                         
-                        // Cập nhật badge số lượng
+                        
                         updateStatusCountBadges();
                         
-                        // Reset form
+                        
                         document.getElementById('cancelReason').value = '';
                         document.getElementById('customCancelReason').value = '';
                         document.getElementById('customCancelReasonGroup').style.display = 'none';
@@ -2737,7 +2991,7 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
     
-    // Cancel reason dropdown change event
+    
     const cancelReason = document.getElementById('cancelReason');
     if (cancelReason) {
         cancelReason.addEventListener('change', function() {
@@ -2750,25 +3004,25 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
     
-    // Setup search and filter
+    
     setupSearchAndFilter();
     
-    // Cập nhật badge số lượng khi trang load
+    
     updateStatusCountBadges();
     
-    // Load orders cho tab đầu tiên
+    
     loadOrdersByStatus('all');
     
-    // Xử lý tab navigation
+    
     document.querySelectorAll('#orderHistoryTabs .nav-link').forEach(tab => {
         tab.addEventListener('click', function(e) {
             e.preventDefault();
             
-            // Remove active class từ tất cả tabs
+            
             document.querySelectorAll('#orderHistoryTabs .nav-link').forEach(t => t.classList.remove('active'));
             document.querySelectorAll('#orderHistoryContent .tab-pane').forEach(p => p.classList.remove('active', 'show'));
             
-            // Add active class cho tab được click
+            
             this.classList.add('active');
             const targetId = this.getAttribute('href');
             const targetPane = document.querySelector(targetId);
@@ -2776,7 +3030,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 targetPane.classList.add('active', 'show');
             }
             
-            // Load orders cho status tương ứng
+            
             const status = this.getAttribute('data-status');
             if (status) {
                 loadOrdersByStatus(status);
@@ -2785,7 +3039,7 @@ document.addEventListener('DOMContentLoaded', function() {
     });
 });
 
-// Enhanced search and filter functionality
+
 let searchTimeout;
 function setupSearchAndFilter() {
     const searchInput = document.getElementById('orderSearchInput');
@@ -2814,7 +3068,7 @@ function applyFilters() {
     const activeTab = document.querySelector('#orderHistoryTabs .nav-link.active');
     if (activeTab) {
         loadOrdersByStatus(activeTab.getAttribute('data-status'));
-        // Cập nhật badge số lượng
+        
         updateStatusCountBadges();
     }
 }

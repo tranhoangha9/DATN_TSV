@@ -38,7 +38,7 @@ class VariantTableHandler {
     }
 }
 
-// Khởi tạo global instance
+
 const variantTableHandler = new VariantTableHandler();
 window.renderVariantTable = (variants) => variantTableHandler.renderTable(variants);
 window.removeVariantRow = (idx) => {

@@ -1,4 +1,4 @@
-// Xử lý hiển thị thời gian chờ
+
 function updateWaitingTime() {
     const waitingElements = document.querySelectorAll('.status-pending + small');
     waitingElements.forEach(element => {
@@ -11,11 +11,11 @@ function updateWaitingTime() {
 setInterval(updateWaitingTime, 60000);
 updateWaitingTime();
 
-// --- Load danh sách trả hàng từ API và render bảng ---
+
 async function loadRefundList() {
     const res = await fetch('/api/return-request/list');
     const data = await res.json();
-    console.log('API /api/return-request/list trả về:', data);
+    
     let list = [];
     if (Array.isArray(data)) {
         list = data;
@@ -24,7 +24,7 @@ async function loadRefundList() {
     } else if (data && Array.isArray(data.content)) {
         list = data.content;
     } else {
-        // Không phải mảng, không render gì cả
+        
         return;
     }
     renderRefundList(list);
@@ -81,23 +81,23 @@ function getStatusText(status) {
     }
 }
 
-// --- Modal chi tiết ---
+
 window.openDetailModal = async function(returnId) {
     const res = await fetch(`/api/return-request/${returnId}/full`);
     const refund = await res.json();
-    // Render dữ liệu vào modal #viewRefundModal
+    
     const modal = document.getElementById('viewRefundModal');
-    // Tiêu đề
+    
     modal.querySelector('.modal-title').innerText = `Chi tiết yêu cầu trả hàng #${refund.orderId}`;
-    // Thông tin đơn hàng
+    
     modal.querySelector('#order-code').innerHTML = `<strong>Mã đơn hàng:</strong> #${refund.orderId}`;
     modal.querySelector('#order-date').innerHTML = `<strong>Ngày đặt hàng:</strong> ${refund.orderDate ? new Date(refund.orderDate).toLocaleDateString() : ''}`;
     modal.querySelector('#order-payment').innerHTML = `<strong>Phương thức thanh toán:</strong> ${refund.orderType || ''}`;
-    // Thông tin khách hàng
+    
     modal.querySelector('#customer-name').innerHTML = `<strong>Họ tên:</strong> ${refund.customerName || ''}`;
     modal.querySelector('#customer-phone').innerHTML = `<strong>Số điện thoại:</strong> ${refund.customerPhone || ''}`;
     modal.querySelector('#customer-email').innerHTML = `<strong>Email:</strong> ${refund.customerEmail || ''}`;
-    // Sản phẩm trả hàng
+    
     const tbody = modal.querySelector('#refund-items-tbody');
     tbody.innerHTML = '';
     if (refund.returnItems && refund.returnItems.length > 0) {
@@ -112,9 +112,9 @@ window.openDetailModal = async function(returnId) {
             tbody.appendChild(tr);
         });
     }
-    // Lý do trả hàng
+    
     modal.querySelector('#refund-reason').innerText = refund.returnReason || '';
-    // Hình ảnh đính kèm
+    
     const imgRow = modal.querySelector('#refund-images-row');
     imgRow.innerHTML = '';
     if (refund.returnItems && refund.returnItems.length > 0) {
@@ -129,19 +129,19 @@ window.openDetailModal = async function(returnId) {
             }
         });
     }
-    // Loại yêu cầu
+    
     document.getElementById('return-type').innerText = refund.returnType === 'EXCHANGE' ? 'Đổi hàng' : 'Hoàn tiền';
-    // Hiển thị modal
+    
     new bootstrap.Modal(modal).show();
 }
 
-// --- Modal duyệt ---
+
 window.openApproveModal = function(returnId) {
     document.getElementById('approveRefundModal').dataset.returnId = returnId;
     const typeSelect = document.getElementById('approveTypeSelect');
     const refundGroup = document.getElementById('approveRefundAmountGroup');
     const exchangeGroup = document.getElementById('approveExchangeProductGroup');
-    // Mặc định
+    
     typeSelect.value = 'refund';
     refundGroup.style.display = '';
     exchangeGroup.style.display = 'none';
@@ -186,7 +186,7 @@ document.querySelector('#approveRefundModal .btn-success').onclick = async funct
         alert('Duyệt thất bại!');
     }
 };
-// --- Modal từ chối ---
+
 window.openRejectModal = function(returnId) {
     document.getElementById('rejectRefundModal').dataset.returnId = returnId;
     new bootstrap.Modal(document.getElementById('rejectRefundModal')).show();
@@ -203,9 +203,9 @@ document.querySelector('#rejectRefundModal .btn-danger').onclick = async functio
         alert('Từ chối thất bại!');
     }
 };
-// --- Modal hoàn tất ---
+
 window.openCompleteModal = async function(returnId) {
-    // Lấy loại yêu cầu để ẩn/hiện input số tiền hoàn và sản phẩm đổi
+    
     const res = await fetch(`/api/return-request/${returnId}/full`);
     const refund = await res.json();
     document.getElementById('completeRefundModal').dataset.returnId = returnId;
@@ -213,7 +213,7 @@ window.openCompleteModal = async function(returnId) {
     const exchangeGroup = document.getElementById('exchangeProductGroup');
     const refundGroup = document.getElementById('refundAmountGroup');
     const typeSelect = document.getElementById('completeTypeSelect');
-    // So sánh không phân biệt hoa/thường
+    
     const type = (refund.returnType || '').toUpperCase();
     if (type === 'EXCHANGE') {
         typeSelect.value = 'exchange';
@@ -228,7 +228,7 @@ window.openCompleteModal = async function(returnId) {
         refundGroup.style.display = '';
         exchangeGroup.style.display = '';
     }
-    // Khi admin đổi select
+    
     typeSelect.onchange = function() {
         if (this.value === 'exchange') {
             refundGroup.style.display = 'none';
@@ -270,7 +270,7 @@ document.querySelector('#completeRefundModal .btn-success').onclick = async func
         alert('Hoàn tất thất bại!');
     }
 };
-// --- Fill số liệu động cho dashboard ---
+
 async function fetchRefundStats() {
     try {
         const res = await fetch('/api/return-request/stats');
@@ -307,11 +307,11 @@ async function fetchRefundStats() {
             </div>
         `;
     } catch (e) {
-        // fallback nếu lỗi
+        
         document.getElementById('refund-stats-row').innerHTML = '<div class="col">Không thể tải số liệu</div>';
     }
 }
-// --- Filter, tìm kiếm, phân trang danh sách trả hàng ---
+
 let refundPage = 0;
 let refundSize = 10;
 let refundStatus = '';
@@ -332,15 +332,15 @@ function renderRefundPagination(pageData) {
     const pag = document.getElementById('refund-pagination');
     pag.innerHTML = '';
     if (!pageData.totalPages || pageData.totalPages <= 1) return;
-    // Prev
+    
     pag.innerHTML += `<li class="page-item${pageData.first ? ' disabled' : ''}"><a class="page-link" href="#" data-page="${pageData.number - 1}"><i class="fas fa-chevron-left"></i></a></li>`;
-    // Pages
+    
     for (let i = 0; i < pageData.totalPages; i++) {
         pag.innerHTML += `<li class="page-item${i === pageData.number ? ' active' : ''}"><a class="page-link" href="#" data-page="${i}">${i + 1}</a></li>`;
     }
-    // Next
+    
     pag.innerHTML += `<li class="page-item${pageData.last ? ' disabled' : ''}"><a class="page-link" href="#" data-page="${pageData.number + 1}"><i class="fas fa-chevron-right"></i></a></li>`;
-    // Gắn sự kiện
+    
     pag.querySelectorAll('a.page-link').forEach(a => {
         a.onclick = (e) => {
             e.preventDefault();
@@ -366,13 +366,13 @@ document.getElementById('refund-search-input').onkeydown = function(e) {
         loadRefundListWithFilter(0);
     }
 };
-// --- Khởi động ---
+
 document.addEventListener('DOMContentLoaded', () => {
     fetchRefundStats();
     loadRefundListWithFilter(0);
 });
 
-// --- Bổ sung function xử lý hoàn tiền thủ công ---
+
 window.openProcessRefundModal = async function(returnId) {
     const res = await fetch(`/api/return-request/${returnId}/full`);
     const refund = await res.json();
@@ -406,14 +406,14 @@ document.querySelector('#processRefundModal .btn-success').onclick = async funct
     }
 };
 
-// --- Bổ sung function xử lý đổi hàng thủ công ---
+
 window.openProcessExchangeModal = async function(returnId) {
     const res = await fetch(`/api/return-request/${returnId}/available-products`);
     const products = await res.json();
     
     document.getElementById('processExchangeModal').dataset.returnId = returnId;
     
-    // Populate product dropdown
+    
     const productSelect = document.getElementById('exchangeProduct');
     productSelect.innerHTML = '<option value="">Chọn sản phẩm...</option>';
     products.forEach(product => {

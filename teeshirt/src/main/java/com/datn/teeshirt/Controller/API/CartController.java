@@ -31,7 +31,7 @@ public class CartController {
     @Autowired
     private CouponService couponService;
 
-    // Lấy giỏ hàng của user
+    
     @GetMapping("")
     public ResponseEntity<ResponseObject> getCart(Authentication authentication) {
         if (authentication == null || !authentication.isAuthenticated()
@@ -44,7 +44,7 @@ public class CartController {
         return ResponseEntity.ok(new ResponseObject("ok", "Lấy giỏ hàng thành công", cartItems));
     }
 
-    // Thêm sản phẩm vào giỏ
+    
     @PostMapping("/add")
     public ResponseEntity<ResponseObject> addToCart(@RequestBody CartItemRequest request,
             Authentication authentication) {
@@ -52,7 +52,7 @@ public class CartController {
         return ResponseEntity.ok(new ResponseObject("ok", "Thêm sản phẩm vào giỏ thành công", request));
     }
 
-    // Cập nhật số lượng sản phẩm trong giỏ
+    
     @PutMapping("/update")
     public ResponseEntity<ResponseObject> updateCartItem(@RequestBody CartItemRequest request,
             Authentication authentication) {
@@ -60,7 +60,7 @@ public class CartController {
         return ResponseEntity.ok(new ResponseObject("ok", "Cập nhật số lượng thành công", null));
     }
 
-    // Xóa sản phẩm khỏi giỏ
+    
     @DeleteMapping("/remove/{variantId}")
     public ResponseEntity<ResponseObject> removeCartItem(@PathVariable Long variantId, Authentication authentication) {
         try {
@@ -77,7 +77,7 @@ public class CartController {
         }
     }
 
-    // Xóa nhiều sản phẩm khỏi giỏ hàng (sau khi đặt hàng thành công)
+    
     @DeleteMapping("/remove-multiple")
     public ResponseEntity<ResponseObject> removeMultipleCartItems(@RequestBody List<Long> variantIds,
             Authentication authentication) {
@@ -101,11 +101,11 @@ public class CartController {
         }
     }
 
-    // API lấy danh sách mã giảm giá khả dụng cho khách hàng hiện tại
+    
     @GetMapping("/coupons/available")
     public ResponseEntity<ResponseObject> getAvailableCoupons() {
         try {
-            // Lấy các coupon đang active, còn hạn, còn lượt sử dụng
+            
             List<CouponDTO> availableCoupons = couponService.getAvailableCouponsForCustomer();
             return ResponseEntity.ok(new ResponseObject("ok", "Lấy mã giảm giá thành công", availableCoupons));
         } catch (Exception e) {
@@ -114,7 +114,7 @@ public class CartController {
         }
     }
 
-    // Validate coupon code and calculate discount for customer
+    
     @GetMapping("/coupons/validate")
     public ResponseEntity<ResponseObject> validateCoupon(@RequestParam String code,
             @RequestParam java.math.BigDecimal totalAmount) {
@@ -137,5 +137,17 @@ public class CartController {
     public ResponseEntity<ResponseObject> getCouponList() {
         List<CouponDTO> coupons = couponService.getAvailableCouponsForCustomer();
         return ResponseEntity.ok(new ResponseObject("ok", "Lấy danh sách mã giảm giá thành công", coupons));
+    }
+    
+    
+    @PostMapping("/coupons/use/{couponId}")
+    public ResponseEntity<ResponseObject> useCoupon(@PathVariable Long couponId) {
+        try {
+            couponService.incrementUsageCount(couponId);
+            return ResponseEntity.ok(new ResponseObject("ok", "Đã cập nhật số lần sử dụng coupon", null));
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                .body(new ResponseObject("error", "Có lỗi xảy ra khi cập nhật coupon", e.getMessage()));
+        }
     }
 }

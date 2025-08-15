@@ -10,7 +10,7 @@ public class OrderItemDTO {
     private BigDecimal priceAtPurchase;
     private ProductVariantDTO variant;
 
-    // Getter & Setter
+    
     public Long getProductVariantId() { return productVariantId; }
     public void setProductVariantId(Long productVariantId) { this.productVariantId = productVariantId; }
 

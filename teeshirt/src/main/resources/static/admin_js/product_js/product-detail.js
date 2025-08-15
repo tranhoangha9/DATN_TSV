@@ -1,9 +1,9 @@
 document.addEventListener('DOMContentLoaded', function () {
-    // Khởi tạo tooltip
+    
     const tooltipTriggerList = document.querySelectorAll('[data-bs-toggle="tooltip"]');
     tooltipTriggerList.forEach(tooltipTriggerEl => new bootstrap.Tooltip(tooltipTriggerEl));
 
-    // Khởi tạo xử lý ảnh biến thể (modal sửa)
+    
     initImageUploadForModal({
         inputId: 'variantImageInput',
         uploadAreaSelector: '#variantDetailModal .upload-area',
@@ -11,7 +11,7 @@ document.addEventListener('DOMContentLoaded', function () {
         newImagesContainerId: 'newImagesContainer',
         filesKey: 'newVariantFiles'
     });
-    // Khởi tạo xử lý ảnh biến thể (modal thêm mới)
+    
     initImageUploadForModal({
         inputId: 'variantImageInput2',
         uploadAreaSelector: '#addVariantModal .upload-area',
@@ -20,13 +20,13 @@ document.addEventListener('DOMContentLoaded', function () {
         filesKey: 'newVariantFiles2'
     });
 
-    // Khởi tạo xử lý ảnh sản phẩm
+    
     initProductImageHandling();
 
-    // Hiển thị ảnh sản phẩm hiện tại
+    
     displayCurrentProductImages();
 
-    // Khởi tạo xử lý category tree
+    
     initCategoryTree();
 
     if (document.getElementById('variantColor'))
@@ -56,13 +56,13 @@ function initImageUploadForModal({
     const newImagesContainer = document.getElementById(newImagesContainerId);
     if (!uploadArea || !fileInput) return;
     window[filesKey] = [];
-    // Xóa event cũ nếu có
+    
     uploadArea.replaceWith(uploadArea.cloneNode(true));
     fileInput.replaceWith(fileInput.cloneNode(true));
-    // Lấy lại element sau khi clone
+    
     const uploadAreaNew = document.querySelector(uploadAreaSelector);
     const fileInputNew = document.getElementById(inputId);
-    // Drag & Drop events
+    
     uploadAreaNew.addEventListener('dragover', function (e) {
         e.preventDefault();
         uploadAreaNew.classList.add('dragover');
@@ -78,7 +78,7 @@ function initImageUploadForModal({
         handleImageFilesGeneric(files, newImagesListId, newImagesContainerId, filesKey);
     });
     uploadAreaNew.addEventListener('click', function (e) {
-        // Chỉ trigger fileInput nếu click KHÔNG phải vào input file
+        
         if (e.target !== fileInputNew) {
             fileInputNew.click();
         }
@@ -173,7 +173,7 @@ function deleteImageItemGeneric(imageItem, newImagesListId, filesKey) {
     }
 }
 
-// Hiển thị ảnh lớn
+
 function showImagePreview(src, name) {
     const modal = document.createElement('div');
     modal.className = 'modal fade';
@@ -200,10 +200,10 @@ function showImagePreview(src, name) {
     });
 }
 
-// Số lượng ảnh tối đa cho sản phẩm
+
 const MAX_PRODUCT_IMAGES = 5;
 
-// Cập nhật số lượng ảnh còn lại
+
 function updateProductImageCount() {
     const currentImages = document.querySelectorAll('#productImageList .product-image-item[data-type="existing"]').length;
     const newImages = window.newProductFiles ? window.newProductFiles.length : 0;
@@ -215,12 +215,12 @@ function updateProductImageCount() {
 
     if (countDiv) {
         countDiv.textContent = `Đã chọn ${total}/${MAX_PRODUCT_IMAGES} ảnh. Có thể thêm tối đa ${remain < 0 ? 0 : remain} ảnh nữa.`;
-        // Thêm thông báo nếu đã đủ ảnh
+        
         if (remain <= 0) {
             countDiv.textContent += ' (Đã đạt tối đa ảnh)';
         }
     }
-    // Disable input và làm mờ vùng upload nếu đủ ảnh
+    
     if (fileInput && uploadArea) {
         if (remain <= 0) {
             fileInput.disabled = true;
@@ -236,7 +236,7 @@ function updateProductImageCount() {
     }
 }
 
-// Khởi tạo xử lý ảnh sản phẩm
+
 function initProductImageHandling() {
     const uploadArea = document.querySelector('.product-upload-area');
     const fileInput = document.getElementById('productImageInput');
@@ -248,10 +248,10 @@ function initProductImageHandling() {
         return;
     }
 
-    // Lưu trữ files toàn cục cho sản phẩm
+    
     window.newProductFiles = [];
 
-    // Drag & Drop events
+    
     uploadArea.addEventListener('dragover', function (e) {
         e.preventDefault();
         uploadArea.classList.add('dragover');
@@ -269,15 +269,15 @@ function initProductImageHandling() {
         handleProductImageFiles(files);
     });
 
-    // Click to upload
+    
     uploadArea.addEventListener('click', function (e) {
-        // Chỉ trigger fileInput nếu click KHÔNG phải vào input file
+        
         if (e.target !== fileInput) {
             fileInput.click();
         }
     });
 
-    // File input change
+    
     fileInput.addEventListener('change', function (e) {
         handleProductImageFiles(e.target.files);
     });
@@ -285,7 +285,7 @@ function initProductImageHandling() {
     updateProductImageCount();
 }
 
-// Xử lý files ảnh sản phẩm được chọn
+
 function handleProductImageFiles(files) {
     const newImagesList = document.getElementById('newProductImagesList');
     const newImagesContainer = document.getElementById('newProductImagesContainer');
@@ -295,13 +295,13 @@ function handleProductImageFiles(files) {
         return;
     }
 
-    // Đếm tổng số ảnh hiện có (cả cũ và mới)
+    
     const currentImages = document.querySelectorAll('#productImageList .product-image-item[data-type="existing"]').length;
     let newFiles = window.newProductFiles || [];
     let total = currentImages + newFiles.length;
     let remain = MAX_PRODUCT_IMAGES - total;
 
-    // Lọc file hợp lệ và không vượt quá số lượng còn lại
+    
     let filesToAdd = [];
     for (let i = 0; i < files.length; i++) {
         if (newFiles.length + currentImages + filesToAdd.length >= MAX_PRODUCT_IMAGES) break;
@@ -319,7 +319,7 @@ function handleProductImageFiles(files) {
         return;
     }
 
-    // Thêm file vào mảng và hiển thị
+    
     filesToAdd.forEach(file => {
         const reader = new FileReader();
         reader.onload = function (e) {
@@ -334,7 +334,7 @@ function handleProductImageFiles(files) {
     });
 }
 
-// Tạo element ảnh sản phẩm
+
 function createProductImageItem(src, name, fileIndex = null, type = 'existing', imageId = null) {
     const imageItem = document.createElement('div');
     imageItem.className = 'product-image-item';
@@ -365,7 +365,7 @@ function createProductImageItem(src, name, fileIndex = null, type = 'existing', 
     imageItem.appendChild(deleteBtn);
     imageItem.appendChild(imageInfo);
 
-    // Click để xem ảnh lớn
+    
     img.addEventListener('click', function () {
         showImagePreview(src, name);
     });
@@ -373,22 +373,22 @@ function createProductImageItem(src, name, fileIndex = null, type = 'existing', 
     return imageItem;
 }
 
-// Xóa ảnh sản phẩm
+
 function deleteProductImageItem(imageItem) {
     const type = imageItem.dataset.type;
     const imageId = imageItem.dataset.imageId;
     const fileIndex = imageItem.dataset.fileIndex;
 
     if (type === 'existing' && imageId) {
-        // Xóa ảnh hiện có từ server
+        
         if (confirm('Bạn có chắc muốn xóa ảnh này?')) {
             deleteExistingProductImage(imageId, imageItem);
         }
     } else {
-        // Xóa ảnh mới upload
+        
         if (fileIndex !== null && window.newProductFiles[fileIndex]) {
             window.newProductFiles.splice(fileIndex, 1);
-            // Cập nhật lại index cho các file còn lại
+            
             document.querySelectorAll('.product-image-item[data-type="new"]').forEach((item, index) => {
                 if (item !== imageItem) {
                     item.dataset.fileIndex = index;
@@ -397,7 +397,7 @@ function deleteProductImageItem(imageItem) {
         }
         imageItem.remove();
 
-        // Ẩn container nếu không còn ảnh mới
+        
         const newImagesList = document.getElementById('newProductImagesList');
         if (newImagesList.children.length === 0) {
             document.getElementById('newProductImagesContainer').style.display = 'none';
@@ -406,7 +406,7 @@ function deleteProductImageItem(imageItem) {
     }
 }
 
-// Xóa ảnh sản phẩm hiện có từ server
+
 function deleteExistingProductImage(imageId, imageItem) {
     fetch(`/api/product/product/image/${imageId}`, {
         method: 'DELETE',
@@ -418,7 +418,7 @@ function deleteExistingProductImage(imageId, imageItem) {
         .then(data => {
             if (data.status === 'ok') {
                 imageItem.remove();
-                // Ẩn container nếu không còn ảnh
+                
                 const productImageList = document.getElementById('productImageList');
                 if (productImageList.children.length === 0) {
                     productImageList.innerHTML = '<p class="text-muted">Chưa có ảnh nào</p>';
@@ -434,18 +434,18 @@ function deleteExistingProductImage(imageId, imageItem) {
         });
 }
 
-// Hiển thị ảnh sản phẩm hiện tại
+
 function displayCurrentProductImages() {
     const productId = document.querySelector('input[name="productId"]').value;
     const imagesDiv = document.getElementById('productImageList');
 
-    // Gọi API để lấy ảnh sản phẩm
+    
     fetch(`/api/product/${productId}/images`)
         .then(response => response.json())
         .then(response => {
             if (response.status === 'ok' && response.data && response.data.length > 0) {
                 imagesDiv.innerHTML = '';
-                // Hiển thị tối đa 5 ảnh
+                
                 const img = response.data.slice(0, MAX_PRODUCT_IMAGES);
                 img.forEach(img => {
                     const imageItem = createProductImageItem(
@@ -469,29 +469,29 @@ function displayCurrentProductImages() {
         });
 }
 
-// Reset nút cập nhật
+
 function resetUpdateButton(button, originalText) {
     button.innerHTML = originalText;
     button.disabled = false;
 }
 
-// Sự kiện click nút sửa biến thể
+
 document.addEventListener('DOMContentLoaded', function () {
     document.querySelectorAll(".btn-edit-variant").forEach(button => {
         button.addEventListener("click", function () {
             const variantId = this.dataset.variantId;
             const productId = this.dataset.productId;
 
-            // Reset form và ảnh
+            
             resetVariantFormGeneric('variant');
 
-            // Gọi API để lấy thông tin biến thể
+            
             fetch(`/api/product/variant/${variantId}`)
                 .then(response => response.json())
                 .then(json => {
                     if (json.status === 'ok' && json.data && json.data.variant) {
                         const v = json.data.variant;
-                        // Fill các trường cơ bản
+                        
                         document.getElementById('variantId').value = v.variantId || '';
                         document.getElementById('variantName').value = v.name || '';
                         document.getElementById('variantSku').value = v.sku || '';
@@ -503,13 +503,13 @@ document.addEventListener('DOMContentLoaded', function () {
                         document.getElementById('variantQuantity').value = v.quantityInStock || '';
                         document.getElementById('variantIsActive').value = v.isActive ? 'true' : 'false';
 
-                        // Fill thuộc tính màu, size, chất liệu
+                        
                         if (document.getElementById('variantColor'))
                             document.getElementById('variantColor').value = v.colorName || '';
                         if (document.getElementById('variantSize'))
                             document.getElementById('variantSize').value = v.sizeName || '';
 
-                        // Hiển thị ảnh biến thể hiện tại
+                        
                         displayExistingImages(json.data.images);
                     } else {
                         alert(json.message || 'Không lấy được dữ liệu biến thể!');
@@ -520,7 +520,7 @@ document.addEventListener('DOMContentLoaded', function () {
     });
 });
 
-// Reset form biến thể
+
 function resetVariantFormGeneric(prefix) {
     document.getElementById(prefix + 'Name').value = '';
     document.getElementById(prefix + 'Sku').value = '';
@@ -538,7 +538,7 @@ function resetVariantFormGeneric(prefix) {
     window['newVariantFiles' + (prefix === 'variant' ? '' : '2')] = [];
 }
 
-// Hiển thị ảnh hiện có
+
 function displayExistingImages(images) {
     const imagesDiv = document.getElementById('variantImageList');
     imagesDiv.innerHTML = '';
@@ -561,7 +561,7 @@ function displayExistingImages(images) {
     }
 }
 
-// Xử lý nút Lưu biến thể
+
 document.addEventListener('DOMContentLoaded', function () {
     const saveVariantBtn = document.getElementById('saveVariantBtn');
     if (saveVariantBtn) {
@@ -571,7 +571,7 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 });
 
-// Lưu dữ liệu biến thể
+
 function saveVariantData() {
     const variantId = document.getElementById('variantId').value;
     const variantData = {
@@ -587,13 +587,13 @@ function saveVariantData() {
         isActive: document.getElementById('variantIsActive').value === 'true'
     };
 
-    // Hiển thị loading
+    
     const saveBtn = document.getElementById('saveVariantBtn');
     const originalText = saveBtn.innerHTML;
     saveBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Đang lưu...';
     saveBtn.disabled = true;
 
-    // Cập nhật thông tin biến thể
+    
     fetch(`/api/product/variant/${variantId}`, {
         method: 'PUT',
         headers: {
@@ -604,7 +604,7 @@ function saveVariantData() {
         .then(response => response.json())
         .then(data => {
             if (data.status === 'ok') {
-                // Upload ảnh mới nếu có
+                
                 uploadNewImages(variantId);
             } else {
                 alert('Lỗi khi cập nhật biến thể: ' + data.message);
@@ -618,20 +618,20 @@ function saveVariantData() {
         });
 }
 
-// Upload ảnh mới
+
 function uploadNewImages(variantId) {
     const newImagesList = document.getElementById('newImagesList');
     const imageItems = newImagesList.querySelectorAll('.image-item[data-type="new"]');
 
     if (imageItems.length === 0) {
-        // Không có ảnh mới, đóng modal
+        
         const modal = bootstrap.Modal.getInstance(document.getElementById('variantDetailModal'));
         modal.hide();
-        location.reload(); // Reload để cập nhật danh sách
+        location.reload(); 
         return;
     }
 
-    // Kiểm tra xem có file nào không
+    
     const validFiles = [];
     imageItems.forEach((item) => {
         const fileIndex = item.dataset.fileIndex;
@@ -648,7 +648,7 @@ function uploadNewImages(variantId) {
     const formData = new FormData();
     formData.append('variantId', variantId);
 
-    // Thêm tất cả ảnh mới vào FormData
+    
     validFiles.forEach((file) => {
         formData.append('images', file);
     });
@@ -663,7 +663,7 @@ function uploadNewImages(variantId) {
                 alert('Cập nhật biến thể thành công!');
                 const modal = bootstrap.Modal.getInstance(document.getElementById('variantDetailModal'));
                 modal.hide();
-                location.reload(); // Reload để cập nhật danh sách
+                location.reload(); 
             } else {
                 alert('Lỗi khi upload ảnh: ' + data.message);
             }
@@ -677,18 +677,18 @@ function uploadNewImages(variantId) {
         });
 }
 
-// Reset nút lưu
+
 function resetSaveButton(button, originalText) {
     button.innerHTML = originalText;
     button.disabled = false;
 }
 
-// Xử lý nút cập nhật sản phẩm
+
 document.addEventListener('DOMContentLoaded', function () {
     const updateBtn = document.getElementById('update-product-btn');
     if (updateBtn) {
         updateBtn.addEventListener('click', function () {
-            // Cập nhật nội dung từ TinyMCE vào textarea trước khi submit
+            
             if (typeof tinymce !== 'undefined') {
                 if (tinymce.get('product-description-editor')) {
                     tinymce.get('product-description-editor').save();
@@ -698,12 +698,12 @@ document.addEventListener('DOMContentLoaded', function () {
                 }
             }
 
-            // Upload ảnh sản phẩm mới trước khi submit form
+            
             uploadNewProductImages();
         });
     }
 
-    // Xử lý nút áp dụng hàng loạt
+    
     const applyBulkActionBtn = document.getElementById('apply-bulk-action');
     if (applyBulkActionBtn) {
         applyBulkActionBtn.addEventListener('click', function () {
@@ -711,13 +711,13 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
-    // Xử lý checkbox biến thể
+    
     const variantCheckboxes = document.querySelectorAll('.variant-checkbox');
     variantCheckboxes.forEach(checkbox => {
         checkbox.addEventListener('change', updateSelectedCount);
     });
 
-    // Xử lý select all checkbox
+    
     const selectAllCheckbox = document.getElementById('select-all-variants');
     if (selectAllCheckbox) {
         selectAllCheckbox.addEventListener('change', function () {
@@ -730,13 +730,13 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 });
 
-// Upload ảnh sản phẩm mới
+
 function uploadNewProductImages() {
     const newImagesList = document.getElementById('newProductImagesList');
     const imageItems = newImagesList.querySelectorAll('.product-image-item[data-type="new"]');
 
     if (imageItems.length === 0) {
-        // Không có ảnh mới, submit form bình thường
+        
         document.getElementById('product-form').submit();
         return;
     }
@@ -745,14 +745,14 @@ function uploadNewProductImages() {
     const formData = new FormData();
     formData.append('productId', productId);
 
-    // Thêm ảnh mới vào FormData (tối đa 5 ảnh)
+    
     if (window.newProductFiles && window.newProductFiles.length > 0) {
         window.newProductFiles.slice(0, MAX_PRODUCT_IMAGES).forEach(file => {
             formData.append('images', file);
         });
     }
 
-    // Hiển thị loading
+    
     const updateBtn = document.getElementById('update-product-btn');
     const originalText = updateBtn.innerHTML;
     updateBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Đang cập nhật...';
@@ -765,7 +765,7 @@ function uploadNewProductImages() {
         .then(response => response.json())
         .then(data => {
             if (data.status === 'ok') {
-                // Upload thành công, submit form
+                
                 document.getElementById('product-form').submit();
             } else {
                 alert('Lỗi khi upload ảnh: ' + data.message);
@@ -779,139 +779,139 @@ function uploadNewProductImages() {
         });
 }
 
-// // Tạo biến thể tự động
-// function generateVariants() {
-//     const productId = document.querySelector('input[name="productId"]').value;
-//     const btn = event.target;
-//     const originalText = btn.innerHTML;
-//     btn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Đang tạo...';
-//     btn.disabled = true;
 
-//     // Kiểm tra trùng lặp trước khi gửi request
-//     checkAndGenerateVariants(productId, btn, originalText);
-// }
 
-// // Kiểm tra và tạo biến thể
-// function checkAndGenerateVariants(productId, btn, originalText) {
-//     // Lấy danh sách màu và size hiện có
-//     Promise.all([
-//         fetch('/api/attribute/colors').then(res => res.json()),
-//         fetch('/api/attribute/sizes').then(res => res.json()),
-//         fetch(`/api/product/${productId}`).then(res => res.json())
-//     ])
-//     .then(([colorsResponse, sizesResponse, productResponse]) => {
-//         if (colorsResponse.status !== 'ok' || sizesResponse.status !== 'ok' || productResponse.status !== 'ok') {
-//             throw new Error('Không thể lấy dữ liệu màu sắc, kích cỡ hoặc sản phẩm');
-//         }
 
-//         const allColors = colorsResponse.data || [];
-//         const allSizes = sizesResponse.data || [];
-//         const existingVariants = productResponse.data?.variants || [];
 
-//         // Tạo tất cả combinations có thể
-//         const allCombinations = [];
-//         allColors.forEach(color => {
-//             allSizes.forEach(size => {
-//                 allCombinations.push({
-//                     colorId: color.colorId,
-//                     sizeId: size.sizeId,
-//                     colorName: color.name,
-//                     sizeName: size.name
-//                 });
-//             });
-//         });
 
-//         // Lọc ra các combinations chưa tồn tại
-//         const missingCombinations = allCombinations.filter(combination => {
-//             return !existingVariants.some(variant => 
-//                 variant.colorId === combination.colorId && 
-//                 variant.sizeId === combination.sizeId
-//             );
-//         });
 
-//         if (missingCombinations.length === 0) {
-//             showToast('Tất cả combinations đã tồn tại, không có biến thể mới nào được tạo!', 'warning');
-//             btn.innerHTML = originalText;
-//             btn.disabled = false;
-//             return;
-//         }
 
-//         // Hiển thị thông báo số lượng biến thể sẽ được tạo
-//         const confirmMessage = `Sẽ tạo ${missingCombinations.length} biến thể mới:\n\n` +
-//             missingCombinations.slice(0, 5).map(c => `${c.colorName} - ${c.sizeName}`).join('\n') +
-//             (missingCombinations.length > 5 ? `\n... và ${missingCombinations.length - 5} biến thể khác` : '');
 
-//         if (confirm(confirmMessage + '\n\nBạn có muốn tiếp tục?')) {
-//             // Gửi request tạo biến thể với danh sách combinations đã lọc
-//             generateVariantsFromCombinations(productId, missingCombinations, btn, originalText);
-//         } else {
-//             btn.innerHTML = originalText;
-//             btn.disabled = false;
-//         }
-//     })
-//     .catch(error => {
-//         console.error('Error checking variants:', error);
-//         showToast('Lỗi khi kiểm tra biến thể: ' + error.message, 'error');
-//         btn.innerHTML = originalText;
-//         btn.disabled = false;
-//     });
-// }
 
-// // Tạo biến thể từ danh sách combinations đã lọc
-// function generateVariantsFromCombinations(productId, combinations, btn, originalText) {
-//     fetch(`/api/product/${productId}/generate-variants`, {
-//         method: 'POST',
-//         headers: { 
-//             'Content-Type': 'application/json' 
-//         },
-//         body: JSON.stringify({
-//             combinations: combinations
-//         })
-//     })
-//     .then(response => response.json())
-//     .then(data => {
-//         if (data.status === 'ok') {
-//             if (!data.data || data.data.length === 0) {
-//                 showToast(data.message || 'Không có biến thể mới nào được tạo!', 'warning');
-//             } else {
-//                 showToast(data.message || `Tạo thành công ${data.data.length} biến thể mới!`, 'success');
-//                 location.reload();
-//             }
-//         } else {
-//             showToast('Lỗi khi tạo biến thể: ' + data.message, 'error');
-//         }
-//     })
-//     .catch(error => {
-//         console.error('Error generating variants:', error);
-//         showToast('Lỗi khi tạo biến thể', 'error');
-//     })
-//     .finally(() => {
-//         btn.innerHTML = originalText;
-//         btn.disabled = false;
-//     });
-// }
 
-// Kiểm tra trùng lặp biến thể
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 function isDuplicateVariant(colorId, sizeId, existingVariants = []) {
     return existingVariants.some(variant => 
         variant.colorId === colorId && variant.sizeId === sizeId
     );
 }
 
-// Kiểm tra trùng lặp SKU
+
 function isDuplicateSKU(sku, existingVariants = []) {
     const existingSKUs = existingVariants.map(v => v.sku?.toLowerCase()).filter(Boolean);
     return existingSKUs.includes(sku.toLowerCase());
 }
 
-// Kiểm tra trùng lặp Barcode
+
 function isDuplicateBarcode(barcode, existingVariants = []) {
     if (!barcode) return false;
     const existingBarcodes = existingVariants.map(v => v.barcode).filter(Boolean);
     return existingBarcodes.includes(barcode);
 }
 
-// Áp dụng hàng loạt
+
 function applyBulkAction() {
     const selectedVariants = document.querySelectorAll('.variant-checkbox:checked');
     const action = document.getElementById('bulk-action-select').value;
@@ -943,7 +943,7 @@ function applyBulkAction() {
     }
 }
 
-// Hiển thị modal chỉnh sửa giá hàng loạt
+
 function showBulkPriceModal(variantIds) {
     const modal = document.createElement('div');
     modal.className = 'modal fade';
@@ -977,11 +977,11 @@ function showBulkPriceModal(variantIds) {
     });
 }
 
-// Áp dụng chỉnh sửa giá hàng loạt
+
 function applyBulkPrice(variantIds) {
     const price = document.getElementById('bulk-price').value;
-    console.log('Showing bulk stock modal for variant IDs:', variantIds);
-    console.log('Showing bulk stock modal for variant IDs:', JSON.stringify(variantIds));
+    
+    
     if (!price) {
         alert('Vui lòng nhập giá!');
         return;
@@ -1014,11 +1014,11 @@ function applyBulkPrice(variantIds) {
         });
 }
 
-// Hiển thị modal chỉnh sửa số lượng hàng loạt
+
 function showBulkStockModal(variantIds) {
     const modal = document.createElement('div');
-    console.log('Showing bulk stock modal for variant IDs:', variantIds);
-    console.log('Showing bulk stock modal for variant IDs:', JSON.stringify(variantIds));
+    
+    
 
     modal.className = 'modal fade';
     modal.innerHTML = `
@@ -1051,7 +1051,7 @@ function showBulkStockModal(variantIds) {
     });
 }
 
-// Áp dụng chỉnh sửa số lượng hàng loạt
+
 function applyBulkStock(variantIds) {
     const stock = document.getElementById('bulk-stock').value;
 
@@ -1087,7 +1087,7 @@ function applyBulkStock(variantIds) {
         });
 }
 
-// Xác nhận xóa hàng loạt
+
 function confirmBulkDelete(variantIds) {
     if (confirm(`Bạn có chắc muốn xóa ${variantIds.length} biến thể đã chọn?`)) {
         fetch('/api/product/variants/bulk-delete', {
@@ -1113,17 +1113,17 @@ function confirmBulkDelete(variantIds) {
     }
 }
 
-// Lưu biến thể (function placeholder)
+
 function saveVariants() {
     alert('Chức năng lưu biến thể đã được xử lý tự động khi cập nhật từng biến thể!');
 }
 
-// Lưu thuộc tính (function placeholder)
+
 function saveAttributes() {
     alert('Chức năng lưu thuộc tính sẽ được phát triển sau!');
 }
 
-// Xóa biến thể đơn lẻ
+
 function deleteVariant(variantId) {
     if (confirm('Bạn có chắc muốn xóa biến thể này?')) {
         fetch(`/api/product/variant/${variantId}`, {
@@ -1148,12 +1148,12 @@ function deleteVariant(variantId) {
     }
 }
 
-// Cập nhật số lượng biến thể đã chọn
+
 function updateSelectedCount() {
     const selectedVariants = document.querySelectorAll('.variant-checkbox:checked');
     const count = selectedVariants.length;
 
-    // Cập nhật text của nút áp dụng
+    
     const applyBtn = document.getElementById('apply-bulk-action');
     if (applyBtn) {
         if (count > 0) {
@@ -1166,7 +1166,7 @@ function updateSelectedCount() {
     }
 }
 
-// Kiểm tra trùng combination khi chọn màu/size
+
 function onVariantSelectChange() {
     const colorId = document.getElementById('variantColor').value;
     const sizeId = document.getElementById('variantSize').value;
@@ -1188,12 +1188,12 @@ function onVariantSelectChange() {
     }
 }
 
-// Khởi tạo xử lý category tree
+
 function initCategoryTree() {
-    // Đếm số lượng categories đã chọn
+    
     updateCategoryCount();
 
-    // Thêm event listener cho tất cả checkboxes
+    
     const categoryCheckboxes = document.querySelectorAll('.category-checkbox');
     categoryCheckboxes.forEach(checkbox => {
         checkbox.addEventListener('change', function () {
@@ -1202,11 +1202,11 @@ function initCategoryTree() {
         });
     });
 
-    // Hiển thị các danh mục con nếu có category được chọn
+    
     showSelectedCategoryChildren();
 }
 
-// Cập nhật số lượng categories đã chọn
+
 function updateCategoryCount() {
     const checkedBoxes = document.querySelectorAll('.category-checkbox:checked');
     const countElement = document.getElementById('category-count');
@@ -1215,7 +1215,7 @@ function updateCategoryCount() {
     }
 }
 
-// Xử lý toggle category
+
 function handleCategoryToggle(checkbox) {
     const categoryId = checkbox.value;
     const childrenContainer = document.getElementById('children-' + categoryId);
@@ -1225,7 +1225,7 @@ function handleCategoryToggle(checkbox) {
             childrenContainer.style.display = 'block';
         } else {
             childrenContainer.style.display = 'none';
-            // Bỏ chọn tất cả category con
+            
             const childCheckboxes = childrenContainer.querySelectorAll('.category-checkbox');
             childCheckboxes.forEach(child => {
                 child.checked = false;
@@ -1234,7 +1234,7 @@ function handleCategoryToggle(checkbox) {
     }
 }
 
-// Hiển thị các danh mục con nếu có category được chọn
+
 function showSelectedCategoryChildren() {
     const checkedBoxes = document.querySelectorAll('.category-checkbox:checked');
     checkedBoxes.forEach(checkbox => {
@@ -1246,7 +1246,7 @@ function showSelectedCategoryChildren() {
     });
 }
 
-// Function để toggle hiển thị danh mục con (được gọi từ HTML)
+
 function toggleChildren(element, childrenId) {
     const childrenElement = document.getElementById(childrenId);
     const icon = element.querySelector('i');
@@ -1300,14 +1300,14 @@ function getMissingVariants(allColors, allSizes, existingVariants) {
             if (!exists) {
                 missing.push({ color, size });
             }
-            console.log('missing ', missing);
+            
 
         });
     });
     return missing;
 }
 
-// Khi nhấn nút Thêm biến thể
+
 const btnAddVariant = document.getElementById('btn-add-variant');
 if (btnAddVariant) {
     btnAddVariant.addEventListener('click', function () {
@@ -1316,7 +1316,7 @@ if (btnAddVariant) {
             alert('Đã tạo tất cả biến thể!');
             return;
         }
-        console.log(missing);
+        
 
         initSelectBoxes(missing);
         const modal = new bootstrap.Modal(document.getElementById('addVariantModal'));
@@ -1327,22 +1327,22 @@ function initSelectBoxes(missingVariantsData) {
     missingVariants = missingVariantsData;
 
     populateColorSelect(missingVariants);
-    populateSizeSelect(missingVariants); // Gọi lúc chưa chọn gì
+    populateSizeSelect(missingVariants); 
 
-    // Gán sự kiện cho colorSelect
+    
     document.getElementById('colorSelect').addEventListener('change', () => {
         const selectedColorId = document.getElementById('colorSelect').value;
         if (selectedColorId) {
-            // Lọc size theo color
+            
             const filtered = missingVariants.filter(v => v.color.colorId == selectedColorId);
             populateSizeSelect(filtered);
         } else {
-            // Hiển thị toàn bộ kích cỡ
+            
             populateSizeSelect(missingVariants);
         }
     });
 
-    // Gán lại listener size nếu bạn cần làm gì đó khi chọn size (tuỳ ý)
+    
 }
 
 function populateColorSelect(variants) {
@@ -1379,7 +1379,7 @@ function populateSizeSelect(variants) {
     });
 }
 
-// Xử lý submit form thêm biến thể
+
 const addVariantForm = document.getElementById('addVariantForm');
 if (addVariantForm) {
     addVariantForm.addEventListener('submit', function (e) {
@@ -1413,7 +1413,7 @@ if (addVariantForm) {
     });
 }
 
-// Gửi từng biến thể mới lên backend
+
 function submitNewVariants(formDataList) {
     const productId = window.productId;
     let successCount = 0;
@@ -1446,19 +1446,19 @@ function submitNewVariants(formDataList) {
     sendNext(0);
 }
 
-// Lấy danh sách SKU hiện có để kiểm tra trùng
+
 function getAllVariantSKUs() {
-    // Giả sử biến existingVariants đã có trên trang (từ Thymeleaf hoặc fetch API)
+    
     if (window.existingVariants && Array.isArray(window.existingVariants)) {
         return window.existingVariants.map(v => v.sku ? v.sku.toLowerCase() : '').filter(Boolean);
     }
-    // Nếu chưa có, trả về mảng rỗng
+    
     return [];
 }
 
-// Xử lý nút Thêm biến thể mới
+
 document.querySelector('#addVariantBtn').addEventListener('click', async function () {
-    // Lấy dữ liệu từ form
+    
     const productId = document.querySelector('input[name="productId"]').value;
     const name = document.getElementById('variantName2').value.trim();
     const sku = document.getElementById('variantSku2').value.trim();
@@ -1475,7 +1475,7 @@ document.querySelector('#addVariantBtn').addEventListener('click', async functio
     const errorDiv = document.querySelector('#addVariantModal #variant-error');
     if (errorDiv) errorDiv.textContent = '';
 
-    // Validate
+    
     let error = '';
     if (!name || !sku || !colorId || !sizeId || !price || !quantity || files.length === 0) {
         error = 'Vui lòng nhập đầy đủ thông tin và chọn ít nhất 1 ảnh!';
@@ -1488,7 +1488,7 @@ document.querySelector('#addVariantBtn').addEventListener('click', async functio
     } else if (files.length > 5) {
         error = 'Chỉ được chọn tối đa 5 ảnh!';
     } else {
-        // Kiểm tra định dạng ảnh
+        
         for (let file of files) {
             const ext = file.name.split('.').pop().toLowerCase();
             if (!['jpg', 'jpeg', 'png', 'gif'].includes(ext)) {
@@ -1497,20 +1497,20 @@ document.querySelector('#addVariantBtn').addEventListener('click', async functio
             }
         }
     }
-    // Kiểm tra trùng SKU
+    
     const allSKUs = getAllVariantSKUs();
     if (allSKUs.includes(sku.toLowerCase())) {
         error = 'SKU đã tồn tại, vui lòng nhập SKU khác!';
     }
     if (error) {
-        console.log(error);
+        
 
         if (errorDiv) errorDiv.textContent = error;
         else alert(error);
         return;
     }
 
-    // Chuẩn bị dữ liệu gửi đi
+    
     const formData = new FormData();
     formData.append('productId', productId);
     formData.append('name', name);
@@ -1525,12 +1525,12 @@ document.querySelector('#addVariantBtn').addEventListener('click', async functio
     formData.append('quantityInStock', quantity);
     formData.append('isActive', isActive);
 
-    // Hiển thị loading
+    
     const updateBtn = document.getElementById('addVariantBtn');
     const originalText = updateBtn.innerHTML;
     updateBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Đang cập nhật...';
     updateBtn.disabled = true;
-    // Gửi lên backend
+    
     try {
         const res = await fetch('/api/product/variant/add', {
             method: 'POST',
@@ -1571,7 +1571,7 @@ document.querySelector('#addVariantBtn').addEventListener('click', async functio
     }
 });
 
-// ========== Render danh sách biến thể động qua API ========== //
+
 
 function fetchAndRenderVariants() {
     const productId = document.querySelector('input[name="productId"]').value;
@@ -1622,20 +1622,20 @@ function fetchAndRenderVariants() {
 }
 
 function attachVariantRowEvents() {
-    // Sửa biến thể
+    
     document.querySelectorAll('.btn-edit-variant').forEach(button => {
         button.addEventListener('click', function () {
             const variantId = this.dataset.variantId;
             const productId = this.dataset.productId;
-            // Reset form và ảnh
+            
             resetVariantFormGeneric('variant');
-            // Gọi API để lấy thông tin biến thể
+            
             fetch(`/api/product/variant/${variantId}`)
                 .then(response => response.json())
                 .then(json => {
                     if (json.status === 'ok' && json.data && json.data.variant) {
                         const v = json.data.variant;
-                        // Fill các trường cơ bản
+                        
                         document.getElementById('variantId').value = v.variantId || '';
                         document.getElementById('variantName').value = v.name || '';
                         document.getElementById('variantSku').value = v.sku || '';
@@ -1658,7 +1658,7 @@ function attachVariantRowEvents() {
                 .catch(error => console.error('Error fetching variant:', error));
         });
     });
-    // Xóa biến thể
+    
     document.querySelectorAll('.btn-delete-variant').forEach(button => {
         button.addEventListener('click', function () {
             const variantId = this.dataset.variantId;
@@ -1683,17 +1683,17 @@ function attachVariantRowEvents() {
             }
         });
     });
-    // Gắn lại các event khác nếu cần (checkbox, bulk action...)
-    // ...
+    
+    
 }
 
-// Gọi hàm này khi trang load và sau khi thêm/sửa/xóa biến thể
+
 
 document.addEventListener('DOMContentLoaded', function () {
     fetchAndRenderVariants();
 });
 
-// Hiển thị toast notification
+
 function showToast(message, type = 'info') {
     const toastContainer = document.getElementById('toast-container') || createToastContainer();
     
@@ -1716,13 +1716,13 @@ function showToast(message, type = 'info') {
     const bsToast = new bootstrap.Toast(toast);
     bsToast.show();
     
-    // Tự động xóa toast sau khi ẩn
+    
     toast.addEventListener('hidden.bs.toast', () => {
         toast.remove();
     });
 }
 
-// Tạo toast container nếu chưa có
+
 function createToastContainer() {
     const container = document.createElement('div');
     container.id = 'toast-container';

@@ -89,14 +89,15 @@ public class ReturnRequest {
     @JoinColumn(name = "processed_by")
     private Employee processedBy;
 
-    @Column(name = "completed_date")
-    private LocalDateTime completedDate;
-
     @OneToMany(mappedBy = "returnRequest", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<ReturnRequestItem> returnRequestItems;
 
     public enum ReturnStatus {
-        pending, approved, rejected, completed, cancelled
+        pending,    
+        approved,   
+        completed,  
+        rejected,    
+        canceled    
     }
 
     public enum ReturnType {

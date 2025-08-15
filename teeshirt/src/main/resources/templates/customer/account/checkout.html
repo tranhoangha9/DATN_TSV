@@ -135,16 +135,16 @@
       <script src="/js/address-data.js"></script>
       <script src="/customer_js/account_js/account.js"></script>
       <script>
-        // Initialize checkout form
+        
         document.addEventListener("DOMContentLoaded", function () {
-          // Load provinces
+          
           const provinceSelect = document.getElementById("province");
           const wardSelect = document.getElementById("ward");
 
           if (provinceSelect) {
             populateProvinceSelect(provinceSelect);
 
-            // Add event listener for province change
+            
             provinceSelect.addEventListener("change", function () {
               populateWardSelect(wardSelect, this.value);
             });

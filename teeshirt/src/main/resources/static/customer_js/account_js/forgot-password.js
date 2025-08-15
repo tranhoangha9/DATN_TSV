@@ -17,7 +17,7 @@ function getForgotPassword() {
             if(data.status === "ok") {
                 alert(data.message)
             }
-            console.log(data);
+            
         })
         .catch(error => console.error('Lỗi:', error));
 }

@@ -38,7 +38,7 @@ public class AdminProductController {
             @RequestParam(name = "size", defaultValue = "10") int size,
             Model model) {
         
-        // Kiểm tra quyền admin
+        
         if (!SecurityUtils.isAdmin()) {
             return "redirect:/admin/order/counter-sale";
         }
@@ -61,16 +61,16 @@ public class AdminProductController {
         return "admin/product/product-management";
     }
 
-    // @GetMapping("/{id}")
-    // public String getProductDetail(@RequestParam("id") Long id, Model model) {
-    // ProductDTO product = productService.getProductById(id);
-    // if (product == null) {
-    // model.addAttribute("error", "Product not found");
-    // return "admin/error";
-    // }
-    // model.addAttribute("product", product);
-    // return "admin/product/product-detail";
-    // }
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
 
     @GetMapping("/detail/{id}")
     public String showProductDetail(@PathVariable Long id, Model model) {
@@ -95,11 +95,11 @@ public class AdminProductController {
             @RequestParam(value = "selectedCategories", required = false) List<Long> selectedCategoryIds,
             RedirectAttributes redirectAttributes) {
         try {
-            // Cập nhật danh mục sản phẩm
+            
             if (selectedCategoryIds != null && !selectedCategoryIds.isEmpty()) {
                 productService.updateProductCategories(productDTO.getProductId(), selectedCategoryIds);
             } else {
-                // Nếu không có danh mục nào được chọn, xóa tất cả danh mục hiện tại
+                
                 productService.updateProductCategories(productDTO.getProductId(), new ArrayList<>());
             }
 
@@ -151,20 +151,20 @@ public class AdminProductController {
             @RequestParam("thumbnail") MultipartFile thumbnail,
             RedirectAttributes redirectAttributes) {
         try {
-            // 1. Lưu sản phẩm
+            
             ProductDTO savedProduct = productService.createProduct(productDTO);
-            // 2. Lưu danh mục
+            
             if (selectedCategoryIds != null && !selectedCategoryIds.isEmpty()) {
                 productService.updateProductCategories(savedProduct.getProductId(), selectedCategoryIds);
             }
-            // 3. Upload ảnh thumbnail
+            
             if (thumbnail != null && !thumbnail.isEmpty()) {
                 productService.uploadProductImages(savedProduct.getProductId(), new MultipartFile[] { thumbnail });
             }
             redirectAttributes.addFlashAttribute("success", "Thêm sản phẩm thành công!");
             return "redirect:/admin/product/detail/" + savedProduct.getProductId();
         } catch (Exception e) {
-            // Log chi tiết lỗi
+            
             System.err.println("Lỗi khi thêm sản phẩm: " + e.getMessage());
             e.printStackTrace();
             redirectAttributes.addFlashAttribute("error", "Có lỗi xảy ra: " + e.getMessage());

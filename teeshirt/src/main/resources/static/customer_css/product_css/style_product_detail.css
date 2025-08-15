@@ -41,7 +41,9 @@
 /*
   Thông tin sản phẩm: box trắng, bo góc, bóng nhẹ
 */
-
+.product-info {
+  text-align: left;
+} 
 .product-title {
   font-size: 2rem;
   margin-bottom: 15px;

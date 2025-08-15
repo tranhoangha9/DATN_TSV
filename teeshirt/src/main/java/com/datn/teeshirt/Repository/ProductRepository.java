@@ -14,29 +14,29 @@ import com.datn.teeshirt.Entity.Product;
 
 @Repository
 public interface ProductRepository extends JpaRepository<Product, Long> {
-        // Lấy tất cả sản phẩm đang hoạt động (status = true)
+        
         @Query("SELECT p FROM Product p WHERE p.status = true")
         Page<Product> findAllActive(Pageable pageable);
 
-        // Tìm kiếm sản phẩm theo tên, mô tả, danh mục
+        
         @Query("SELECT p FROM Product p WHERE p.status = true AND (LOWER(p.name) LIKE LOWER(CONCAT('%', :keyword, '%')) OR LOWER(p.description) LIKE LOWER(CONCAT('%', :keyword, '%')))")
         List<Product> search(@Param("keyword") String keyword);
 
-        // Tìm kiếm sản phẩm theo tên, mô tả, danh mục
+        
         @Query("SELECT p FROM Product p WHERE p.status = true AND (LOWER(p.name) LIKE LOWER(CONCAT('%', :keyword, '%')) OR LOWER(p.description) LIKE LOWER(CONCAT('%', :keyword, '%')))")
         Page<Product> search2(@Param("keyword") String keyword, Pageable pageable);
 
-        // Lọc sản phẩm theo danh mục, giá, trạng thái
+        
         @Query("SELECT p FROM Product p WHERE (:status IS NULL OR p.status = :status) AND (:minPrice IS NULL OR p.basePrice >= :minPrice) AND (:maxPrice IS NULL OR p.basePrice <= :maxPrice)")
         Page<Product> filter(@Param("categoryId") Long categoryId, @Param("status") Boolean status,
                         @Param("minPrice") BigDecimal minPrice, @Param("maxPrice") BigDecimal maxPrice,
                         Pageable pageable);
 
-        // Lấy sản phẩm mới nhất
+        
         @Query("SELECT p FROM Product p WHERE p.status = true ORDER BY p.createdAt DESC")
         List<Product> findLatestProducts(Pageable pageable);
 
-        // Lấy sản phẩm giảm giá (có discountPrice khác null và nhỏ hơn price)
+        
         @Query("SELECT p FROM Product p JOIN p.variants v WHERE v.discountPrice IS NOT NULL AND v.discountPrice < v.price AND p.status = true")
         List<Product> findDiscountedProducts(Pageable pageable);
 
@@ -79,7 +79,7 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
                         @Param("maxPrice") BigDecimal maxPrice,
                         Pageable pageable);
 
-        // Tìm sản phẩm cùng danh mục (không bao gồm sản phẩm hiện tại)
+        
         @Query("SELECT DISTINCT p FROM Product p " +
                         "JOIN p.productCategories pc " +
                         "WHERE pc.category.categoryId = :categoryId " +
@@ -89,25 +89,25 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
                         @Param("categoryId") Long categoryId,
                         @Param("currentProductId") Long currentProductId);
 
-        // Lấy tất cả sản phẩm hoạt động (không bao gồm sản phẩm hiện tại) - để random ở
-        // Java
+        
+        
         @Query("SELECT p FROM Product p WHERE p.status = true AND p.productId != :currentProductId")
         List<Product> findAllActiveExcludingCurrent(@Param("currentProductId") Long currentProductId);
 
-        // ========== FRONTEND REPOSITORY METHODS ==========
         
-        // Lấy sản phẩm mới nhất theo thời gian tạo
+        
+        
         @Query("SELECT p FROM Product p WHERE p.status = true ORDER BY p.createdAt DESC")
         List<Product> findTopByOrderByCreatedAtDesc(Pageable pageable);
         
-        // Lấy sản phẩm theo danh mục
+        
         @Query("SELECT DISTINCT p FROM Product p " +
                "JOIN p.productCategories pc " +
                "WHERE pc.category.categoryId = :categoryId " +
                "AND p.status = true")
         List<Product> findByCategoryId(@Param("categoryId") Long categoryId, Pageable pageable);
         
-        // Đếm số sản phẩm trong danh mục
+        
         @Query("SELECT COUNT(DISTINCT p) FROM Product p " +
                "JOIN p.productCategories pc " +
                "WHERE pc.category.categoryId = :categoryId " +

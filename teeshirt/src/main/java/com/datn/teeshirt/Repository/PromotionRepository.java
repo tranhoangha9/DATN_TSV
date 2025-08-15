@@ -18,12 +18,12 @@ public interface PromotionRepository extends JpaRepository<Promotion, Long> {
     @EntityGraph(attributePaths = "promotionProducts")
     org.springframework.data.domain.Page<Promotion> findByNameContainingIgnoreCase(String name, org.springframework.data.domain.Pageable pageable);
     
-    // Check if promotion with given name exists and is active
+    
     boolean existsByNameIgnoreCaseAndIsActiveTrue(String name);
     
-    // Check if promotion with given name exists and is active (excluding specific promotion)
+    
     boolean existsByNameIgnoreCaseAndIsActiveTrueAndPromotionIdNot(String name, Long promotionId);
     
-    // Count active promotions
+    
     long countByIsActiveTrue();
 } 

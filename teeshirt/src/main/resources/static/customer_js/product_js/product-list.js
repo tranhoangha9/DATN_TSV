@@ -1,31 +1,31 @@
-// Product List Filter JavaScript
+
 document.addEventListener('DOMContentLoaded', function() {
     initializeFilters();
     attachFilterEvents();
     attachPaginationEvents();
     attachSortingEvents();
-    checkWishlistStatus(); // Kiểm tra trạng thái wishlist khi trang load
+    checkWishlistStatus(); 
 });
 
-// Khởi tạo các bộ lọc
+
 function initializeFilters() {
-    // Chỉ cho phép chọn 1 danh mục
+    
     initializeSingleSelectFilter('categoryId');
     
-    // Chỉ cho phép chọn 1 size
+    
     initializeSingleSelectFilter('sizeId');
     
-    // Màu sắc có thể chọn nhiều (không cần xử lý đặc biệt)
+    
 }
 
-// Khởi tạo filter chỉ chọn 1 giá trị (cho category và size)
+
 function initializeSingleSelectFilter(filterName) {
     const filterInputs = document.querySelectorAll(`input[name="${filterName}"]`);
     if (filterInputs.length > 0) {
         filterInputs.forEach(function(input) {
             input.addEventListener('change', function() {
                 if (this.checked) {
-                    // Bỏ chọn tất cả các input khác cùng name
+                    
                     filterInputs.forEach(function(otherInput) {
                         if (otherInput !== input) {
                             otherInput.checked = false;
@@ -37,7 +37,7 @@ function initializeSingleSelectFilter(filterName) {
     }
 }
 
-// Gắn sự kiện cho các filter inputs
+
 function attachFilterEvents() {
     const filterForm = document.getElementById('filterForm');
     
@@ -45,7 +45,7 @@ function attachFilterEvents() {
         const filterInputs = filterForm.querySelectorAll('input[type="checkbox"], input[type="radio"], select');
         
         filterInputs.forEach((input) => {
-            // Tránh gắn sự kiện trùng lặp
+            
             if (!input.hasAttribute('data-filter-attached')) {
                 input.addEventListener('change', function() {
                     submitFilterAjax();
@@ -72,7 +72,7 @@ function attachPaginationEvents() {
     });
 }
 
-// Gắn sự kiện cho sorting
+
 function attachSortingEvents() {
     const sortSelect = document.getElementById('sortSelect');
     if (sortSelect) {
@@ -82,36 +82,36 @@ function attachSortingEvents() {
     }
 }
 
-// Gửi AJAX request cho filter
+
 function submitFilterAjax(customPage) {
     const filterForm = document.getElementById('filterForm');
     if (!filterForm) return;
 
-    // Tạo FormData từ form
+    
     const formData = new FormData(filterForm);
     const params = new URLSearchParams();
 
-    // Thêm sort value
+    
     const sortSelect = document.getElementById('sortSelect');
     const sortValue = sortSelect ? sortSelect.value : 'default';
     params.append('sort', sortValue);
 
-    // Thêm tất cả form data vào params
+    
     for (const [key, value] of formData.entries()) {
         params.append(key, value);
     }
 
-    // Thêm page nếu có
+    
     if (customPage !== undefined && customPage !== null) {
         params.set('page', customPage);
     }
 
     const url = '/product/filter?' + params.toString();
 
-    // Hiển thị loading indicator
+    
     showLoadingIndicator();
 
-    // Gửi AJAX request
+    
     fetch(url, {
         method: 'GET',
         headers: {
@@ -126,7 +126,7 @@ function submitFilterAjax(customPage) {
         return response.text();
     })
     .then(html => {
-        // Cập nhật nội dung product list
+        
         const productListContainer = document.getElementById('product-list-container');
         if (productListContainer) {
             productListContainer.innerHTML = html;
@@ -143,15 +143,15 @@ function submitFilterAjax(customPage) {
     });
 }
 
-// Hiển thị loading indicator
+
 function showLoadingIndicator() {
     const productListContainer = document.getElementById('product-list-container');
     if (productListContainer) {
-        // Chỉ làm mờ phần danh sách sản phẩm, không ảnh hưởng filter
+        
         productListContainer.style.opacity = '0.5';
         productListContainer.style.pointerEvents = 'none';
         
-        // Thêm loading overlay chỉ cho product list
+        
         let loadingOverlay = productListContainer.querySelector('.loading-overlay');
         if (!loadingOverlay) {
             loadingOverlay = document.createElement('div');
@@ -182,14 +182,14 @@ function showLoadingIndicator() {
     }
 }
 
-// Ẩn loading indicator
+
 function hideLoadingIndicator() {
     const productListContainer = document.getElementById('product-list-container');
     if (productListContainer) {
         productListContainer.style.opacity = '1';
         productListContainer.style.pointerEvents = 'auto';
         
-        // Ẩn loading overlay
+        
         const loadingOverlay = productListContainer.querySelector('.loading-overlay');
         if (loadingOverlay) {
             loadingOverlay.style.display = 'none';
@@ -197,25 +197,25 @@ function hideLoadingIndicator() {
     }
 }
 
-// Reset tất cả filters
+
 function resetAllFilters() {
     const filterForm = document.getElementById('filterForm');
     if (filterForm) {
-        // Reset form
+        
         filterForm.reset();
         
-        // Reset sort select
+        
         const sortSelect = document.getElementById('sortSelect');
         if (sortSelect) {
             sortSelect.value = 'default';
         }
         
-        // Gửi AJAX để load lại danh sách
+        
         submitFilterAjax();
     }
 }
 
-// Kiểm tra xem có filter nào được chọn không
+
 function hasActiveFilters() {
     const filterForm = document.getElementById('filterForm');
     if (!filterForm) return false;
@@ -226,7 +226,7 @@ function hasActiveFilters() {
     return checkedInputs.length > 0 || selectedSelects.length > 0;
 }
 
-// Toggle wishlist cho sản phẩm trong danh sách
+
 async function toggleWishlistProduct(element, event) {
     event.preventDefault();
     const productId = element.dataset.productId;
@@ -250,7 +250,7 @@ async function toggleWishlistProduct(element, event) {
     } catch (error) {}
 }
 
-// Kiểm tra trạng thái wishlist cho tất cả sản phẩm
+
 async function checkWishlistStatus() {
     try {
         const wishlistButtons = document.querySelectorAll('.btn-addwish-b2');
@@ -271,7 +271,7 @@ async function checkWishlistStatus() {
     } catch (error) {}
 }
 
-// Hàm hiển thị toast thông báo
+
 function showToast(message, type = 'success') {
     let toast = document.getElementById('custom-toast');
     if (!toast) {
@@ -297,7 +297,7 @@ function showToast(message, type = 'success') {
     }, 1800);
 }
 
-// Export functions for external use (nếu cần)
+
 window.productListFilter = {
     submitFilter: submitFilterAjax,
     resetFilters: resetAllFilters,

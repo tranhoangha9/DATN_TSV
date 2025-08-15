@@ -79,7 +79,7 @@ public class Product {
     @Column(name = "updated_at")
     private LocalDateTime updatedAt;
     
-    // Helper method để lấy danh sách categories
+    
     public List<Category> getCategories() {
         if (productCategories == null) {
             return new ArrayList<>();

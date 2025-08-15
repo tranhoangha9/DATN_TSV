@@ -4,8 +4,8 @@ import com.datn.teeshirt.Controller.ResponseObject;
 import com.datn.teeshirt.DTO.OrderCreateRequestDTO;
 import com.datn.teeshirt.Entity.Customer;
 import com.datn.teeshirt.Entity.Order;
+import com.datn.teeshirt.Security.CustomerUserDetailsService;
 import com.datn.teeshirt.Service.OrderService;
-import com.datn.teeshirt.Security.CustomUserDetailsService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
@@ -24,22 +24,22 @@ public class CustomerOrderController {
     private OrderService orderService;
     
     @Autowired
-    private CustomUserDetailsService customUserDetailsService;
+    private CustomerUserDetailsService customUserDetailsService;
 
-    // Tạo đơn hàng mới cho customer
+    
     @PostMapping
     public ResponseEntity<ResponseObject> createOrder(@RequestBody OrderCreateRequestDTO orderDTO, Authentication authentication) {
         try {
-            // Lấy thông tin customer từ authentication
+            
             Customer currentCustomer = customUserDetailsService.getCustomerInfo();
             if (currentCustomer == null) {
                 return ResponseEntity.ok(new ResponseObject("false", "Không tìm thấy thông tin khách hàng", null));
             }
             
-            // Tạo đơn hàng từ DTO
+            
             Order createdOrder = orderService.createOrderFromDTO(orderDTO, currentCustomer);
             
-            // Tạo response DTO để tránh circular reference
+            
             Map<String, Object> orderResponse = new HashMap<>();
             orderResponse.put("orderId", createdOrder.getOrderId());
             orderResponse.put("status", createdOrder.getStatus());
@@ -57,7 +57,7 @@ public class CustomerOrderController {
         }
     }
 
-    // Lấy danh sách đơn hàng của customer
+    
     @GetMapping
     public ResponseEntity<ResponseObject> getCustomerOrders(Authentication authentication) {
         try {
@@ -67,7 +67,7 @@ public class CustomerOrderController {
             }
             
             var orders = orderService.getOrdersByCustomerId(currentCustomer.getCustomerId());
-            // Tạo response DTO để tránh circular reference
+            
             List<Map<String, Object>> orderResponses = orders.stream()
                     .map(order -> {
                         Map<String, Object> orderResponse = new HashMap<>();
@@ -85,7 +85,7 @@ public class CustomerOrderController {
         }
     }
 
-    // Lấy chi tiết đơn hàng của customer
+    
     @GetMapping("/{orderId}")
     public ResponseEntity<ResponseObject> getOrderDetail(@PathVariable Long orderId, Authentication authentication) {
         try {
@@ -97,12 +97,12 @@ public class CustomerOrderController {
             Order order = orderService.getOrderById(orderId)
                     .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy đơn hàng"));
             
-            // Kiểm tra xem đơn hàng có thuộc về customer này không
+            
             if (!order.getCustomer().getCustomerId().equals(currentCustomer.getCustomerId())) {
                 return ResponseEntity.ok(new ResponseObject("false", "Bạn không có quyền xem đơn hàng này", null));
             }
             
-            // Tạo response DTO để tránh circular reference
+            
             Map<String, Object> orderResponse = new HashMap<>();
             orderResponse.put("orderId", order.getOrderId());
             orderResponse.put("status", order.getStatus());
@@ -119,7 +119,7 @@ public class CustomerOrderController {
         }
     }
 
-    // Hủy đơn hàng
+    
     @PostMapping("/{orderId}/cancel")
     public ResponseEntity<ResponseObject> cancelOrder(@PathVariable Long orderId, Authentication authentication) {
         try {
@@ -131,12 +131,12 @@ public class CustomerOrderController {
             Order order = orderService.getOrderById(orderId)
                     .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy đơn hàng"));
             
-            // Kiểm tra xem đơn hàng có thuộc về customer này không
+            
             if (!order.getCustomer().getCustomerId().equals(currentCustomer.getCustomerId())) {
                 return ResponseEntity.ok(new ResponseObject("false", "Bạn không có quyền hủy đơn hàng này", null));
             }
             
-            // Hủy đơn hàng
+            
             orderService.cancelOrder(orderId, "Hủy bởi khách hàng");
             
             return ResponseEntity.ok(new ResponseObject("ok", "Hủy đơn hàng thành công", null));

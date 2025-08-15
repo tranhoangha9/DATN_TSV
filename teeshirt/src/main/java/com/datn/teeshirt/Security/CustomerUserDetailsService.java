@@ -4,6 +4,8 @@ import java.util.Collections;
 import java.util.Optional;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.User;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
@@ -30,5 +32,14 @@ public class CustomerUserDetailsService implements UserDetailsService {
                     Collections.singletonList(new org.springframework.security.core.authority.SimpleGrantedAuthority("ROLE_CUSTOMER")));
         }
         throw new UsernameNotFoundException("Không tìm thấy tài khoản khách hàng với email: " + email);
+    }
+
+    public Customer getCustomerInfo() {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth == null || !auth.isAuthenticated() || auth.getPrincipal().equals("anonymousUser")) {
+            return null;
+        }
+        String email = auth.getName();
+        return customerService.findByEmail(email).orElse(null);
     }
 } 

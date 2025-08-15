@@ -57,13 +57,6 @@
                       >Xem chi tiết</a
                     >
                     <button
-                      class="btn btn-success btn-sm flex-fill wishlist-btn btn-add-cart"
-                      th:if="${item.product.variants != null and !item.product.variants.isEmpty()}"
-                      th:attr="data-variant-id=${item.product.variants[0].variantId}"
-                    >
-                      Thêm vào giỏ
-                    </button>
-                    <button
                       class="btn btn-outline-danger btn-sm flex-fill wishlist-btn btn-remove-wishlist"
                       th:attr="data-product-id=${item.product.productId}"
                     >
@@ -90,7 +83,7 @@
     </main>
     <th:block th:fragment="scripts">
       <script>
-        // Hàm cập nhật badge cart
+        
         function updateCartBadge() {
           fetch("/api/cart")
             .then((res) => res.json())
@@ -102,13 +95,13 @@
               }
             });
         }
-        // Hàm cập nhật badge wishlist (tìm icon trái tim trong header)
+        
         function updateWishlistBadge() {
           fetch("/account/wishlist/list")
             .then((res) => res.json())
             .then((data) => {
               const count = data.length;
-              // Tìm icon trái tim trong header
+              
               const header = document.getElementById("main-header");
               if (header) {
                 const heartIcon = header.querySelector(".fa-heart");
@@ -119,7 +112,7 @@
               }
             });
         }
-        // Hàm show toast
+        
         function showAlert(message, type = "success") {
           let alert = document.createElement("div");
           alert.className = `alert alert-${type} position-fixed top-0 end-0 m-3 fade show`;
@@ -131,7 +124,7 @@
             setTimeout(() => alert.remove(), 300);
           }, 1500);
         }
-        // Hàm mở minicart
+        
         function openMiniCart() {
           const offcanvas = document.getElementById("offcanvasCart");
           if (offcanvas) {
@@ -141,9 +134,9 @@
           }
         }
         document.addEventListener("DOMContentLoaded", function () {
-          // Cập nhật badge wishlist khi vào trang
+          
           updateWishlistBadge();
-          // Thêm vào giỏ hàng
+          
           document.querySelectorAll(".btn-add-cart").forEach(function (btn) {
             btn.addEventListener("click", function () {
               const variantId = btn.getAttribute("data-variant-id");
@@ -174,7 +167,7 @@
                 });
             });
           });
-          // Xóa khỏi wishlist (nếu có logic động)
+          
           document
             .querySelectorAll(".btn-remove-wishlist")
             .forEach(function (btn) {

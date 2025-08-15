@@ -78,10 +78,10 @@ public class AccountController {
     public String accountPage(Model model) {
         Customer currentCustomer = customUserDetailsService.getCustomerInfo();
         if (currentCustomer != null) {
-            // Load customer addresses
+            
             List<CustomerAddress> addresses = customerAddressService.findByCustomerId(currentCustomer.getCustomerId());
             
-            // Populate full address for each address
+            
             for (CustomerAddress address : addresses) {
                 String fullAddress = addressService.buildFullAddress(
                     address.getSpecificAddress(),
@@ -115,12 +115,12 @@ public class AccountController {
                 return ResponseEntity.badRequest().body(response);
             }
 
-            // Tạo tên file unique
+            
             String originalFileName = file.getOriginalFilename();
             String extension = originalFileName.substring(originalFileName.lastIndexOf("."));
             String fileName = UUID.randomUUID().toString() + extension;
 
-            // Đường dẫn lưu file
+            
             Path uploadPath = Paths.get("src/main/resources/static/images/avatars");
             if (!Files.exists(uploadPath)) {
                 Files.createDirectories(uploadPath);
@@ -129,7 +129,7 @@ public class AccountController {
             Path filePath = uploadPath.resolve(fileName);
             Files.copy(file.getInputStream(), filePath, StandardCopyOption.REPLACE_EXISTING);
 
-            // Cập nhật database
+            
             String avatarUrl = "/images/avatars/" + fileName;
             currentCustomer.setAvatarUrl(avatarUrl);
             customerService.save(currentCustomer);
@@ -144,7 +144,7 @@ public class AccountController {
         }
     }
 
-    // API: Lấy thông tin khách hàng hiện tại (DTO)
+    
     @GetMapping("/info")
     @ResponseBody
     public ResponseEntity<?> getCurrentCustomerInfo() {
@@ -156,7 +156,7 @@ public class AccountController {
         return ResponseEntity.ok(dto);
     }
 
-    // API: Lấy danh sách địa chỉ của khách hàng hiện tại (DTO)
+    
     @GetMapping("/address/list")
     @ResponseBody
     public ResponseEntity<ResponseObject> getCurrentCustomerAddresses() {
@@ -169,7 +169,7 @@ public class AccountController {
         return ResponseEntity.ok(new ResponseObject("ok", "Tìm thấy thông tin khách hàng", dtos));
     }
 
-    // API: Lấy danh sách địa chỉ của customer theo customerId (DTO)
+    
     @GetMapping("/address/list/{customerId}")
     @ResponseBody
     public ResponseEntity<?> getCustomerAddressesById(@PathVariable("customerId") Long customerId) {
@@ -177,7 +177,7 @@ public class AccountController {
         return ResponseEntity.ok(dtos);
     }
 
-    // API: Thêm địa chỉ mới (dùng DTO)
+    
     @PostMapping("/address/add")
     @ResponseBody
     public ResponseEntity<ResponseObject> addAddressDTO(@ModelAttribute CustomerAddressDTO dto) {
@@ -192,7 +192,7 @@ public class AccountController {
 
     }
 
-    // API: Sửa địa chỉ (dùng DTO)
+    
     @PutMapping("/address/update-dto/{id}")
     @ResponseBody
     public ResponseEntity<?> updateAddressDTO(@PathVariable("id") Long addressId,
@@ -201,7 +201,7 @@ public class AccountController {
         if (address == null) {
             return ResponseEntity.ok(new ResponseObject("false", "Không tìm thấy địa chỉ", null));
         }
-        // Cập nhật các trường từ DTO
+        
         address.setName(dto.getName());
         address.setPhone(dto.getPhone());
         address.setProvinceId(dto.getProvinceId());
@@ -211,7 +211,7 @@ public class AccountController {
         return ResponseEntity.ok(new ResponseObject("ok", "Cập nhật địa chỉ thành công", null));
     }
 
-    // API: Xóa địa chỉ (giữ nguyên)
+    
     @DeleteMapping("/address/{id}")
     @ResponseBody
     public ResponseEntity<Map<String, Object>> deleteAddress(@PathVariable("id") Long addressId) {
@@ -240,7 +240,7 @@ public class AccountController {
         return "customer/account/forgot-password";
     }
 
-    // API: Lấy tất cả đơn hàng
+    
     @GetMapping("/orders")
     @ResponseBody
     public ResponseEntity<ResponseObject> getAllOrders() {
@@ -250,7 +250,7 @@ public class AccountController {
         }
 
         List<Order> orders = orderService.getOrdersByCustomerId(currentCustomer.getCustomerId());
-        // Convert to DTO to avoid circular reference
+        
         List<Map<String, Object>> orderResponses = orders.stream()
                 .map(order -> {
                     Map<String, Object> orderResponse = new HashMap<>();
@@ -259,7 +259,7 @@ public class AccountController {
                     orderResponse.put("finalAmount", order.getFinalAmount());
                     orderResponse.put("createdAt", order.getCreatedAt());
                     
-                    // Thêm orderItems để tính số lượng
+                    
                     if (order.getOrderItems() != null) {
                         List<Map<String, Object>> items = order.getOrderItems().stream()
                             .map(item -> {
@@ -277,7 +277,7 @@ public class AccountController {
         return ResponseEntity.ok(new ResponseObject("ok", "Lấy danh sách đơn hàng thành công", orderResponses));
     }
 
-    // API: Lấy đơn hàng theo trạng thái
+    
     @GetMapping("/orders/{status}")
     @ResponseBody
     public ResponseEntity<ResponseObject> getOrdersByStatus(@PathVariable("status") String status) {
@@ -285,12 +285,12 @@ public class AccountController {
         if (currentCustomer == null) {
             return ResponseEntity.ok(new ResponseObject("false", "Không tìm thấy thông tin khách hàng", null));
         }
-        // Lọc orders theo status
+        
         List<Order> allOrders = orderService.getOrdersByCustomerId(currentCustomer.getCustomerId());
         List<Order> filteredOrders = allOrders.stream()
                 .filter(order -> status.equals(order.getStatus()))
                 .collect(java.util.stream.Collectors.toList());
-        // Convert to DTO to avoid circular reference
+        
         List<Map<String, Object>> orderResponses = filteredOrders.stream()
                 .map(order -> {
                     Map<String, Object> orderResponse = new HashMap<>();
@@ -299,7 +299,7 @@ public class AccountController {
                     orderResponse.put("finalAmount", order.getFinalAmount());
                     orderResponse.put("createdAt", order.getCreatedAt());
                     
-                    // Thêm orderItems để tính số lượng
+                    
                     if (order.getOrderItems() != null) {
                         List<Map<String, Object>> items = order.getOrderItems().stream()
                             .map(item -> {
@@ -317,7 +317,7 @@ public class AccountController {
         return ResponseEntity.ok(new ResponseObject("ok", "Lấy đơn hàng thành công", orderResponses));
     }
 
-    // API: Hủy đơn hàng (Updated with new workflow)
+    
     @PostMapping("/orders/{orderId}/cancel")
     @ResponseBody
     public ResponseEntity<ResponseObject> cancelOrder(
@@ -329,7 +329,7 @@ public class AccountController {
         }
 
         try {
-            // Sử dụng OrderService mới với validation
+            
             String cancelReason = reason != null ? reason : "Khách hàng hủy đơn hàng";
             orderService.customerCancelOrder(orderId, currentCustomer.getCustomerId(), cancelReason);
             
@@ -341,7 +341,7 @@ public class AccountController {
         }
     }
 
-    // API: Lấy chi tiết đơn hàng (Enhanced with permissions)
+    
     @GetMapping("/orders/{orderId}/detail")
     @ResponseBody
     public ResponseEntity<ResponseObject> getOrderDetail(@PathVariable("orderId") Long orderId) {
@@ -356,24 +356,24 @@ public class AccountController {
                 return ResponseEntity.ok(new ResponseObject("false", "Bạn không có quyền xem đơn hàng này", null));
             }
             
-            // Convert to DTO to avoid circular reference
+            
             OrderDetailDTO dto = orderService.convertToOrderDetailDTO(order);
             
-            // Add permission info cho UI
+            
             Map<String, Object> result = new HashMap<>();
             result.put("order", dto);
             result.put("canCancel", orderPermissionService.canCustomerCancelOrder(order, currentCustomer.getCustomerId()));
             result.put("canReturn", orderPermissionService.canCustomerRequestReturn(order, currentCustomer.getCustomerId()));
             
-            // Add tracking info
+            
             if ("delivered".equals(order.getStatus())) {
                 result.put("trackingInfo", orderTrackingService.getTrackingDisplayInfo(order));
                 result.put("daysLeftForReturn", orderTrackingService.getDaysLeftForReturn(order));
             }
             
-            // Add return request info
+            
             if ("delivered".equals(order.getStatus())) {
-                // Kiểm tra xem đã có return request chưa
+                
                 ReturnRequest existingReturn = returnRequestService.getReturnRequestByOrderId(order.getOrderId());
                 if (existingReturn != null) {
                     result.put("hasReturnRequest", true);
@@ -390,7 +390,7 @@ public class AccountController {
         }
     }
     
-    // API: Check order permissions
+    
     @GetMapping("/orders/{orderId}/permissions")
     @ResponseBody
     public ResponseEntity<ResponseObject> getOrderPermissions(@PathVariable("orderId") Long orderId) {
@@ -422,7 +422,7 @@ public class AccountController {
         }
     }
 
-    // API: Tạo yêu cầu hoàn trả
+    
     @PostMapping("/return-request")
     @ResponseBody
     public ResponseEntity<ResponseObject> createReturnRequest(
@@ -445,7 +445,7 @@ public class AccountController {
         }
     }
 
-    // API: Lấy danh sách yêu cầu hoàn trả của khách hàng
+    
     @GetMapping("/return-requests")
     @ResponseBody
     public ResponseEntity<ResponseObject> getReturnRequests() {
@@ -453,13 +453,13 @@ public class AccountController {
         if (currentCustomer == null) {
             return ResponseEntity.ok(new ResponseObject("false", "Không tìm thấy thông tin khách hàng", null));
         }
-        // Lấy danh sách return request (dùng DTO)
+        
         List<ReturnRequestDTO> returnRequests = returnRequestService
                 .getReturnRequestDTOsByCustomer(currentCustomer.getCustomerId());
         return ResponseEntity.ok(new ResponseObject("ok", "Lấy danh sách yêu cầu hoàn trả thành công", returnRequests));
     }
 
-    // API: Lấy return request theo orderId
+    
     @GetMapping("/return-request/{orderId}")
     @ResponseBody
     public ResponseEntity<ResponseObject> getReturnRequestByOrderId(@PathVariable("orderId") Long orderId) {
@@ -468,15 +468,38 @@ public class AccountController {
             return ResponseEntity.ok(new ResponseObject("false", "Không tìm thấy thông tin khách hàng", null));
         }
 
-        ReturnRequestDTO returnRequest = returnRequestService.getReturnRequestDTODetail(orderId);
-        if (returnRequest != null) {
-            return ResponseEntity.ok(new ResponseObject("ok", "Lấy yêu cầu hoàn trả thành công", returnRequest));
+        
+        Order order = orderService.getOrderById(orderId).orElse(null);
+        if (order == null || !order.getCustomer().getCustomerId().equals(currentCustomer.getCustomerId())) {
+            return ResponseEntity.ok(new ResponseObject("false", "Bạn không có quyền xem yêu cầu hoàn trả này", null));
+        }
+
+        java.util.Map<String, Object> returnRequestDetail = returnRequestService.getReturnRequestDetailForCustomer(orderId);
+        if (returnRequestDetail != null) {
+            return ResponseEntity.ok(new ResponseObject("ok", "Lấy yêu cầu hoàn trả thành công", returnRequestDetail));
         } else {
             return ResponseEntity.ok(new ResponseObject("false", "Không tìm thấy yêu cầu hoàn trả", null));
         }
     }
+    
+    
+    @PostMapping("/return-request/{returnId}/cancel")
+    @ResponseBody
+    public ResponseEntity<ResponseObject> cancelReturnRequest(@PathVariable("returnId") Long returnId) {
+        Customer currentCustomer = customUserDetailsService.getCustomerInfo();
+        if (currentCustomer == null) {
+            return ResponseEntity.ok(new ResponseObject("false", "Không tìm thấy thông tin khách hàng", null));
+        }
 
-    // API: Lấy lịch sử trạng thái đơn hàng
+        boolean success = returnRequestService.cancelReturnRequest(returnId, currentCustomer.getCustomerId());
+        if (success) {
+            return ResponseEntity.ok(new ResponseObject("ok", "Hủy yêu cầu hoàn trả thành công", null));
+        } else {
+            return ResponseEntity.ok(new ResponseObject("false", "Không thể hủy yêu cầu hoàn trả", null));
+        }
+    }
+
+    
     @GetMapping("/orders/{orderId}/status-history")
     @ResponseBody
     public ResponseEntity<ResponseObject> getOrderStatusHistory(@PathVariable("orderId") Long orderId) {
@@ -489,13 +512,13 @@ public class AccountController {
             Order order = orderService.getOrderById(orderId)
                     .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy đơn hàng"));
             
-            // Kiểm tra xem đơn hàng có thuộc về customer này không
+            
             if (!order.getCustomer().getCustomerId().equals(currentCustomer.getCustomerId())) {
                 return ResponseEntity.ok(new ResponseObject("false", "Bạn không có quyền xem đơn hàng này", null));
             }
             
             List<OrderStatus> statusHistory = orderService.getOrderStatusHistory(orderId);
-            // Convert to DTO to avoid circular reference
+            
             List<Map<String, Object>> statusHistoryDTOs = statusHistory.stream()
                     .map(status -> {
                         Map<String, Object> statusDTO = new HashMap<>();
@@ -515,22 +538,7 @@ public class AccountController {
         }
     }
 
-    // API: Hủy return request
-    @PostMapping("/return-request/{orderId}/cancel")
-    @ResponseBody
-    public ResponseEntity<ResponseObject> cancelReturnRequest(@PathVariable("orderId") Long orderId) {
-        Customer currentCustomer = customUserDetailsService.getCustomerInfo();
-        if (currentCustomer == null) {
-            return ResponseEntity.ok(new ResponseObject("false", "Không tìm thấy thông tin khách hàng", null));
-        }
 
-        boolean success = returnRequestService.cancelReturnRequest(orderId, "Khách hàng hủy yêu cầu");
-        if (success) {
-            return ResponseEntity.ok(new ResponseObject("ok", "Hủy yêu cầu hoàn trả thành công", null));
-        } else {
-            return ResponseEntity.ok(new ResponseObject("false", "Không thể hủy yêu cầu hoàn trả", null));
-        }
-    }
 
     /**
      * API cập nhật thông tin tài khoản
@@ -542,11 +550,11 @@ public class AccountController {
         Map<String, Object> response = new HashMap<>();
 
         try {
-            // Lấy dữ liệu từ request
+            
             String name = requestBody.get("name");
             String phone = requestBody.get("phone");
 
-            // Lấy thông tin khách hàng đang đăng nhập
+            
             Customer currentCustomer = customUserDetailsService.getCustomerInfo();
             if (currentCustomer == null) {
                 response.put("status", "error");
@@ -554,7 +562,7 @@ public class AccountController {
                 return ResponseEntity.status(HttpStatus.NOT_FOUND).body(response);
             }
 
-            // Cập nhật thông tin
+            
             if (name != null && !name.isEmpty()) {
                 currentCustomer.setName(name);
             }
@@ -563,7 +571,7 @@ public class AccountController {
                 currentCustomer.setPhone(phone);
             }
 
-            // Lưu vào database (sử dụng customerService cho nhất quán)
+            
             customerService.save(currentCustomer);
 
             response.put("status", "ok");
@@ -588,7 +596,7 @@ public class AccountController {
         return ResponseEntity.ok("Cập nhật địa chỉ mặc định thành công");
     }
     
-    // === NEW WORKFLOW API ENDPOINTS ===
+    
     
     
     /**
@@ -663,7 +671,7 @@ public class AccountController {
             response.put("canReturn", canReturn);
             
             if (canReturn) {
-                // Lấy thông tin deadline
+                
                 long daysLeft = orderTrackingService.getDaysLeftForReturn(order);
                 response.put("daysLeft", daysLeft);
                 response.put("message", "Còn " + daysLeft + " ngày để yêu cầu trả hàng");
@@ -706,11 +714,11 @@ public class AccountController {
                 return ResponseEntity.notFound().build();
             }
             
-            // Lấy tracking info
+            
             String trackingInfo = orderTrackingService.getTrackingDisplayInfo(order);
             response.put("trackingInfo", trackingInfo);
             
-            // Delivery failure info nếu có
+            
             if ("delivery_failed".equals(order.getStatus())) {
                 String failureReason = orderTrackingService.getLatestDeliveryFailureReason(order);
                 int attemptCount = orderTrackingService.getDeliveryAttemptCount(orderId);
