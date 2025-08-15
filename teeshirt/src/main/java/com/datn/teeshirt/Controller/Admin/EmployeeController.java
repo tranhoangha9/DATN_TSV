@@ -1,6 +1,7 @@
 package com.datn.teeshirt.Controller.Admin;
 
 import java.time.LocalDate;
+import java.util.List;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
@@ -114,5 +115,55 @@ public class EmployeeController {
     public ResponseEntity<Void> deleteEmployee(@PathVariable Long id) {
         employeeService.setEmployeeInactive(id);
         return ResponseEntity.noContent().build();
+    }
+    
+    /**
+     * Khóa tài khoản employee
+     */
+    @PostMapping("/{id}/deactivate")
+    public ResponseEntity<ResponseObject> deactivateEmployee(@PathVariable Long id) {
+        try {
+            Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+            String currentEmail = authentication != null ? authentication.getName() : null;
+            
+            if (currentEmail == null) {
+                return ResponseEntity.ok(new ResponseObject("error", "Không xác định được người dùng hiện tại", null));
+            }
+            
+            if (!employeeService.canDeactivateEmployee(id, currentEmail)) {
+                return ResponseEntity.ok(new ResponseObject("error", "Không thể khóa tài khoản này", null));
+            }
+            
+            employeeService.deactivateEmployee(id);
+            return ResponseEntity.ok(new ResponseObject("ok", "Khóa tài khoản thành công", null));
+        } catch (Exception e) {
+            return ResponseEntity.ok(new ResponseObject("error", "Lỗi khi khóa tài khoản: " + e.getMessage(), null));
+        }
+    }
+    
+    /**
+     * Mở khóa tài khoản employee
+     */
+    @PostMapping("/{id}/activate")
+    public ResponseEntity<ResponseObject> activateEmployee(@PathVariable Long id) {
+        try {
+            employeeService.activateEmployee(id);
+            return ResponseEntity.ok(new ResponseObject("ok", "Mở khóa tài khoản thành công", null));
+        } catch (Exception e) {
+            return ResponseEntity.ok(new ResponseObject("error", "Lỗi khi mở khóa tài khoản: " + e.getMessage(), null));
+        }
+    }
+    
+    /**
+     * Lấy danh sách employee active
+     */
+    @GetMapping("/active")
+    public ResponseEntity<ResponseObject> getActiveEmployees() {
+        try {
+            List<EmployeeDTO> activeEmployees = employeeService.getActiveEmployees();
+            return ResponseEntity.ok(new ResponseObject("ok", "Lấy danh sách nhân viên active thành công", activeEmployees));
+        } catch (Exception e) {
+            return ResponseEntity.ok(new ResponseObject("error", "Lỗi khi lấy danh sách nhân viên active: " + e.getMessage(), null));
+        }
     }
 }

@@ -1018,8 +1018,6 @@ function applyBulkPrice(variantIds) {
 function showBulkStockModal(variantIds) {
     const modal = document.createElement('div');
     
-    
-
     modal.className = 'modal fade';
     modal.innerHTML = `
         <div class="modal-dialog">

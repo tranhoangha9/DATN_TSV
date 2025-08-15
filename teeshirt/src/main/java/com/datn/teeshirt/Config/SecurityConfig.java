@@ -4,6 +4,7 @@ import java.io.IOException;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Primary;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.crypto.password.NoOpPasswordEncoder;
@@ -15,15 +16,14 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.ProviderManager;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
-import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.core.annotation.Order;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import com.datn.teeshirt.Security.CustomerUserDetailsService;
 import com.datn.teeshirt.Security.AdminUserDetailsService;
-
 @Configuration
 @EnableWebSecurity
 public class SecurityConfig {
@@ -35,6 +35,9 @@ public class SecurityConfig {
     @Autowired
     @Qualifier("adminUserDetailsService")
     private AdminUserDetailsService adminUserDetailsService;
+    
+    @Autowired
+    private CustomAuthenticationFailureHandler customAuthenticationFailureHandler;
 
     @SuppressWarnings("deprecation")
     @Bean
@@ -81,8 +84,20 @@ public class SecurityConfig {
     }
 
     @Bean
-    public AuthenticationManager authenticationManager(AuthenticationConfiguration authConfig) throws Exception {
-        return authConfig.getAuthenticationManager();
+    @Primary
+    public AuthenticationManager adminAuthenticationManager() {
+        // Tạo ProviderManager mới với parent = null để tránh infinite loop
+        ProviderManager providerManager = new ProviderManager(adminAuthenticationProvider());
+        providerManager.setEraseCredentialsAfterAuthentication(true);
+        return providerManager;
+    }
+
+    @Bean
+    public AuthenticationManager customerAuthenticationManager() {
+        // Tạo ProviderManager mới với parent = null để tránh infinite loop
+        ProviderManager providerManager = new ProviderManager(customerAuthenticationProvider());
+        providerManager.setEraseCredentialsAfterAuthentication(true);
+        return providerManager;
     }
 
     
@@ -93,27 +108,37 @@ public class SecurityConfig {
         http
                 .securityMatcher("/admin/**")
                 .authorizeHttpRequests(authz -> authz
+                        .requestMatchers("/admin/login").permitAll()
                         .anyRequest().hasAnyRole("ADMIN", "STAFF"))
-                .authenticationProvider(adminAuthenticationProvider())
+                .authenticationManager(adminAuthenticationManager())
                 .formLogin(form -> form
                         .loginPage("/admin/login")
                         .loginProcessingUrl("/admin/perform-admin-login")
                         .successHandler(new CustomAuthenticationSuccessHandler())
-                        .failureUrl("/admin/login?error")
+                        .failureHandler(customAuthenticationFailureHandler)
                         .permitAll())
                 .logout(logout -> logout
                         .logoutUrl("/admin/logout")
-                        .logoutSuccessUrl("/admin/login")
+                        .logoutSuccessUrl("/admin/login?logout=true")
                         .permitAll())
                 .csrf(csrf -> csrf.disable())
                 .headers(headers -> headers
                         .frameOptions().sameOrigin()
-                        .contentTypeOptions().disable());
+                        .contentTypeOptions().disable())
+                .exceptionHandling(exception -> exception
+                        .authenticationEntryPoint((request, response, authException) -> {
+                            // Chỉ redirect nếu không phải đang ở trang login
+                            if (!request.getRequestURI().equals("/admin/login")) {
+                                response.sendRedirect("/admin/login");
+                            } else {
+                                // Nếu đã ở trang login, chỉ set status 401
+                                response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+                            }
+                        }));
 
         return http.build();
     }
 
-    
     @Bean
     @Order(2)
     public SecurityFilterChain clientFilterChain(HttpSecurity http) throws Exception {
@@ -128,7 +153,7 @@ public class SecurityConfig {
                         .permitAll()
                         .requestMatchers("/account/**", "/cart/**", "/shopping-cart/**", "/account/wishlist").hasRole("CUSTOMER")
                         .anyRequest().permitAll())
-                .authenticationProvider(customerAuthenticationProvider())
+                .authenticationManager(customerAuthenticationManager())
                 .formLogin(form -> form
                         .loginPage("/account/login")
                         .loginProcessingUrl("/perform-login")

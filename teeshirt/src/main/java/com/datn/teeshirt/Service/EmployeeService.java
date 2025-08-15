@@ -29,6 +29,29 @@ public class EmployeeService {
     public Optional<Employee> findByEmail(String email) {
         return employeeRepository.findByEmail(email);
     }
+    
+    /**
+     * Tìm employee theo email và chỉ trả về nếu còn active
+     */
+    public Optional<Employee> findActiveEmployeeByEmail(String email) {
+        return employeeRepository.findByEmailAndStatusActive(email);
+    }
+    
+    /**
+     * Kiểm tra xem tài khoản có còn active không
+     */
+    public boolean isEmployeeActive(String email) {
+        return employeeRepository.findByEmailAndStatusActive(email).isPresent();
+    }
+    
+    /**
+     * Lấy danh sách employee active
+     */
+    public List<EmployeeDTO> getActiveEmployees() {
+        return employeeRepository.findByStatus("active").stream()
+                .map(EmployeeDTO::fromEntity)
+                .collect(Collectors.toList());
+    }
 
     
     public List<EmployeeDTO> getAllEmployees() {
@@ -97,6 +120,61 @@ public class EmployeeService {
         Employee employee = employeeRepository.findById(id).orElseThrow();
         employee.setStatus("inactive");
         employeeRepository.save(employee);
+    }
+    
+    /**
+     * Khóa tài khoản employee
+     */
+    @Transactional
+    public void deactivateEmployee(Long id) {
+        Employee employee = employeeRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Không tìm thấy employee với id: " + id));
+        employee.setStatus("inactive");
+        employeeRepository.save(employee);
+    }
+    
+    /**
+     * Mở khóa tài khoản employee
+     */
+    @Transactional
+    public void activateEmployee(Long id) {
+        Employee employee = employeeRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Không tìm thấy employee với id: " + id));
+        employee.setStatus("active");
+        employeeRepository.save(employee);
+    }
+    
+    /**
+     * Kiểm tra xem có thể khóa tài khoản không (không cho phép khóa chính mình)
+     */
+    public boolean canDeactivateEmployee(Long employeeId, String currentUserEmail) {
+        Employee employee = employeeRepository.findById(employeeId)
+                .orElseThrow(() -> new RuntimeException("Không tìm thấy employee với id: " + employeeId));
+        
+        // Không cho phép khóa chính mình
+        if (employee.getEmail().equals(currentUserEmail)) {
+            return false;
+        }
+        
+        // Không cho phép khóa quản lý khác
+        if (employee.getRole() == true) {
+            return false;
+        }
+        
+        // Validate tuổi nhân viên phải trên 18 tuổi
+        if (employee.getBirthday() != null) {
+            LocalDate today = LocalDate.now();
+            int age = today.getYear() - employee.getBirthday().getYear();
+            if (employee.getBirthday().plusYears(age).isAfter(today)) {
+                age--;
+            }
+            if (age < 18) {
+                throw new IllegalArgumentException("Nhân viên phải từ 18 tuổi trở lên");
+            }
+        } else {
+            throw new IllegalArgumentException("Vui lòng nhập ngày sinh");
+        }
+        return true;
     }
 
     

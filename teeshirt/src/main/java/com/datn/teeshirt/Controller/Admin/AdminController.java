@@ -24,7 +24,14 @@ public class AdminController {
     }
 
     @GetMapping("/login")
-    public String adminLoginPage() {
+    public String adminLoginPage(Model model, jakarta.servlet.http.HttpSession session) {
+        // Xóa thông báo lỗi từ session sau khi hiển thị
+        String loginError = (String) session.getAttribute("loginError");
+        if (loginError != null) {
+            model.addAttribute("loginError", loginError);
+            session.removeAttribute("loginError");
+        }
+        
         return "admin/account/danhNhap";
     }
     

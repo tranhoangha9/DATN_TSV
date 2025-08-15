@@ -1,89 +1,73 @@
 package com.datn.teeshirt.Controller;
 
-import java.io.IOException;
-import java.util.HashMap;
-import java.util.Map;
-
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
-import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
-import com.datn.teeshirt.Exception.BusinessException;
-import com.datn.teeshirt.Exception.ValidationException;
+import jakarta.servlet.http.HttpServletRequest;
 
 @ControllerAdvice
 public class GlobalExceptionHandler {
 
     /**
-     * Xử lý lỗi validation file upload
+     * Xử lý BadCredentialsException (sai mật khẩu)
      */
-    @ExceptionHandler(IOException.class)
-    public ResponseEntity<ResponseObject> handleIOException(IOException e) {
-        return ResponseEntity.ok(new ResponseObject("error", e.getMessage(), null));
+    @ExceptionHandler(BadCredentialsException.class)
+    public String handleBadCredentialsException(BadCredentialsException e, 
+                                             HttpServletRequest request, 
+                                             RedirectAttributes redirectAttributes) {
+        
+        // Đơn giản hóa: luôn redirect về admin login
+        request.getSession().setAttribute("loginError", "Email hoặc mật khẩu không đúng");
+        return "redirect:/admin/login?error=true";
     }
 
     /**
-     * Xử lý lỗi file quá lớn
+     * Xử lý UsernameNotFoundException (tài khoản không tồn tại)
      */
-    @ExceptionHandler(MaxUploadSizeExceededException.class)
-    public ResponseEntity<ResponseObject> handleMaxUploadSizeExceeded(MaxUploadSizeExceededException e) {
-        return ResponseEntity.ok(new ResponseObject("error", "File quá lớn. Kích thước tối đa: 5MB", null));
+    @ExceptionHandler(UsernameNotFoundException.class)
+    public String handleUsernameNotFoundException(UsernameNotFoundException e, 
+                                               HttpServletRequest request, 
+                                               RedirectAttributes redirectAttributes) {
+        
+        // Đơn giản hóa: luôn redirect về admin login
+        request.getSession().setAttribute("loginError", "Tài khoản không tồn tại");
+        return "redirect:/admin/login?error=true";
     }
 
     /**
-     * Xử lý lỗi business logic
-     */
-    @ExceptionHandler(BusinessException.class)
-    public ResponseEntity<ResponseObject> handleBusinessException(BusinessException e) {
-        Map<String, Object> errorData = new HashMap<>();
-        errorData.put("errorCode", e.getErrorCode());
-        errorData.put("message", e.getMessage());
-        return ResponseEntity.ok(new ResponseObject("error", e.getMessage(), errorData));
-    }
-
-    /**
-     * Xử lý lỗi validation
-     */
-    @ExceptionHandler(ValidationException.class)
-    public ResponseEntity<ResponseObject> handleValidationException(ValidationException e) {
-        if (e.hasFieldErrors()) {
-            return ResponseEntity.ok(new ResponseObject("error", "Dữ liệu không hợp lệ", e.getFieldErrors()));
-        }
-        return ResponseEntity.ok(new ResponseObject("error", e.getMessage(), null));
-    }
-
-    /**
-     * Xử lý lỗi runtime (validation, business logic)
+     * Xử lý RuntimeException chung
      */
     @ExceptionHandler(RuntimeException.class)
-    public ResponseEntity<ResponseObject> handleRuntimeException(RuntimeException e) {
-        return ResponseEntity.ok(new ResponseObject("error", e.getMessage(), null));
+    public String handleRuntimeException(RuntimeException e, 
+                                       HttpServletRequest request, 
+                                       RedirectAttributes redirectAttributes) {
+        
+        // Đơn giản hóa: luôn redirect về admin login
+        String errorMessage = "Có lỗi xảy ra. Vui lòng thử lại.";
+        if (e.getMessage() != null && e.getMessage().contains("Tài khoản đã bị khóa")) {
+            errorMessage = "Tài khoản đã bị khóa hoặc không hoạt động. Vui lòng liên hệ quản trị viên.";
+        }
+        
+        request.getSession().setAttribute("loginError", errorMessage);
+        return "redirect:/admin/login?error=true";
     }
 
     /**
-     * Xử lý lỗi không xác định
+     * Xử lý Exception chung cho API
      */
     @ExceptionHandler(Exception.class)
-    public ResponseEntity<ResponseObject> handleGenericException(Exception e) {
+    public ResponseEntity<ResponseObject> handleException(Exception e) {
+        ResponseObject response = ResponseObject.builder()
+                .status("error")
+                .message("Có lỗi xảy ra: " + e.getMessage())
+                .data(null)
+                .build();
         
-        e.printStackTrace();
-
-        
-        return ResponseEntity.ok(new ResponseObject("error", "Có lỗi xảy ra. Vui lòng thử lại sau.", e.getMessage()));
-    }
-
-    /**
-     * Xử lý lỗi validation (Bean Validation)
-     */
-    @ExceptionHandler(org.springframework.web.bind.MethodArgumentNotValidException.class)
-    public ResponseEntity<ResponseObject> handleValidationException(
-            org.springframework.web.bind.MethodArgumentNotValidException e) {
-        Map<String, String> errors = new HashMap<>();
-        e.getBindingResult().getFieldErrors().forEach(error -> {
-            errors.put(error.getField(), error.getDefaultMessage());
-        });
-
-        return ResponseEntity.ok(new ResponseObject("error", "Dữ liệu không hợp lệ", errors));
+        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(response);
     }
 }

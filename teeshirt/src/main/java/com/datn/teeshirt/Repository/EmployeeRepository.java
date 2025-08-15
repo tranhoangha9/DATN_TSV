@@ -37,4 +37,10 @@ public interface EmployeeRepository extends JpaRepository<Employee, Long>, JpaSp
             @Param("endDate") LocalDate endDate);
 
     Employee findByPhoneNumber(String phoneNumber);
+    
+    /**
+     * Tìm employee theo email và chỉ trả về nếu status = 'active'
+     */
+    @Query("SELECT e FROM Employee e WHERE e.email = :email AND e.status = 'active'")
+    Optional<Employee> findByEmailAndStatusActive(@Param("email") String email);
 }

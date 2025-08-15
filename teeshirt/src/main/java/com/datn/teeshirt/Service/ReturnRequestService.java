@@ -4,8 +4,6 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
-import java.util.Map;
-import java.util.HashMap;
 import java.util.ArrayList;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -27,14 +25,9 @@ import com.datn.teeshirt.Repository.CustomerRepository;
 import com.datn.teeshirt.Repository.OrderItemRepository;
 import com.datn.teeshirt.Repository.OrderRepository;
 import com.datn.teeshirt.Repository.ProductImageRepository;
-import com.datn.teeshirt.Repository.ProductRepository;
 import com.datn.teeshirt.Repository.ProductVariantRepository;
 import com.datn.teeshirt.Repository.ReturnRequestItemRepository;
 import com.datn.teeshirt.Repository.ReturnRequestRepository;
-import com.datn.teeshirt.Repository.EmployeeRepository;
-import com.datn.teeshirt.Service.OrderPermissionService;
-import com.datn.teeshirt.Service.OrderTrackingService;
-import com.datn.teeshirt.Service.OrderService;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.web.multipart.MultipartFile;
@@ -48,12 +41,6 @@ public class ReturnRequestService {
     
     @Autowired
     private OrderPermissionService orderPermissionService;
-    
-    @Autowired
-    private OrderTrackingService orderTrackingService;
-    
-    @Autowired
-    private OrderService orderService;
 
     @Autowired
     private ReturnRequestItemRepository returnRequestItemRepository;
@@ -226,7 +213,6 @@ public class ReturnRequestService {
             if (!"delivered".equals(order.getStatus())) {
                 return "Chỉ cho phép hoàn trả đơn hàng đã giao thành công";
             }
-            
             
             boolean success = createReturnRequestInternal(dto, customerId);
             return success ? "ok" : "Không thể tạo yêu cầu hoàn trả";

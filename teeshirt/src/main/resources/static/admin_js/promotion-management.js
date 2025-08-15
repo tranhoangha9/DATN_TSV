@@ -1155,21 +1155,14 @@ document.addEventListener('DOMContentLoaded', function() {
                 return res.json();
             })
             .then(data => {
-                
-                
-                
-                
-                
-                
-                
+
                 const tbody = document.querySelector('#vouchers .table tbody');
                 if (!tbody) {
                     console.error('Could not find voucher table tbody');
                     return;
                 }
                 tbody.innerHTML = '';
-                
-                
+
                 let coupons = [];
                 if (data && data.content && Array.isArray(data.content)) {
                     coupons = data.content;
@@ -1185,10 +1178,6 @@ document.addEventListener('DOMContentLoaded', function() {
                     
                     coupons = [];
                 }
-                
-                
-                
-                
                 if (coupons.length === 0) {
                     tbody.innerHTML = `
                         <tr>
@@ -1219,10 +1208,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     }
                     return true;
                 });
-                
-                
-                
-                
+
                 if (filteredCoupons.length === 0) {
                     tbody.innerHTML = `
                         <tr>
@@ -1233,7 +1219,6 @@ document.addEventListener('DOMContentLoaded', function() {
                     `;
                     return;
                 }
-                
                 
                 filteredCoupons.forEach((coupon, idx) => {
                     
@@ -1252,7 +1237,7 @@ document.addEventListener('DOMContentLoaded', function() {
                             <td>${coupon.endDate ? coupon.endDate.substring(0,10) : ''}</td>
                             <td><span class="status-badge ${status.className}">${status.text}</span></td>
                             <td class="action-buttons">
-                                <button class="btn btn-warning" data-idx="${idx}" title="Chỉnh sửa"><i class="fas fa-edit"></i></button>
+                                <button class="btn btn-warning" data-idx="${idx}" data-bs-toggle="modal" data-bs-target="#addVoucherModal" title="Chỉnh sửa"><i class="fas fa-edit"></i></button>
                                 <button class="btn btn-danger" data-idx="${idx}" title="Xóa"><i class="fas fa-trash"></i></button>
                             </td>
                         </tr>
@@ -1359,7 +1344,6 @@ document.addEventListener('DOMContentLoaded', function() {
     }
     function openCouponModal(edit = false, coupon = null) {
         
-        
         const form = document.getElementById('couponForm');
         if (!form) {
             console.error('Coupon form not found!');
@@ -1391,52 +1375,51 @@ document.addEventListener('DOMContentLoaded', function() {
             form.maxUsage.value = '100';
         }
 
-        
-        const modal = new bootstrap.Modal(document.getElementById('addVoucherModal'));
-        modal.show();
-    }
-    document.querySelector('[data-bs-target="#addVoucherModal"]').onclick = function() {
-        openCouponModal(false);
-    };
-    
+    }    
     
     window.submitCouponForm = function() {
         const form = document.getElementById('couponForm');
         
+        if (!form.code.value || form.code.value.trim() === '') {
+            showError('Mã phiếu giảm giá không được để trống');
+            return;
+        }
         
+        if (!form.value.value || form.value.value.trim() === '') {
+            showError('Phần trăm giảm giá không được để trống');
+            return;
+        }
         if (form.startDate.value >= form.endDate.value) {
             showError('Thời gian kết thúc phải sau thời gian bắt đầu');
             return;
         }
         
-        
         const discountValue = parseFloat(form.value.value);
-        if (discountValue <= 0 || discountValue > 99) {
+        if (isNaN(discountValue) || discountValue <= 0 || discountValue > 99) {
             showError('Phần trăm giảm giá phải từ 1% đến 99%');
             return;
         }
         
-        
+        // Validate số lượng phiếu phải lớn hơn 0
         const maxUsage = parseInt(form.maxUsage.value);
-        if (maxUsage <= 0) {
+        if (isNaN(maxUsage) || maxUsage <= 0) {
             showError('Số lượng phiếu phải lớn hơn 0');
             return;
         }
         
-        
+        // Validate giá trị giảm tối đa phải lớn hơn 0 (nếu có)
         const maxDiscountAmount = form.maxDiscountAmount.value ? parseFloat(form.maxDiscountAmount.value) : null;
-        if (maxDiscountAmount !== null && maxDiscountAmount <= 0) {
+        if (maxDiscountAmount !== null && (isNaN(maxDiscountAmount) || maxDiscountAmount <= 0)) {
             showError('Giá trị giảm tối đa phải lớn hơn 0');
             return;
         }
         
-        
+        // Validate giá trị đơn hàng tối thiểu phải lớn hơn 0 (nếu có)
         const minOrderValue = form.minOrderValue.value ? parseFloat(form.minOrderValue.value) : null;
-        if (minOrderValue !== null && minOrderValue <= 0) {
+        if (minOrderValue !== null && (isNaN(minOrderValue) || minOrderValue <= 0)) {
             showError('Giá trị đơn hàng tối thiểu phải lớn hơn 0');
             return;
         }
-        
         
         const formData = new FormData(form);
         const data = {
@@ -1476,7 +1459,7 @@ document.addEventListener('DOMContentLoaded', function() {
         })
         .then(result => {
             showSuccess('Lưu thành công!');
-            $('#addVoucherModal').modal('hide');
+            bootstrap.Modal.getInstance(document.getElementById('addVoucherModal')).hide();
             loadCoupons();
         })
         .catch(error => {
