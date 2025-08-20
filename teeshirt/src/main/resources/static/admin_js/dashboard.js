@@ -1,5 +1,5 @@
 
-let revenueChart, orderStatusChart;
+let revenueChart;
 
 
 function initializeCharts() {
@@ -55,33 +55,11 @@ function initializeCharts() {
     });
 
     
-    const orderStatusCtx = document.getElementById('orderStatusChart').getContext('2d');
-    orderStatusChart = new Chart(orderStatusCtx, {
-        type: 'doughnut',
-        data: {
-            labels: [],
-            datasets: [{
-                label: 'Trạng thái đơn hàng',
-                data: [],
-                backgroundColor: ['#FFCE56', '#36A2EB', '#4BC0C0', '#FF6384', '#9966FF', '#FF9F40', '#C9CBCF'],
-                borderColor: ['#D4A017', '#2E8BC0', '#3BA3A3', '#D53F5A', '#7A5FD4', '#D47A2A', '#A8A8A8'],
-                borderWidth: 2
-            }]
-        },
-        options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            plugins: {
-                legend: {
-                    position: 'bottom',
-                    labels: {
-                        padding: 20,
-                        usePointStyle: true
-                    }
-                }
-            }
-        }
-    });
+
+
+
+
+
 }
 
 
@@ -106,11 +84,10 @@ async function loadDashboardData(period = 'today') {
         const statsResponse = await fetch(`/admin/api/dashboard/stats?period=${period}`);
         const stats = await statsResponse.json();
         updateStatsCards(stats);
-        updateOrderStatusGrid(stats);
-        
+        updateOrderStatusSummary(stats);
         
         await loadRevenueChart(7);
-        await loadOrderStatusChart();
+
         
         
         await loadTopProducts();
@@ -137,40 +114,42 @@ function updateStatsCards(stats) {
     document.getElementById('averageOrderValue').textContent = formatCurrency(stats.averageOrderValue || 0);
 }
 
-
-function updateOrderStatusGrid(stats) {
-    const grid = document.getElementById('orderStatusGrid');
-    grid.innerHTML = '';
+function updateOrderStatusSummary(stats) {
+    const container = document.getElementById('orderStatusSummary');
+    if (!container) return;
     
     const statusConfig = [
-        { key: 'pending', label: 'Chờ xử lý', color: '#FFCE56', count: stats.pendingOrders || 0 },
-        { key: 'confirmed', label: 'Đã xác nhận', color: '#36A2EB', count: stats.confirmedOrders || 0 },
-        { key: 'processing', label: 'Đang xử lý', color: '#4BC0C0', count: stats.processingOrders || 0 },
-        { key: 'shipping', label: 'Đang giao', color: '#FF6384', count: stats.shippingOrders || 0 },
-        { key: 'completed', label: 'Hoàn thành', color: '#9966FF', count: stats.completedOrders || 0 },
-        { key: 'cancelled', label: 'Đã hủy', color: '#FF9F40', count: stats.cancelledOrders || 0 },
-        { key: 'refunded', label: 'Đã hoàn tiền', color: '#C9CBCF', count: stats.refundedOrders || 0 }
+        { key: 'pending', label: 'Chờ xử lý', count: stats.pendingOrders || 0 },
+        { key: 'confirmed', label: 'Đã xác nhận', count: stats.confirmedOrders || 0 },
+        { key: 'processing', label: 'Đang xử lý', count: stats.processingOrders || 0 },
+        { key: 'shipping', label: 'Đang giao', count: stats.shippingOrders || 0 },
+        { key: 'completed', label: 'Hoàn thành', count: stats.completedOrders || 0 },
+        { key: 'delivered', label: 'Đã giao', count: stats.deliveredOrders || 0 },
+        { key: 'cancelled', label: 'Đã hủy', count: stats.cancelledOrders || 0 },
+        { key: 'refunded', label: 'Đã hoàn tiền', count: stats.refundedOrders || 0 }
     ];
     
-    statusConfig.forEach(status => {
-        if (status.count > 0) {
-            const card = document.createElement('div');
-            card.className = `order-status-card ${status.key}`;
-            card.innerHTML = `
-                <div class="d-flex justify-content-between align-items-center">
-                    <div>
-                        <h6 class="mb-1">${status.label}</h6>
-                        <h4 class="mb-0">${formatNumber(status.count)}</h4>
-                    </div>
-                    <div class="status-badge badge" style="background-color: ${status.color}; color: white;">
-                        ${status.key.toUpperCase()}
-                    </div>
-                </div>
-            `;
-            grid.appendChild(card);
-        }
-    });
+    // Lọc chỉ hiển thị các trạng thái có đơn hàng
+    const activeStatuses = statusConfig.filter(status => status.count > 0);
+    
+    if (activeStatuses.length === 0) {
+        container.innerHTML = '<p class="text-muted text-center">Không có đơn hàng nào</p>';
+        return;
+    }
+    
+    container.innerHTML = activeStatuses.map(status => `
+        <div class="status-item status-${status.key}">
+            <div class="status-info">
+                <div class="status-dot"></div>
+                <span class="status-label">${status.label}</span>
+            </div>
+            <span class="status-count">${formatNumber(status.count)}</span>
+        </div>
+    `).join('');
 }
+
+
+
 
 
 async function loadRevenueChart(days) {
@@ -188,18 +167,7 @@ async function loadRevenueChart(days) {
 }
 
 
-async function loadOrderStatusChart() {
-    try {
-        const response = await fetch('/admin/api/dashboard/order-status-chart');
-        const data = await response.json();
-        
-        orderStatusChart.data.labels = data.labels || [];
-        orderStatusChart.data.datasets[0].data = data.data || [];
-        orderStatusChart.update();
-    } catch (error) {
-        console.error('Error loading order status chart:', error);
-    }
-}
+
 
 
 async function loadTopProducts() {
@@ -304,15 +272,33 @@ function showError(message) {
     console.error(message);
 }
 
+function getStatusColor(status) {
+    if (!status) return 'secondary';
+    const statusColors = {
+        'pending': 'warning',
+        'confirmed': 'info', 
+        'processing': 'primary',
+        'shipping': 'info',
+        'delivered': 'success',
+        'completed': 'success',
+        'cancelled': 'danger',
+        'refunded': 'secondary',
+        'return_requested': 'warning'
+    };
+    return statusColors[status.toLowerCase()] || 'secondary';
+}
+
 function getStatusText(status) {
     const statusTexts = {
         'pending': 'Chờ xử lý',
         'confirmed': 'Đã xác nhận',
         'processing': 'Đang xử lý',
         'shipping': 'Đang giao',
+        'delivered': 'Đã giao',
         'completed': 'Hoàn thành',
         'cancelled': 'Đã hủy',
-        'refunded': 'Đã hoàn tiền'
+        'refunded': 'Đã hoàn tiền',
+        'return_requested': 'Yêu cầu hoàn trả'
     };
     return statusTexts[status] || status;
 }

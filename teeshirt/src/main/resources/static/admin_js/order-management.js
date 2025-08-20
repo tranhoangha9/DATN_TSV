@@ -6,6 +6,7 @@ let currentStatus = '';
 let currentOrderType = '';
 let currentDate = '';
 let ordersData = [];
+let isRenderingPagination = false; // Flag để tránh render pagination nhiều lần
 
 window.onload = function () {
     bindFilterEvents();
@@ -134,19 +135,30 @@ function showActiveFilters() {
     }
     if (currentDate) activeFilters.push(`Ngày: ${currentDate}`);
     
-    
-    
+    // Hiển thị các bộ lọc đang hoạt động (có thể thêm UI element sau)
+    console.log('Active filters:', activeFilters);
 }
 
 function resetFilters() {
-    document.getElementById('filterForm').reset();
+    // Xóa tất cả giá trị filter
+    document.getElementById('searchKeyword').value = '';
+    document.getElementById('filterStatus').value = '';
+    document.getElementById('filterSource').value = '';
+    document.getElementById('filterDate').value = '';
+    
+    // Reset các biến global
     currentKeyword = '';
     currentStatus = '';
     currentOrderType = '';
     currentDate = '';
     currentPage = 0;
+    
+    // Tải lại dữ liệu
     loadOrders();
+    showToast('Đã xóa tất cả bộ lọc', 'success');
 }
+
+
 
 function formatDateForAPI(dateString) {
     if (!dateString) return null;
@@ -158,36 +170,48 @@ function formatDateForAPI(dateString) {
 async function loadOrders() {
     showTableLoading(true);
     let url = `/api/admin/orders?page=${currentPage}&size=${pageSize}`;
-    if (currentKeyword) url += `&keyword=${encodeURIComponent(currentKeyword)}`;
-    if (currentStatus) url += `&status=${encodeURIComponent(currentStatus)}`;
-    if (currentOrderType) url += `&orderType=${encodeURIComponent(currentOrderType)}`;
-    if (currentDate) {
-        const formattedDate = formatDateForAPI(currentDate);
+    
+    // Thêm các tham số lọc
+    if (currentKeyword && currentKeyword.trim()) {
+        url += `&keyword=${encodeURIComponent(currentKeyword.trim())}`;
+    }
+    if (currentStatus && currentStatus.trim()) {
+        url += `&status=${encodeURIComponent(currentStatus.trim())}`;
+    }
+    if (currentOrderType && currentOrderType.trim()) {
+        url += `&orderType=${encodeURIComponent(currentOrderType.trim())}`;
+    }
+    if (currentDate && currentDate.trim()) {
+        const formattedDate = formatDateForAPI(currentDate.trim());
         if (formattedDate) {
             url += `&createdDate=${formattedDate}`;
         }
     }
 
-    
+    console.log('Loading orders with URL:', url);
     
     try {
         const res = await fetch(url);
         const data = await res.json();
+        
         if (data.status === 'ok' && data.data) {
-            
-            ordersData = data.data.content || data.data;
+            // Xử lý dữ liệu trả về
+            ordersData = data.data.content || [];
             renderOrders(ordersData);
             renderPagination(data.data);
+            console.log('Orders loaded successfully:', ordersData.length, 'orders');
         } else {
+            console.error('Failed to load orders:', data);
             ordersData = [];
             renderOrders([]);
-            renderPagination({ totalPages: 1, number: 0 });
+            renderPagination({ totalPages: 1, currentPage: 0, totalElements: 0 });
+            showToast(data.message || 'Không thể tải danh sách đơn hàng', 'danger');
         }
     } catch (e) {
-        
+        console.error('Error loading orders:', e);
         ordersData = [];
         renderOrders([]);
-        renderPagination({ totalPages: 1, number: 0 });
+        renderPagination({ totalPages: 1, currentPage: 0, totalElements: 0 });
         showToast('Lỗi kết nối server', 'danger');
     } finally {
         showTableLoading(false);
@@ -271,30 +295,112 @@ function getAvailableStatusTransitions(currentStatus) {
 }
 
 function renderPagination(pageData) {
-    
-    if (pageData.content) {
-        
-        totalPages = pageData.totalPages || 1;
-        currentPage = pageData.number || 0;
-    } else {
-        
-        totalPages = pageData.totalPages || 1;
-        currentPage = pageData.number || 0;
+    // Bảo vệ: Tránh render pagination nhiều lần
+    if (isRenderingPagination) {
+        console.log('renderPagination: Already rendering, skipping...');
+        return;
     }
+    
+    // Bảo vệ: Kiểm tra dữ liệu đầu vào
+    if (!pageData) {
+        console.warn('renderPagination: pageData is null/undefined');
+        return;
+    }
+    
+    // Set flag để tránh render nhiều lần
+    isRenderingPagination = true;
+    
+    try {
+        // Cập nhật thông tin phân trang từ API response
+        totalPages = pageData.totalPages || 1;
+        currentPage = pageData.currentPage !== undefined ? pageData.currentPage : (pageData.number || 0);
     
     const pagination = document.getElementById('pagination');
-    pagination.innerHTML = '';
-    
-    
-    pagination.innerHTML += `<li class="page-item ${currentPage === 0 ? 'disabled' : ''}"><a class="page-link" href="#" onclick="gotoPage(${currentPage - 1})">Trước</a></li>`;
-    
-    
-    for (let i = 0; i < totalPages; i++) {
-        pagination.innerHTML += `<li class="page-item ${i === currentPage ? 'active' : ''}"><a class="page-link" href="#" onclick="gotoPage(${i})">${i + 1}</a></li>`;
+    if (!pagination) {
+        console.error('renderPagination: pagination element not found');
+        return;
     }
     
+    // Xóa tất cả nội dung cũ
+    pagination.innerHTML = '';
     
-    pagination.innerHTML += `<li class="page-item ${currentPage === totalPages - 1 ? 'disabled' : ''}"><a class="page-link" href="#" onclick="gotoPage(${currentPage + 1})">Sau</a></li>`;
+    // Nếu chỉ có 1 trang thì không hiển thị phân trang
+    if (totalPages <= 1) {
+        return;
+    }
+    
+    // Nút "Trước"
+    pagination.innerHTML += `<li class="page-item ${currentPage === 0 ? 'disabled' : ''}">
+        <a class="page-link" href="#" onclick="gotoPage(${currentPage - 1})" ${currentPage === 0 ? 'tabindex="-1"' : ''}>Trước</a>
+    </li>`;
+    
+    // Hiển thị số trang với logic thông minh
+    let startPage = Math.max(0, currentPage - 2);
+    let endPage = Math.min(totalPages - 1, currentPage + 2);
+    
+    // Điều chỉnh để luôn hiển thị 5 trang nếu có thể
+    if (endPage - startPage < 4) {
+        if (startPage === 0) {
+            endPage = Math.min(totalPages - 1, startPage + 4);
+        } else if (endPage === totalPages - 1) {
+            startPage = Math.max(0, endPage - 4);
+        }
+    }
+    
+    // Hiển thị trang đầu và dấu ... nếu cần
+    if (startPage > 0) {
+        pagination.innerHTML += `<li class="page-item">
+            <a class="page-link" href="#" onclick="gotoPage(0)">1</a>
+        </li>`;
+        if (startPage > 1) {
+            pagination.innerHTML += `<li class="page-item disabled">
+                <span class="page-link">...</span>
+            </li>`;
+        }
+    }
+    
+    // Hiển thị các trang trong khoảng
+    for (let i = startPage; i <= endPage; i++) {
+        pagination.innerHTML += `<li class="page-item ${i === currentPage ? 'active' : ''}">
+            <a class="page-link" href="#" onclick="gotoPage(${i})">${i + 1}</a>
+        </li>`;
+    }
+    
+    // Hiển thị dấu ... và trang cuối nếu cần
+    if (endPage < totalPages - 1) {
+        if (endPage < totalPages - 2) {
+            pagination.innerHTML += `<li class="page-item disabled">
+                <span class="page-link">...</span>
+            </li>`;
+        }
+        pagination.innerHTML += `<li class="page-item">
+            <a class="page-link" href="#" onclick="gotoPage(${totalPages - 1})">${totalPages}</a>
+        </li>`;
+    }
+    
+    // Nút "Sau"
+    pagination.innerHTML += `<li class="page-item ${currentPage === totalPages - 1 ? 'disabled' : ''}">
+        <a class="page-link" href="#" onclick="gotoPage(${currentPage + 1})" ${currentPage === totalPages - 1 ? 'tabindex="-1"' : ''}>Sau</a>
+    </li>`;
+    
+    // Hiển thị thông tin trang hiện tại - SỬA: Xóa thông tin cũ trước khi thêm mới
+    const existingPageInfo = pagination.parentElement.querySelector('.page-info');
+    if (existingPageInfo) {
+        existingPageInfo.remove();
+    }
+    
+    const pageInfo = document.createElement('div');
+    pageInfo.className = 'mt-2 text-center text-muted small page-info';
+    pageInfo.innerHTML = `Trang ${currentPage + 1} / ${totalPages} (Tổng: ${pageData.totalElements || 0} kết quả)`;
+        pagination.parentElement.appendChild(pageInfo);
+        
+        console.log(`Pagination rendered: Page ${currentPage + 1}/${totalPages}, Total: ${pageData.totalElements || 0}`);
+    } catch (error) {
+        console.error('Error rendering pagination:', error);
+    } finally {
+        // Reset flag sau khi hoàn thành
+        isRenderingPagination = false;
+    }
 }
 
 function gotoPage(page) {

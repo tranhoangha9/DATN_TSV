@@ -32,6 +32,8 @@ import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.web.multipart.MultipartFile;
 
+
+
 @Service
 @Transactional
 public class ReturnRequestService {
@@ -57,6 +59,8 @@ public class ReturnRequestService {
     private OrderItemRepository orderItemRepository;
     @Autowired
     private ProductVariantRepository productVariantRepository;
+
+
 
     public boolean createReturnRequestInternal(ReturnRequestDTO returnRequestDTO, Long customerId) {
         try {
@@ -112,6 +116,9 @@ public class ReturnRequestService {
                     if (variant == null) {
                         continue;
                     }
+                    
+                    // Cho phép tạo ReturnRequest với variant bị soft delete
+                    // Không cần kiểm tra variant.getDeletedAt() != null
 
                 
                 OrderItem orderItem = orderItemRepository.findByOrder_OrderIdAndVariant_VariantId(
@@ -173,6 +180,9 @@ public class ReturnRequestService {
                 if (orderItem == null) {
                     return "Không tìm thấy sản phẩm trong đơn hàng";
                 }
+                
+                // Cho phép tạo ReturnRequest với variant bị soft delete
+                // Không cần kiểm tra variant.getDeletedAt() != null
                 
                 if (item.getReturnQuantity() > orderItem.getQuantity()) {
                     return "Số lượng hoàn trả không thể vượt quá số lượng đã mua";
@@ -309,41 +319,77 @@ public class ReturnRequestService {
             
             for (ReturnRequestItem item : entity.getReturnRequestItems()) {
                 ReturnRequestDTO.ReturnRequestItemDTO itemDTO = new ReturnRequestDTO.ReturnRequestItemDTO();
-                itemDTO.setVariantId(item.getVariant() != null ? item.getVariant().getVariantId() : null);
+                
+                // Lấy variant ID từ ReturnRequestItem (đây là ID thực tế trong database)
+                Long variantId = null;
+                if (item.getVariant() != null) {
+                    variantId = item.getVariant().getVariantId();
+                }
+                
+                // Sử dụng method mới để lấy variant kể cả bị soft delete
+                ProductVariant variant = null;
+                if (variantId != null) {
+                    try {
+                        variant = getVariantIncludingDeleted(variantId);
+                    } catch (Exception e) {
+                        System.err.println("Error getting variant including deleted for ID " + variantId + ": " + e.getMessage());
+                    }
+                }
+                
+                if (variant != null) {
+                    itemDTO.setVariantId(variant.getVariantId());
+                    itemDTO.setSku(variant.getSku());
+                    itemDTO.setPrice(variant.getPrice());
+                    
+                    if (variant.getProduct() != null) {
+                        itemDTO.setProductName(variant.getProduct().getName());
+                    }
+                    
+                    if (variant.getColor() != null) {
+                        itemDTO.setColor(variant.getColor().getName());
+                    }
+                    
+                    if (variant.getSize() != null) {
+                        itemDTO.setSize(variant.getSize().getName());
+                    }
+                    
+                    // Thêm thông tin về trạng thái variant
+                    if (variant.getDeletedAt() != null) {
+                        itemDTO.setProductName((itemDTO.getProductName() != null ? itemDTO.getProductName() : "Sản phẩm") + " (Đã xóa)");
+                        itemDTO.setVariantName("Biến thể đã xóa");
+                        itemDTO.setSku(itemDTO.getSku() != null ? itemDTO.getSku() + " (DELETED)" : "DELETED");
+                    }
+                    
+                    List<String> images = new ArrayList<>();
+                    try {
+                        List<ProductImage> productImages = productImageRepository.findByVariant_VariantId(variant.getVariantId());
+                        for (ProductImage image : productImages) {
+                            images.add(image.getImageUrl());
+                        }
+                    } catch (Exception e) {
+                        // Nếu không lấy được ảnh, bỏ qua
+                    }
+                    itemDTO.setImages(images);
+                } else {
+                    // Nếu variant hoàn toàn null hoặc không lấy được, tạo thông tin mặc định
+                    itemDTO.setVariantId(variantId); // Giữ lại ID gốc nếu có
+                    itemDTO.setProductName("Sản phẩm không khả dụng");
+                    itemDTO.setVariantName("Biến thể không khả dụng");
+                    itemDTO.setSku("N/A");
+                    itemDTO.setColor("N/A");
+                    itemDTO.setSize("N/A");
+                    itemDTO.setPrice(BigDecimal.ZERO);
+                    itemDTO.setImages(new ArrayList<>());
+                }
+                
                 itemDTO.setReturnQuantity(item.getReturnQuantity());
                 itemDTO.setItemReturnReason(item.getReturnReason());
                 itemDTO.setProductCondition(item.getProductCondition() != null ? item.getProductCondition().name() : null);
                 
-                
-                if (item.getVariant() != null) {
-                    itemDTO.setSku(item.getVariant().getSku());
-                    itemDTO.setPrice(item.getVariant().getPrice());
-                    
-                    if (item.getVariant().getProduct() != null) {
-                        itemDTO.setProductName(item.getVariant().getProduct().getName());
-                    }
-                    
-                    if (item.getVariant().getColor() != null) {
-                        itemDTO.setColor(item.getVariant().getColor().getName());
-                    }
-                    
-                    if (item.getVariant().getSize() != null) {
-                        itemDTO.setSize(item.getVariant().getSize().getName());
-                    }
-                    
-                    
-                    List<String> images = new ArrayList<>();
-                    List<ProductImage> productImages = productImageRepository.findByVariant_VariantId(item.getVariant().getVariantId());
-                    for (ProductImage image : productImages) {
-                        images.add(image.getImageUrl());
-                    }
-                    itemDTO.setImages(images);
-                }
-                
                 itemDTOs.add(itemDTO);
                 totalQuantity += item.getReturnQuantity();
-                if (item.getVariant() != null && item.getVariant().getPrice() != null) {
-                    totalAmount = totalAmount.add(item.getVariant().getPrice().multiply(new BigDecimal(item.getReturnQuantity())));
+                if (variant != null && variant.getPrice() != null) {
+                    totalAmount = totalAmount.add(variant.getPrice().multiply(new BigDecimal(item.getReturnQuantity())));
                 }
             }
             
@@ -382,8 +428,59 @@ public class ReturnRequestService {
         
         for (ReturnRequestItem item : returnItems) {
             java.util.Map<String, Object> itemMap = new java.util.HashMap<>();
-            ProductVariant variant = item.getVariant();
+            
+            // Lấy variant ID từ ReturnRequestItem (đây là ID thực tế trong database)
+            Long variantId = null;
+            if (item.getVariant() != null) {
+                variantId = item.getVariant().getVariantId();
+            }
+            
+            // Sử dụng method mới để lấy variant kể cả bị soft delete
+            ProductVariant variant = null;
+            if (variantId != null) {
+                try {
+                    variant = getVariantIncludingDeleted(variantId);
+                } catch (Exception e) {
+                    System.err.println("Error getting variant including deleted for ID " + variantId + ": " + e.getMessage());
+                }
+            }
+            
+            // Kiểm tra variant có tồn tại không
+            if (variant == null) {
+                // Nếu variant hoàn toàn null hoặc không lấy được, tạo thông tin mặc định
+                itemMap.put("variantId", variantId); // Giữ lại ID gốc nếu có
+                itemMap.put("productName", "Sản phẩm không khả dụng");
+                itemMap.put("variantName", "Biến thể không khả dụng");
+                itemMap.put("sku", "N/A");
+                itemMap.put("color", "N/A");
+                itemMap.put("size", "N/A");
+                itemMap.put("returnQuantity", item.getReturnQuantity());
+                itemMap.put("productCondition", item.getProductCondition() != null ? item.getProductCondition().name() : null);
+                itemMap.put("itemReturnReason", item.getReturnReason());
+                itemMap.put("priceAtPurchase", null);
+                itemMap.put("images", new java.util.ArrayList<>());
+                items.add(itemMap);
+                continue;
+            }
+            
             Product product = variant.getProduct();
+            
+            // Kiểm tra product có tồn tại không
+            if (product == null) {
+                itemMap.put("variantId", variant.getVariantId());
+                itemMap.put("productName", "Sản phẩm không khả dụng");
+                itemMap.put("variantName", variant.getName() != null ? variant.getName() : "Biến thể không khả dụng");
+                itemMap.put("sku", variant.getSku() != null ? variant.getSku() : "N/A");
+                itemMap.put("color", "N/A");
+                itemMap.put("size", "N/A");
+                itemMap.put("returnQuantity", item.getReturnQuantity());
+                itemMap.put("productCondition", item.getProductCondition() != null ? item.getProductCondition().name() : null);
+                itemMap.put("itemReturnReason", item.getReturnReason());
+                itemMap.put("priceAtPurchase", null);
+                itemMap.put("images", new java.util.ArrayList<>());
+                items.add(itemMap);
+                continue;
+            }
             
             itemMap.put("variantId", variant.getVariantId());
             itemMap.put("productName", product.getName());
@@ -395,31 +492,40 @@ public class ReturnRequestService {
             itemMap.put("productCondition", item.getProductCondition() != null ? item.getProductCondition().name() : null);
             itemMap.put("itemReturnReason", item.getReturnReason());
             
+            // Thêm thông tin về trạng thái variant
+            if (variant.getDeletedAt() != null) {
+                itemMap.put("productName", product.getName() + " (Đã xóa)");
+                itemMap.put("variantName", variant.getName() + " (Đã xóa)");
+                itemMap.put("sku", variant.getSku() + " (DELETED)");
+            }
             
             java.util.List<OrderItem> orderItems = orderItemRepository.findByOrder_OrderId(orderId);
             java.math.BigDecimal price = null;
             for (OrderItem oi : orderItems) {
-                if (oi.getVariant().getVariantId().equals(variant.getVariantId())) {
+                if (oi.getVariant() != null && oi.getVariant().getVariantId().equals(variant.getVariantId())) {
                     price = oi.getPriceAtPurchase();
                     break;
                 }
             }
             itemMap.put("priceAtPurchase", price);
             
-            
             java.util.List<String> images = new java.util.ArrayList<>();
-            java.util.List<com.datn.teeshirt.Entity.ProductImage> variantImgs = productImageRepository
-                    .findByVariant_VariantId(variant.getVariantId());
-            if (variantImgs != null && !variantImgs.isEmpty()) {
-                for (com.datn.teeshirt.Entity.ProductImage img : variantImgs) {
-                    images.add(img.getImageUrl());
+            try {
+                java.util.List<com.datn.teeshirt.Entity.ProductImage> variantImgs = productImageRepository
+                        .findByVariant_VariantId(variant.getVariantId());
+                if (variantImgs != null && !variantImgs.isEmpty()) {
+                    for (com.datn.teeshirt.Entity.ProductImage img : variantImgs) {
+                        images.add(img.getImageUrl());
+                    }
+                } else {
+                    java.util.List<com.datn.teeshirt.Entity.ProductImage> productImgs = productImageRepository
+                            .findByProduct_ProductId(product.getProductId());
+                    for (com.datn.teeshirt.Entity.ProductImage img : productImgs) {
+                        images.add(img.getImageUrl());
+                    }
                 }
-            } else {
-                java.util.List<com.datn.teeshirt.Entity.ProductImage> productImgs = productImageRepository
-                        .findByProduct_ProductId(product.getProductId());
-                for (com.datn.teeshirt.Entity.ProductImage img : productImgs) {
-                    images.add(img.getImageUrl());
-                }
+            } catch (Exception e) {
+                // Nếu không lấy được ảnh, bỏ qua
             }
             itemMap.put("images", images);
             items.add(itemMap);
@@ -556,9 +662,27 @@ public class ReturnRequestService {
             
             
             for (ReturnRequestItem item : returnRequest.getReturnRequestItems()) {
-                ProductVariant variant = item.getVariant();
-                variant.setQuantityInStock(variant.getQuantityInStock() + item.getReturnQuantity());
-                productVariantRepository.save(variant);
+                // Lấy variant ID từ ReturnRequestItem
+                Long variantId = null;
+                if (item.getVariant() != null) {
+                    variantId = item.getVariant().getVariantId();
+                }
+                
+                // Sử dụng method mới để lấy variant kể cả bị soft delete
+                ProductVariant variant = null;
+                if (variantId != null) {
+                    try {
+                        variant = getVariantIncludingDeleted(variantId);
+                    } catch (Exception e) {
+                        System.err.println("Error getting variant including deleted for ID " + variantId + ": " + e.getMessage());
+                        continue; // Bỏ qua item này nếu không lấy được variant
+                    }
+                }
+                
+                if (variant != null) {
+                    variant.setQuantityInStock(variant.getQuantityInStock() + item.getReturnQuantity());
+                    productVariantRepository.save(variant);
+                }
             }
             
             returnRequestRepository.save(returnRequest);
@@ -566,6 +690,34 @@ public class ReturnRequestService {
             return "success";
         } catch (Exception e) {
             return "Lỗi: " + e.getMessage();
+        }
+    }
+
+    /**
+     * Lấy ProductVariant kể cả bị soft delete
+     * Sử dụng khi cần lấy thông tin variant đã bị xóa
+     */
+    public ProductVariant getVariantIncludingDeleted(Long variantId) {
+        try {
+            // Sử dụng method mới từ ProductVariantRepository để bypass @Where clause
+            Optional<ProductVariant> variantOpt = productVariantRepository.findByIdIncludingDeleted(variantId);
+            return variantOpt.orElse(null);
+        } catch (Exception e) {
+            System.err.println("Error getting variant including deleted: " + e.getMessage());
+            return null;
+        }
+    }
+
+    /**
+     * Lấy tất cả ProductVariant kể cả bị soft delete
+     */
+    public List<ProductVariant> getAllVariantsIncludingDeleted() {
+        try {
+            // Sử dụng method mới từ ProductVariantRepository để bypass @Where clause
+            return productVariantRepository.findAllIncludingDeleted();
+        } catch (Exception e) {
+            System.err.println("Error getting all variants including deleted: " + e.getMessage());
+            return new ArrayList<>();
         }
     }
 }

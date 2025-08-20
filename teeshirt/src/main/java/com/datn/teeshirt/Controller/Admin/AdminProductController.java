@@ -61,16 +61,6 @@ public class AdminProductController {
         return "admin/product/product-management";
     }
 
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
 
     @GetMapping("/detail/{id}")
     public String showProductDetail(@PathVariable Long id, Model model) {

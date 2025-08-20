@@ -77,6 +77,19 @@ public class OrderService {
     @Autowired
     private AddressService addressService;
 
+    /**
+     * Lấy variant bao gồm cả soft-deleted để hiển thị trong order
+     */
+    private ProductVariant getVariantIncludingDeleted(Long variantId) {
+        try {
+            return productVariantRepository.findByIdIncludingDeleted(variantId)
+                    .orElse(null);
+        } catch (Exception e) {
+            System.err.println("Error getting variant including deleted for ID: " + variantId + " - " + e.getMessage());
+            return null;
+        }
+    }
+
 
     public Page<Order> getAllOrders(Pageable pageable) {
         return orderRepository.findAllOrderByCreatedAtDesc(pageable);
@@ -108,6 +121,48 @@ public class OrderService {
         }
         
         return orderRepository.searchOrders(keyword, orderId, pageable);
+    }
+
+    /**
+     * Tìm kiếm đơn hàng với các bộ lọc
+     */
+    public Page<Order> searchOrdersWithFilters(String keyword, String status, String orderType, String createdDate, Pageable pageable) {
+        Long orderId = null;
+        try {
+            String numericPart = keyword.replaceAll("[^0-9]", "");
+            if (!numericPart.isEmpty()) {
+                orderId = Long.parseLong(numericPart);
+            }
+        } catch (NumberFormatException e) {
+            // Ignore parsing error
+        }
+        
+        LocalDate date = null;
+        if (createdDate != null && !createdDate.trim().isEmpty()) {
+            try {
+                date = LocalDate.parse(createdDate);
+            } catch (Exception e) {
+                // Ignore parsing error
+            }
+        }
+        
+        return orderRepository.searchOrdersWithFilters(keyword, orderId, status, orderType, date, pageable);
+    }
+
+    /**
+     * Lấy đơn hàng với các bộ lọc (không có keyword)
+     */
+    public Page<Order> getOrdersWithFilters(String status, String orderType, String createdDate, Pageable pageable) {
+        LocalDate date = null;
+        if (createdDate != null && !createdDate.trim().isEmpty()) {
+            try {
+                date = LocalDate.parse(createdDate);
+            } catch (Exception e) {
+                // Ignore parsing error
+            }
+        }
+        
+        return orderRepository.findOrdersWithFilters(status, orderType, date, pageable);
     }
 
     public Optional<Order> getOrderById(Long orderId) {
@@ -878,28 +933,58 @@ public class OrderService {
                     .map(item -> {
                         OrderItemDetailDTO itemDTO = new OrderItemDetailDTO();
                         itemDTO.setOrderItemId(item.getOrderItemId());
-                        itemDTO.setProductVariantId(item.getVariant().getVariantId());
-                        itemDTO.setSku(item.getVariant().getSku());
-                        itemDTO.setQuantity(item.getQuantity());
-                        itemDTO.setPrice(item.getPrice());
-                        itemDTO.setPriceAtPurchase(item.getPriceAtPurchase());
                         
-                        if (item.getVariant().getProduct() != null) {
-                            itemDTO.setProductName(item.getVariant().getProduct().getName());
-                            itemDTO.setVariantName(item.getVariant().getName());
+                        // Lấy variant bao gồm cả soft-deleted
+                        Long variantId = null;
+                        if (item.getVariant() != null) {
+                            variantId = item.getVariant().getVariantId();
                         }
                         
-                        if (item.getVariant().getColor() != null) {
-                            itemDTO.setColorName(item.getVariant().getColor().getName());
+                        ProductVariant variant = null;
+                        if (variantId != null) {
+                            try {
+                                variant = getVariantIncludingDeleted(variantId);
+                            } catch (Exception e) {
+                                System.err.println("Error getting variant for order item: " + item.getOrderItemId() + " - " + e.getMessage());
+                            }
                         }
                         
-                        if (item.getVariant().getSize() != null) {
-                            itemDTO.setSizeName(item.getVariant().getSize().getName());
-                        }
-                        
-                        
-                        if (item.getVariant().getImages() != null && !item.getVariant().getImages().isEmpty()) {
-                            itemDTO.setProductImageUrl(item.getVariant().getImages().get(0).getImageUrl());
+                        if (variant != null) {
+                            itemDTO.setProductVariantId(variant.getVariantId());
+                            itemDTO.setSku(variant.getSku());
+                            itemDTO.setQuantity(item.getQuantity());
+                            itemDTO.setPrice(item.getPrice());
+                            itemDTO.setPriceAtPurchase(item.getPriceAtPurchase());
+                            
+                            if (variant.getProduct() != null) {
+                                String productName = variant.getProduct().getName();
+                                if (variant.getDeletedAt() != null) {
+                                    productName += " (Đã xóa)";
+                                }
+                                itemDTO.setProductName(productName);
+                                itemDTO.setVariantName(variant.getName() != null ? variant.getName() : "Biến thể đã xóa");
+                            }
+                            
+                            if (variant.getColor() != null) {
+                                itemDTO.setColorName(variant.getColor().getName());
+                            }
+                            
+                            if (variant.getSize() != null) {
+                                itemDTO.setSizeName(variant.getSize().getName());
+                            }
+                            
+                            if (variant.getImages() != null && !variant.getImages().isEmpty()) {
+                                itemDTO.setProductImageUrl(variant.getImages().get(0).getImageUrl());
+                            }
+                        } else {
+                            // Variant không tồn tại hoặc bị lỗi
+                            itemDTO.setProductVariantId(variantId);
+                            itemDTO.setSku("N/A");
+                            itemDTO.setQuantity(item.getQuantity());
+                            itemDTO.setPrice(item.getPrice());
+                            itemDTO.setPriceAtPurchase(item.getPriceAtPurchase());
+                            itemDTO.setProductName("Sản phẩm không tồn tại");
+                            itemDTO.setVariantName("Biến thể không tồn tại");
                         }
                         
                         return itemDTO;
@@ -913,32 +998,46 @@ public class OrderService {
                         Map<String, Object> itemMap = new HashMap<>();
                         itemMap.put("orderItemId", item.getOrderItemId());
                         itemMap.put("quantity", item.getQuantity());
-                        itemMap.put("sku", item.getVariant().getSku());
-                        itemMap.put("price", item.getPrice());
-                        itemMap.put("priceAtPurchase", item.getPriceAtPurchase());
                         
+                        // Lấy variant bao gồm cả soft-deleted
+                        Long variantId = null;
+                        if (item.getVariant() != null) {
+                            variantId = item.getVariant().getVariantId();
+                        }
+                        
+                        ProductVariant variant = null;
+                        if (variantId != null) {
+                            try {
+                                variant = getVariantIncludingDeleted(variantId);
+                            } catch (Exception e) {
+                                System.err.println("Error getting variant for customer item: " + item.getOrderItemId() + " - " + e.getMessage());
+                            }
+                        }
                         
                         Map<String, Object> variantMap = new HashMap<>();
-                        if (item.getVariant() != null) {
-                            variantMap.put("variantId", item.getVariant().getVariantId());
-                            variantMap.put("name", item.getVariant().getName());
-                            variantMap.put("sku", item.getVariant().getSku());
+                        if (variant != null) {
+                            variantMap.put("variantId", variant.getVariantId());
+                            variantMap.put("name", variant.getName() != null ? variant.getName() : "Biến thể đã xóa");
+                            variantMap.put("sku", variant.getSku() != null ? variant.getSku() : "N/A");
                             
-                            if (item.getVariant().getProduct() != null) {
-                                variantMap.put("productName", item.getVariant().getProduct().getName());
+                            if (variant.getProduct() != null) {
+                                String productName = variant.getProduct().getName();
+                                if (variant.getDeletedAt() != null) {
+                                    productName += " (Đã xóa)";
+                                }
+                                variantMap.put("productName", productName);
                             }
                             
-                            if (item.getVariant().getColor() != null) {
-                                variantMap.put("colorName", item.getVariant().getColor().getName());
+                            if (variant.getColor() != null) {
+                                variantMap.put("colorName", variant.getColor().getName());
                             }
                             
-                            if (item.getVariant().getSize() != null) {
-                                variantMap.put("sizeName", item.getVariant().getSize().getName());
+                            if (variant.getSize() != null) {
+                                variantMap.put("sizeName", variant.getSize().getName());
                             }
                             
-                            
-                            if (item.getVariant().getImages() != null && !item.getVariant().getImages().isEmpty()) {
-                                List<Map<String, Object>> images = item.getVariant().getImages().stream()
+                            if (variant.getImages() != null && !variant.getImages().isEmpty()) {
+                                List<Map<String, Object>> images = variant.getImages().stream()
                                         .map(img -> {
                                             Map<String, Object> imgMap = new HashMap<>();
                                             imgMap.put("imageUrl", img.getImageUrl());
@@ -947,7 +1046,17 @@ public class OrderService {
                                         .collect(Collectors.toList());
                                 variantMap.put("images", images);
                             }
+                        } else {
+                            // Variant không tồn tại hoặc bị lỗi
+                            variantMap.put("variantId", variantId);
+                            variantMap.put("name", "Biến thể không tồn tại");
+                            variantMap.put("sku", "N/A");
+                            variantMap.put("productName", "Sản phẩm không tồn tại");
                         }
+                        
+                        itemMap.put("sku", variant != null ? variant.getSku() : "N/A");
+                        itemMap.put("price", item.getPrice());
+                        itemMap.put("priceAtPurchase", item.getPriceAtPurchase());
                         itemMap.put("variant", variantMap);
                         return itemMap;
                     })
@@ -1027,96 +1136,16 @@ public class OrderService {
         return availableStatuses;
     }
 
-    
-    private String getWardNameById(String wardId) {
-        if (wardId == null || wardId.trim().isEmpty()) {
-            return "Không xác định";
-        }
-        if (wardCache.containsKey(wardId)) {
-            return wardCache.get(wardId);
-        }
-        try {
-            RestTemplate restTemplate = new RestTemplate();
-            String url = "https://provinces.open-api.vn/api/w/" + wardId;
-            Map<String, Object> response = restTemplate.getForObject(url, Map.class);
-            String name = response != null && response.containsKey("name") ? (String) response.get("name") : "Không xác định";
-            wardCache.put(wardId, name);
-            return name;
-        } catch (Exception e) {
-            wardCache.put(wardId, "Không xác định");
-            return "Không xác định";
-        }
-    }
-
-    
-    private String getDistrictNameById(String districtId) {
-        if (districtId == null || districtId.trim().isEmpty()) {
-            return "Không xác định";
-        }
-        if (districtCache.containsKey(districtId)) {
-            return districtCache.get(districtId);
-        }
-        try {
-            RestTemplate restTemplate = new RestTemplate();
-            String url = "https://provinces.open-api.vn/api/d/" + districtId;
-            Map<String, Object> response = restTemplate.getForObject(url, Map.class);
-            String name = response != null && response.containsKey("name") ? (String) response.get("name") : "Không xác định";
-            districtCache.put(districtId, name);
-            return name;
-        } catch (Exception e) {
-            districtCache.put(districtId, "Không xác định");
-            return "Không xác định";
-        }
-    }
-
-    
-    private String getProvinceNameById(String provinceId) {
-        if (provinceId == null || provinceId.trim().isEmpty()) {
-            return "Không xác định";
-        }
-        if (provinceCache.containsKey(provinceId)) {
-            return provinceCache.get(provinceId);
-        }
-        try {
-            RestTemplate restTemplate = new RestTemplate();
-            String url = "https://provinces.open-api.vn/api/p/" + provinceId;
-            Map<String, Object> response = restTemplate.getForObject(url, Map.class);
-            String name = response != null && response.containsKey("name") ? (String) response.get("name") : "Không xác định";
-            provinceCache.put(provinceId, name);
-            return name;
-        } catch (Exception e) {
-            provinceCache.put(provinceId, "Không xác định");
-            return "Không xác định";
-        }
-    }
-
     /**
      * Xử lý hoàn tiền cho đơn hàng đã thanh toán online
      */
     @Transactional
     public void processRefund(Long orderId, BigDecimal refundAmount, String reason, String processedBy) {
-        System.out.println("=== PROCESS REFUND DEBUG ===");
-        System.out.println("Order ID: " + orderId);
-        System.out.println("Refund Amount: " + refundAmount);
-        System.out.println("Reason: " + reason);
-        System.out.println("Processed By: " + processedBy);
-        
-        Order order = orderRepository.findById(orderId)
+                Order order = orderRepository.findById(orderId)
                 .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy đơn hàng"));
-        
-        System.out.println("Order found: " + order.getOrderId());
-        System.out.println("Order Type: " + order.getOrderType());
-        System.out.println("Order Status: " + order.getStatus());
-        
-        
-        System.out.println("Checking if order can be refunded...");
         if (!canRefund(order)) {
-            System.out.println("ERROR: Order cannot be refunded");
             throw new IllegalArgumentException("Đơn hàng không thể hoàn tiền");
         }
-        
-        
-        System.out.println("Updating payment status...");
         List<Payment> payments = paymentRepository.findByOrder_OrderId(orderId);
         System.out.println("Found payments: " + payments.size());
         

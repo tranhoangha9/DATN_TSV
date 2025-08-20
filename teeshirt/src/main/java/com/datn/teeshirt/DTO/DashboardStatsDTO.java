@@ -28,6 +28,7 @@ public class DashboardStatsDTO {
     private Long processingOrders;
     private Long shippingOrders;
     private Long completedOrders;
+    private Long deliveredOrders;
     private Long cancelledOrders;
     private Long refundedOrders;
     

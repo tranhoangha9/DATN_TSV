@@ -47,6 +47,15 @@ public interface ProductVariantRepository extends JpaRepository<ProductVariant, 
 
     boolean existsBySkuAndDeletedAtIsNull(String sku);
     
+    // Performance optimization: Get variant IDs by category IDs in single query
+    @Query("SELECT DISTINCT pv.variantId FROM ProductVariant pv " +
+           "JOIN pv.product p " +
+           "JOIN p.productCategories pc " +
+           "WHERE pc.category.categoryId IN :categoryIds " +
+           "AND pv.deletedAt IS NULL " +
+           "AND pv.isActive = true")
+    List<Long> findVariantIdsByCategoryIds(@Param("categoryIds") List<Long> categoryIds);
+    
     
     boolean existsByBarcode(String barcode);
     
@@ -70,4 +79,30 @@ public interface ProductVariantRepository extends JpaRepository<ProductVariant, 
     
     @Query("SELECT pv FROM ProductVariant pv WHERE pv.quantityInStock > 0 AND pv.isActive = true AND pv.deletedAt IS NULL")
     List<ProductVariant> findByQuantityInStockGreaterThanAndIsActiveTrueAndDeletedAtIsNull(Integer quantity);
+
+    @Query(value = "SELECT * FROM Product_Variants WHERE variant_id = :variantId", nativeQuery = true)
+    Optional<ProductVariant> findByIdIncludingDeleted(@Param("variantId") Long variantId);
+    
+    @Query(value = "SELECT * FROM Product_Variants", nativeQuery = true)
+    List<ProductVariant> findAllIncludingDeleted();
+    
+    @Query(value = "SELECT * FROM Product_Variants WHERE product_id = :productId", nativeQuery = true)
+    List<ProductVariant> findByProductIdIncludingDeleted(@Param("productId") Long productId);
+    
+    @Query(value = "SELECT * FROM Product_Variants WHERE barcode = :barcode", nativeQuery = true)
+    Optional<ProductVariant> findByBarcodeIncludingDeleted(@Param("barcode") String barcode);
+    
+    @Query(value = "SELECT * FROM Product_Variants WHERE sku = :sku", nativeQuery = true)
+    Optional<ProductVariant> findBySkuIncludingDeleted(@Param("sku") String sku);
+    
+    @Query(value = "SELECT pv.* FROM Product_Variants pv " +
+                   "JOIN Products p ON pv.product_id = p.product_id " +
+                   "JOIN Colors c ON pv.color_id = c.color_id " +
+                   "JOIN Sizes s ON pv.size_id = s.size_id " +
+                   "WHERE p.product_id = :productId AND c.color_id = :colorId AND s.size_id = :sizeId", 
+           nativeQuery = true)
+    Optional<ProductVariant> findByProductAndColorAndSizeIncludingDeleted(
+        @Param("productId") Long productId, 
+        @Param("colorId") Long colorId, 
+        @Param("sizeId") Long sizeId);
 }

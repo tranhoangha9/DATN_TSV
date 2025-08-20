@@ -28,6 +28,26 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
            "o.status LIKE %:keyword% " +
            "ORDER BY o.createdAt DESC")
     Page<Order> searchOrders(@Param("keyword") String keyword, @Param("orderId") Long orderId, Pageable pageable);
+
+    @Query("SELECT o FROM Order o " +
+           "WHERE (:orderId IS NOT NULL AND o.orderId = :orderId) OR " +
+           "(o.shippingAddress IS NOT NULL AND o.shippingAddress.name LIKE %:keyword%) OR " +
+           "o.status LIKE %:keyword% " +
+           "AND (:status IS NULL OR :status = '' OR o.status = :status) " +
+           "AND (:orderType IS NULL OR :orderType = '' OR o.orderType = :orderType) " +
+           "AND (:createdDate IS NULL OR CAST(o.createdAt AS date) = :createdDate) " +
+           "ORDER BY o.createdAt DESC")
+    Page<Order> searchOrdersWithFilters(@Param("keyword") String keyword, @Param("orderId") Long orderId, 
+                                       @Param("status") String status, @Param("orderType") String orderType, 
+                                       @Param("createdDate") LocalDate createdDate, Pageable pageable);
+
+    @Query("SELECT o FROM Order o " +
+           "WHERE (:status IS NULL OR :status = '' OR o.status = :status) " +
+           "AND (:orderType IS NULL OR :orderType = '' OR o.orderType = :orderType) " +
+           "AND (:createdDate IS NULL OR CAST(o.createdAt AS date) = :createdDate) " +
+           "ORDER BY o.createdAt DESC")
+    Page<Order> findOrdersWithFilters(@Param("status") String status, @Param("orderType") String orderType, 
+                                     @Param("createdDate") LocalDate createdDate, Pageable pageable);
     
     @Query("SELECT o FROM Order o ORDER BY o.createdAt DESC")
     Page<Order> findAllOrderByCreatedAtDesc(Pageable pageable);
@@ -51,14 +71,14 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
     
     @Query("SELECT COALESCE(SUM(o.finalAmount), 0) FROM Order o " +
            "WHERE o.createdAt BETWEEN :startDate AND :endDate " +
-           "AND o.status IN ('confirmed', 'processing', 'shipping', 'completed') " +
+           "AND o.status IN ('pending', 'confirmed', 'processing', 'shipping', 'completed', 'delivered') " +
            "AND o.status NOT IN ('cancelled', 'refunded')")
     BigDecimal calculateTotalRevenue(@Param("startDate") LocalDateTime startDate, @Param("endDate") LocalDateTime endDate);
     
     @Query("SELECT COALESCE(SUM(o.finalAmount), 0) FROM Order o " +
            "WHERE o.orderType = :orderType " +
            "AND o.createdAt BETWEEN :startDate AND :endDate " +
-           "AND o.status IN ('confirmed', 'processing', 'shipping', 'completed') " +
+           "AND o.status IN ('pending', 'confirmed', 'processing', 'shipping', 'completed', 'delivered') " +
            "AND o.status NOT IN ('cancelled', 'refunded')")
     BigDecimal calculateRevenueByType(@Param("orderType") String orderType, @Param("startDate") LocalDateTime startDate, @Param("endDate") LocalDateTime endDate);
     

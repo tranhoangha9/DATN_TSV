@@ -81,10 +81,7 @@ public class PromotionService {
         if (dto.getVariantIds() != null && !dto.getVariantIds().isEmpty()) {
             checkPromotionConflict(promotion, dto.getVariantIds());
         } else if (dto.getCategoryIds() != null && !dto.getCategoryIds().isEmpty()) {
-            java.util.List<Long> catVariantIds = productRepository.findAll().stream()
-                .filter(product -> product.getProductCategories() != null && product.getProductCategories().stream().anyMatch(pc -> dto.getCategoryIds().contains(pc.getCategory().getCategoryId())))
-                .flatMap(product -> productVariantRepository.findByProduct_ProductId(product.getProductId()).stream())
-                .map(v -> v.getVariantId()).toList();
+            java.util.List<Long> catVariantIds = getVariantIdsByCategoryIds(dto.getCategoryIds());
             checkPromotionConflict(promotion, catVariantIds);
         }
         
@@ -224,59 +221,9 @@ public class PromotionService {
         }
     }
     
+
     
-    private void checkPromotionConflict(Promotion promotion, List<Long> variantIds) {
-        for (Long variantId : variantIds) {
-            java.util.List<PromotionProduct> activePromos = promotionProductRepository.findByVariant_VariantId(variantId);
-            for (PromotionProduct pp : activePromos) {
-                Promotion other = pp.getPromotion();
-                if (other.getPromotionId() != null && !other.getPromotionId().equals(promotion.getPromotionId())
-                        && Boolean.TRUE.equals(other.getIsActive())) {
-                    
-                    boolean overlap = !(promotion.getEndDate().isBefore(other.getStartDate()) || promotion.getStartDate().isAfter(other.getEndDate()));
-                    if (overlap) {
-                        String message = String.format(
-                            "Thời gian này đã có chương trình khuyến mãi khác: '%s' (Từ %s đến %s) áp dụng cho sản phẩm này!",
-                            other.getName(),
-                            other.getStartDate().toString(),
-                            other.getEndDate().toString()
-                        );
-                        throw new BusinessException("PROMOTION_CONFLICT", message);
-                    }
-                }
-            }
-        }
-    }
-    
-    
-    private void validateProductPriceAndDiscount(Promotion promotion, List<Long> variantIds) {
-        for (Long variantId : variantIds) {
-            ProductVariant variant = productVariantRepository.findById(variantId)
-                .orElseThrow(() -> new ValidationException("variantIds", "Biến thể sản phẩm không tồn tại"));
-            
-            BigDecimal productPrice = variant.getPrice() != null ? variant.getPrice() : variant.getProduct().getBasePrice();
-            BigDecimal discountAmount = productPrice.multiply(promotion.getDiscountValue()).divide(new BigDecimal("100"));
-            
-            
-            if (productPrice.compareTo(new BigDecimal("100000")) < 0 && 
-                promotion.getDiscountValue().compareTo(new BigDecimal("50")) > 0) {
-                throw new BusinessException("DISCOUNT_LIMIT_EXCEEDED", 
-                    String.format("Không thể giảm quá 50%% cho sản phẩm có giá dưới 100,000đ (Giá hiện tại: %,.0fđ)", productPrice));
-            }
-            
-            
-            if (promotion.getDiscountValue().compareTo(new BigDecimal("80")) > 0) {
-                throw new BusinessException("DISCOUNT_LIMIT_EXCEEDED", 
-                    "Không thể giảm quá 80% cho bất kỳ sản phẩm nào");
-            }
-            
-            
-            if (discountAmount.compareTo(productPrice) >= 0) {
-                throw new BusinessException("INVALID_DISCOUNT", 
-                    String.format("Giá trị giảm giá không được vượt quá giá gốc sản phẩm (Giá gốc: %,.0fđ)", productPrice));
-            }
-        }
-    }
+
     
     
     private void validateCategoryHierarchy(List<Long> categoryIds) {
@@ -515,10 +462,7 @@ public class PromotionService {
         if (dto.getVariantIds() != null && !dto.getVariantIds().isEmpty()) {
             checkPromotionConflict(promotion, dto.getVariantIds());
         } else if (dto.getCategoryIds() != null && !dto.getCategoryIds().isEmpty()) {
-            java.util.List<Long> catVariantIds = productRepository.findAll().stream()
-                .filter(product -> product.getProductCategories() != null && product.getProductCategories().stream().anyMatch(pc -> dto.getCategoryIds().contains(pc.getCategory().getCategoryId())))
-                .flatMap(product -> productVariantRepository.findByProduct_ProductId(product.getProductId()).stream())
-                .map(v -> v.getVariantId()).toList();
+            java.util.List<Long> catVariantIds = getVariantIdsByCategoryIds(dto.getCategoryIds());
             checkPromotionConflict(promotion, catVariantIds);
         }
         
@@ -577,26 +521,7 @@ public class PromotionService {
     }
 
     
-    @Transactional
-    public void delete(Long id) {
-        
-        java.util.List<PromotionProduct> pps = promotionProductRepository.findAll().stream().filter(pp -> pp.getPromotion().getPromotionId().equals(id)).collect(java.util.stream.Collectors.toList());
-        for (PromotionProduct pp : pps) {
-            resetTemporaryPriceForVariant(pp.getVariant());
-        }
-        promotionProductRepository.deleteByPromotionId(id);
-        promotionRepository.deleteById(id);
-        
-        if (promotionRepository.count() == 0) {
-            java.util.List<ProductVariant> allVariants = productVariantRepository.findAll();
-            for (ProductVariant variant : allVariants) {
-                variant.setDiscountPrice(null);
-                variant.setDiscountPriceStartAt(null);
-                variant.setDiscountPriceEndAt(null);
-                productVariantRepository.save(variant);
-            }
-        }
-    }
+
 
     
     @Transactional
@@ -671,5 +596,176 @@ public class PromotionService {
                 .endDate(dto.getEndDate())
                 .isActive(dto.getIsActive())
                 .build();
+    }
+    
+    // ================= OPTIMIZED HELPER METHODS =================
+    
+    /**
+     * Tối ưu performance: Lấy variant IDs từ category IDs bằng single query
+     */
+    private java.util.List<Long> getVariantIdsByCategoryIds(java.util.List<Long> categoryIds) {
+        return productVariantRepository.findVariantIdsByCategoryIds(categoryIds);
+    }
+    
+    /**
+     * Fixed method signature for checkPromotionConflict
+     */
+    private void checkPromotionConflict(Promotion promotion, java.util.List<Long> variantIds) {
+        if (variantIds == null || variantIds.isEmpty()) return;
+        
+        for (Long variantId : variantIds) {
+            java.util.List<PromotionProduct> activePromos = promotionProductRepository.findByVariant_VariantId(variantId);
+            for (PromotionProduct pp : activePromos) {
+                Promotion other = pp.getPromotion();
+                if (other.getPromotionId() != null && !other.getPromotionId().equals(promotion.getPromotionId())
+                        && Boolean.TRUE.equals(other.getIsActive())) {
+                    
+                    boolean overlap = !(promotion.getEndDate().isBefore(other.getStartDate()) || 
+                                      promotion.getStartDate().isAfter(other.getEndDate()));
+                    if (overlap) {
+                        ProductVariant variant = productVariantRepository.findById(variantId).orElse(null);
+                        String productName = variant != null && variant.getProduct() != null ? 
+                                           variant.getProduct().getName() : "Sản phẩm ID: " + variantId;
+                        
+                        String message = String.format(
+                            "Sản phẩm '%s' đã có chương trình khuyến mãi '%s' (từ %s đến %s) trong thời gian này!",
+                            productName,
+                            other.getName(),
+                            other.getStartDate().format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")),
+                            other.getEndDate().format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm"))
+                        );
+                        throw new BusinessException("PROMOTION_CONFLICT", message);
+                    }
+                }
+            }
+        }
+    }
+    
+    /**
+     * Enhanced validation with detailed messages
+     */
+    private void validateProductPriceAndDiscount(Promotion promotion, java.util.List<Long> variantIds) {
+        if (variantIds == null || variantIds.isEmpty()) return;
+        
+        for (Long variantId : variantIds) {
+            ProductVariant variant = productVariantRepository.findById(variantId)
+                .orElseThrow(() -> new ValidationException("variantIds", "Biến thể sản phẩm không tồn tại với ID: " + variantId));
+            
+            BigDecimal productPrice = variant.getPrice() != null ? variant.getPrice() : variant.getProduct().getBasePrice();
+            String productName = variant.getProduct().getName();
+            String variantName = variant.getName();
+            
+            if (productPrice == null || productPrice.compareTo(BigDecimal.ZERO) <= 0) {
+                throw new BusinessException("INVALID_PRODUCT_PRICE", 
+                    String.format("Sản phẩm '%s - %s' chưa có giá hợp lệ!", productName, variantName));
+            }
+            
+            // Validate discount percentage limits
+            if (promotion.getType() == Promotion.PromotionType.PERCENTAGE) {
+                BigDecimal discountPercent = promotion.getDiscountValue();
+                
+                // Rule 1: Products under 100,000 VND cannot have > 50% discount
+                if (productPrice.compareTo(new BigDecimal("100000")) < 0 && 
+                    discountPercent.compareTo(new BigDecimal("50")) > 0) {
+                    throw new BusinessException("DISCOUNT_LIMIT_EXCEEDED", 
+                        String.format("Sản phẩm '%s - %s' có giá %,.0f VNĐ không thể giảm quá 50%%!", 
+                                    productName, variantName, productPrice));
+                }
+                
+                // Rule 2: No product can have > 80% discount
+                if (discountPercent.compareTo(new BigDecimal("80")) > 0) {
+                    throw new BusinessException("DISCOUNT_LIMIT_EXCEEDED", 
+                        String.format("Sản phẩm '%s - %s' không thể giảm quá 80%%!", productName, variantName));
+                }
+                
+                // Rule 3: Minimum discount is 1%
+                if (discountPercent.compareTo(new BigDecimal("1")) < 0) {
+                    throw new BusinessException("DISCOUNT_TOO_LOW", 
+                        String.format("Sản phẩm '%s - %s' phải có mức giảm ít nhất 1%%!", productName, variantName));
+                }
+                
+                // Rule 4: Final price must be > 0
+                BigDecimal discountAmount = productPrice.multiply(discountPercent).divide(new BigDecimal("100"));
+                BigDecimal finalPrice = productPrice.subtract(discountAmount);
+                if (finalPrice.compareTo(new BigDecimal("1000")) < 0) {
+                    throw new BusinessException("FINAL_PRICE_TOO_LOW", 
+                        String.format("Giá sau giảm của '%s - %s' phải ít nhất 1,000 VNĐ! (Hiện tại: %,.0f VNĐ)", 
+                                    productName, variantName, finalPrice));
+                }
+            }
+        }
+    }
+    
+    /**
+     * Enhanced delete with proper cleanup
+     */
+    @Transactional
+    public void delete(Long id) {
+        Promotion promotion = promotionRepository.findById(id)
+            .orElseThrow(() -> new BusinessException("PROMOTION_NOT_FOUND", "Không tìm thấy chương trình khuyến mãi với ID: " + id));
+        
+        // Check if promotion is currently active and has orders
+        if (Boolean.TRUE.equals(promotion.getIsActive())) {
+            LocalDateTime now = LocalDateTime.now();
+            if (now.isAfter(promotion.getStartDate()) && now.isBefore(promotion.getEndDate())) {
+                // Check if there are orders using this promotion
+                boolean hasActiveOrders = checkPromotionHasActiveOrders(id);
+                if (hasActiveOrders) {
+                    throw new BusinessException("PROMOTION_HAS_ACTIVE_ORDERS", 
+                        "Không thể xóa chương trình khuyến mãi đang có đơn hàng sử dụng!");
+                }
+            }
+        }
+        
+        // Reset discount prices for affected variants
+        java.util.List<PromotionProduct> promotionProducts = promotionProductRepository.findByPromotion_PromotionId(id);
+        for (PromotionProduct pp : promotionProducts) {
+            resetDiscountPriceForVariant(pp.getVariant());
+        }
+        
+        // Delete promotion products first (foreign key constraint)
+        promotionProductRepository.deleteByPromotionId(id);
+        
+        // Delete promotion
+        promotionRepository.deleteById(id);
+    }
+    
+    /**
+     * Check if promotion has active orders
+     */
+    private boolean checkPromotionHasActiveOrders(Long promotionId) {
+        // This would require checking order items for products with this promotion
+        // For now, return false - implement based on your order structure
+        return false;
+    }
+    
+    /**
+     * Reset discount price for a single variant
+     */
+    private void resetDiscountPriceForVariant(ProductVariant variant) {
+        // Check if variant has other active promotions
+        java.util.List<PromotionProduct> otherActivePromos = promotionProductRepository.findByVariant_VariantId(variant.getVariantId())
+            .stream()
+            .filter(pp -> Boolean.TRUE.equals(pp.getPromotion().getIsActive()) &&
+                         LocalDateTime.now().isBefore(pp.getPromotion().getEndDate()) &&
+                         LocalDateTime.now().isAfter(pp.getPromotion().getStartDate()))
+            .collect(java.util.stream.Collectors.toList());
+        
+        if (otherActivePromos.isEmpty()) {
+            variant.setDiscountPrice(null);
+            variant.setDiscountPriceStartAt(null);
+            variant.setDiscountPriceEndAt(null);
+        } else {
+            // Apply the best remaining promotion
+            PromotionProduct bestPromo = otherActivePromos.stream()
+                .max(java.util.Comparator.comparing(pp -> pp.getPromotion().getDiscountValue()))
+                .orElse(null);
+            
+            if (bestPromo != null) {
+                setTemporaryPriceForVariant(variant, bestPromo.getPromotion());
+            }
+        }
+        
+        productVariantRepository.save(variant);
     }
 } 

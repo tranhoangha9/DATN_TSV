@@ -1,4 +1,15 @@
 document.addEventListener('DOMContentLoaded', function () {
+    // Xóa tất cả thông báo cũ khi trang load
+    clearAllToasts();
+    
+    // Ẩn tất cả flash messages cũ
+    const flashMessages = document.getElementById('flash-messages');
+    if (flashMessages) {
+        const alerts = flashMessages.querySelectorAll('.alert');
+        alerts.forEach(alert => {
+            alert.style.display = 'none';
+        });
+    }
     
     const tooltipTriggerList = document.querySelectorAll('[data-bs-toggle="tooltip"]');
     tooltipTriggerList.forEach(tooltipTriggerEl => new bootstrap.Tooltip(tooltipTriggerEl));
@@ -152,24 +163,38 @@ function deleteImageItemGeneric(imageItem, newImagesListId, filesKey) {
     const type = imageItem.dataset.type;
     const imageId = imageItem.dataset.imageId;
     const fileIndex = imageItem.dataset.fileIndex;
+    
     if (type === 'existing' && imageId) {
         if (confirm('Bạn có chắc muốn xóa ảnh này?')) {
             deleteExistingImage(imageId, imageItem);
         }
     } else {
-        if (fileIndex !== null && window[filesKey][fileIndex]) {
+        // Xóa ảnh mới (chưa upload)
+        if (fileIndex !== null && window[filesKey] && window[filesKey][fileIndex]) {
             window[filesKey].splice(fileIndex, 1);
+            
+            // Cập nhật index cho các ảnh còn lại
             document.querySelectorAll(`#${newImagesListId} .image-item[data-type="new"]`).forEach((item, index) => {
                 if (item !== imageItem) {
                     item.dataset.fileIndex = index;
                 }
             });
         }
+        
+        // Xóa element khỏi DOM
         imageItem.remove();
+        
+        // Ẩn container nếu không còn ảnh nào
         const newImagesList = document.getElementById(newImagesListId);
-        if (newImagesList.children.length === 0) {
-            document.getElementById(newImagesListId.replace('List', 'Container')).style.display = 'none';
+        if (newImagesList && newImagesList.children.length === 0) {
+            const container = document.getElementById(newImagesListId.replace('List', 'Container'));
+            if (container) {
+                container.style.display = 'none';
+            }
         }
+        
+        // Gọi lại render biến thể để cập nhật giao diện
+        refreshVariants();
     }
 }
 
@@ -380,29 +405,40 @@ function deleteProductImageItem(imageItem) {
     const fileIndex = imageItem.dataset.fileIndex;
 
     if (type === 'existing' && imageId) {
-        
+        // Xóa ảnh đã tồn tại trong database
         if (confirm('Bạn có chắc muốn xóa ảnh này?')) {
             deleteExistingProductImage(imageId, imageItem);
         }
     } else {
-        
-        if (fileIndex !== null && window.newProductFiles[fileIndex]) {
+        // Xóa ảnh mới (chưa upload)
+        if (fileIndex !== null && window.newProductFiles && window.newProductFiles[fileIndex]) {
             window.newProductFiles.splice(fileIndex, 1);
             
+            // Cập nhật index cho các ảnh còn lại
             document.querySelectorAll('.product-image-item[data-type="new"]').forEach((item, index) => {
                 if (item !== imageItem) {
                     item.dataset.fileIndex = index;
                 }
             });
         }
+        
+        // Xóa element khỏi DOM
         imageItem.remove();
 
-        
+        // Ẩn container nếu không còn ảnh nào
         const newImagesList = document.getElementById('newProductImagesList');
-        if (newImagesList.children.length === 0) {
-            document.getElementById('newProductImagesContainer').style.display = 'none';
+        if (newImagesList && newImagesList.children.length === 0) {
+            const container = document.getElementById('newProductImagesContainer');
+            if (container) {
+                container.style.display = 'none';
+            }
         }
+        
+        // Cập nhật số lượng ảnh
         updateProductImageCount();
+        
+        // Gọi lại render ảnh sản phẩm để cập nhật giao diện
+        refreshProductImages();
     }
 }
 
@@ -414,23 +450,77 @@ function deleteExistingProductImage(imageId, imageItem) {
             'Content-Type': 'application/json',
         }
     })
-        .then(response => response.json())
+        .then(response => {
+            console.log('Delete image raw response:', response); // Debug raw response
+            return response.json();
+        })
         .then(data => {
-            if (data.status === 'ok') {
+            console.log('Delete image response data:', data); // Debug parsed data
+            console.log('Response status:', data.status); // Debug status
+            console.log('Response message:', data.message); // Debug message
+            
+            if (data.status === 'ok' || data.status === 'success') {
+                // Xóa ảnh thành công
                 imageItem.remove();
                 
                 const productImageList = document.getElementById('productImageList');
                 if (productImageList.children.length === 0) {
                     productImageList.innerHTML = '<p class="text-muted">Chưa có ảnh nào</p>';
                 }
-                updateCurrentImageCount();
+                updateProductImageCount();
+                
+                // Gọi lại render ảnh sản phẩm để cập nhật giao diện
+                refreshProductImages();
             } else {
-                alert('Lỗi khi xóa ảnh: ' + data.message);
+                // Xóa ảnh thất bại
+                console.error('Delete image failed:', data);
+                showToast('Lỗi khi xóa ảnh: ' + (data.message || 'Không xác định'), 'error');
+                
+                // Không xóa element khỏi DOM nếu xóa thất bại
+                // imageItem.remove(); // Comment out để giữ lại ảnh
             }
         })
         .catch(error => {
             console.error('Error deleting product image:', error);
-            alert('Lỗi khi xóa ảnh sản phẩm');
+            showToast('Lỗi khi xóa ảnh sản phẩm: ' + error.message, 'error');
+            
+            // Không xóa element khỏi DOM nếu có lỗi
+            // imageItem.remove(); // Comment out để giữ lại ảnh
+        });
+}
+
+// Thêm function deleteExistingImage cho biến thể
+function deleteExistingImage(imageId, imageItem) {
+    fetch(`/api/product/variant/image/${imageId}`, {
+        method: 'DELETE',
+        headers: {
+            'Content-Type': 'application/json',
+        }
+    })
+        .then(response => response.json())
+        .then(data => {
+            console.log('Delete variant image response:', data); // Debug log
+            
+            if (data.status === 'ok' || data.status === 'success') {
+                // Xóa ảnh thành công
+                imageItem.remove();
+                
+                // Cập nhật giao diện
+                const newImagesList = document.getElementById('newImagesList');
+                if (newImagesList && newImagesList.children.length === 0) {
+                    document.getElementById('newImagesContainer').style.display = 'none';
+                }
+                
+                // Gọi lại render biến thể để cập nhật giao diện
+                refreshVariants();
+            } else {
+                // Xóa ảnh thất bại
+                showToast('Lỗi khi xóa ảnh: ' + (data.message || 'Không xác định'), 'error');
+            }
+        })
+        .catch(error => {
+            console.error('Error deleting variant image:', error);
+            showToast('Lỗi khi xóa ảnh biến thể', 'error');
         });
 }
 
@@ -604,16 +694,16 @@ function saveVariantData() {
         .then(response => response.json())
         .then(data => {
             if (data.status === 'ok') {
-                
+                showToast('Biến thể đã được cập nhật thành công!', 'success');
                 uploadNewImages(variantId);
             } else {
-                alert('Lỗi khi cập nhật biến thể: ' + data.message);
+                showToast('Lỗi khi cập nhật biến thể: ' + data.message, 'error');
                 resetSaveButton(saveBtn, originalText);
             }
         })
         .catch(error => {
             console.error('Error updating variant:', error);
-            alert('Lỗi khi cập nhật biến thể');
+            showToast('Lỗi khi cập nhật biến thể', 'error');
             resetSaveButton(saveBtn, originalText);
         });
 }
@@ -660,17 +750,22 @@ function uploadNewImages(variantId) {
         .then(response => response.json())
         .then(data => {
             if (data.status === 'ok') {
-                alert('Cập nhật biến thể thành công!');
+                // Gọi lại render biến thể để cập nhật giao diện
+                refreshVariants();
+                
                 const modal = bootstrap.Modal.getInstance(document.getElementById('variantDetailModal'));
                 modal.hide();
-                location.reload(); 
+                // Delay reload để người dùng thấy thông báo thành công
+                setTimeout(() => {
+                    location.reload();
+                }, 1000);
             } else {
-                alert('Lỗi khi upload ảnh: ' + data.message);
+                showToast('Lỗi khi upload ảnh: ' + data.message, 'error');
             }
         })
         .catch(error => {
             console.error('Error uploading images:', error);
-            alert('Lỗi khi upload ảnh');
+            showToast('Lỗi khi upload ảnh', 'error');
         })
         .finally(() => {
             resetSaveButton(document.getElementById('saveVariantBtn'), '<i class="fas fa-save me-2"></i>Lưu');
@@ -765,16 +860,20 @@ function uploadNewProductImages() {
         .then(response => response.json())
         .then(data => {
             if (data.status === 'ok') {
+                // Gọi lại render ảnh sản phẩm để cập nhật giao diện
+                refreshProductImages();
                 
+                // Xóa flash messages cũ trước khi submit form
+                clearAllToasts();
                 document.getElementById('product-form').submit();
             } else {
-                alert('Lỗi khi upload ảnh: ' + data.message);
+                showToast('Lỗi khi upload ảnh: ' + data.message, 'error');
                 resetUpdateButton(updateBtn, originalText);
             }
         })
         .catch(error => {
             console.error('Error uploading product images:', error);
-            alert('Lỗi khi upload ảnh sản phẩm');
+            showToast('Lỗi khi upload ảnh sản phẩm', 'error');
             resetUpdateButton(updateBtn, originalText);
         });
 }
@@ -1693,6 +1792,9 @@ document.addEventListener('DOMContentLoaded', function () {
 
 
 function showToast(message, type = 'info') {
+    // Xóa tất cả thông báo cũ trước khi hiển thị mới
+    clearAllToasts();
+    
     const toastContainer = document.getElementById('toast-container') || createToastContainer();
     
     const toast = document.createElement('div');
@@ -1714,10 +1816,119 @@ function showToast(message, type = 'info') {
     const bsToast = new bootstrap.Toast(toast);
     bsToast.show();
     
+    // Tự động ẩn sau 5 giây
+    setTimeout(() => {
+        if (toast && !toast.classList.contains('hide')) {
+            bsToast.hide();
+        }
+    }, 5000);
     
+    // Xóa toast khi ẩn
     toast.addEventListener('hidden.bs.toast', () => {
         toast.remove();
     });
+}
+
+function clearAllToasts() {
+    const toastContainer = document.getElementById('toast-container');
+    if (toastContainer) {
+        toastContainer.innerHTML = '';
+    }
+    
+    // Xóa flash messages cũ
+    const flashMessages = document.getElementById('flash-messages');
+    if (flashMessages) {
+        const alerts = flashMessages.querySelectorAll('.alert');
+        alerts.forEach(alert => {
+            // Sử dụng Bootstrap 5 Alert API
+            if (typeof bootstrap !== 'undefined' && bootstrap.Alert) {
+                const bsAlert = new bootstrap.Alert(alert);
+                bsAlert.close();
+            } else {
+                // Fallback nếu không có Bootstrap
+                alert.style.display = 'none';
+                alert.remove();
+            }
+        });
+    }
+    
+    // Ẩn nút xóa thông báo
+    const clearBtn = document.getElementById('clearNotificationsBtn');
+    if (clearBtn) {
+        clearBtn.style.display = 'none';
+    }
+}
+
+// Function để hiển thị nút xóa thông báo
+function showClearNotificationsButton() {
+    const clearBtn = document.getElementById('clearNotificationsBtn');
+    if (clearBtn) {
+        clearBtn.style.display = 'block';
+    }
+}
+
+// Function helper để render lại ảnh sản phẩm
+function refreshProductImages() {
+    try {
+        displayCurrentProductImages();
+        updateProductImageCount();
+        console.log('Product images refreshed successfully');
+    } catch (error) {
+        console.error('Error refreshing product images:', error);
+    }
+}
+
+// Function helper để render lại biến thể
+function refreshVariants() {
+    try {
+        fetchAndRenderVariants();
+        console.log('Variants refreshed successfully');
+    } catch (error) {
+        console.error('Error refreshing variants:', error);
+    }
+}
+
+// Thêm function để xử lý alert một cách an toàn
+function safeShowAlert(message, type = 'info') {
+    // Xóa tất cả thông báo cũ trước
+    clearAllToasts();
+    
+    // Tạo alert mới
+    const flashMessages = document.getElementById('flash-messages');
+    if (flashMessages) {
+        const alertDiv = document.createElement('div');
+        alertDiv.className = `alert alert-${type === 'error' ? 'danger' : type} alert-dismissible fade show`;
+        alertDiv.style.cssText = 'position: relative; z-index: 1000; margin-bottom: 1rem;';
+        
+        const icon = type === 'error' ? 'exclamation-triangle' : 'check-circle';
+        const iconColor = type === 'error' ? 'text-danger' : 'text-success';
+        
+        alertDiv.innerHTML = `
+            <i class="fas fa-${icon} me-2 ${iconColor}"></i>
+            <span>${message}</span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        `;
+        
+        flashMessages.appendChild(alertDiv);
+        
+        // Hiển thị nút xóa thông báo
+        showClearNotificationsButton();
+        
+        // Tự động ẩn sau 5 giây
+        setTimeout(() => {
+            if (alertDiv.parentNode) {
+                alertDiv.remove();
+            }
+            // Ẩn nút xóa nếu không còn thông báo nào
+            const remainingAlerts = flashMessages.querySelectorAll('.alert');
+            if (remainingAlerts.length === 0) {
+                const clearBtn = document.getElementById('clearNotificationsBtn');
+                if (clearBtn) {
+                    clearBtn.style.display = 'none';
+                }
+            }
+        }, 5000);
+    }
 }
 
 

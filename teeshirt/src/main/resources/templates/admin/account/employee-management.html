@@ -12,7 +12,7 @@
 </head>
 
 <body>
-    <main class="container py-4">
+    <main class="p-4 w-100">
         <h2 class="mb-4">Quản lý nhân viên</h2>
         <!-- Bộ lọc -->
         <form class="mb-3" id="filterForm" onsubmit="event.preventDefault(); fetchEmployees();">
@@ -21,7 +21,7 @@
                     <input type="text" class="form-control" id="searchTerm" placeholder="Tìm kiếm tên, SĐT, CCCD">
                 </div>
                 <div class="col-md-2">
-                    <select class="form-select" id="status">
+                    <select class="form-select"  id="status">
                         <option value="">Tất cả trạng thái</option>
                         <option value="active">Hoạt động</option>
                         <option value="inactive">Nghỉ việc</option>

@@ -49,7 +49,8 @@ class ModalHandlers {
                             setTimeout(() => {
                                 window.location.reload();
                             }, 1500);
-                        } else {
+                        } 
+                        else {
                             showError(result.message || 'Cập nhật thất bại');
                         }
                     } else {
@@ -278,7 +279,6 @@ class ModalHandlers {
         }
     }
 
-    
     async addNewVariant() {
         if (!validateVariantForm()) {
             return;

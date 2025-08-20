@@ -1098,9 +1098,6 @@ function initHotkeys() {
             label.innerHTML += ' <small class="text-muted">(Ctrl+A: Chọn tất cả)</small>';
         }
     });
-    
-    
-    addTemplateButtons();
 }
 
 

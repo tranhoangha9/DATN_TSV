@@ -29,11 +29,7 @@ public class DashboardController {
         return ResponseEntity.ok(chartData);
     }
 
-    @GetMapping("/order-status-chart")
-    public ResponseEntity<Map<String, Object>> getOrderStatusChart() {
-        Map<String, Object> chartData = dashboardService.getOrderStatusChartData();
-        return ResponseEntity.ok(chartData);
-    }
+
 
     @GetMapping("/top-products")
     public ResponseEntity<Map<String, Object>> getTopProducts(

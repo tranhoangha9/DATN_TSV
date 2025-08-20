@@ -50,6 +50,7 @@ public class DashboardService {
         Long processingOrders = countOrdersByStatus("processing", startDate, endDate);
         Long shippingOrders = countOrdersByStatus("shipping", startDate, endDate);
         Long completedOrders = countOrdersByStatus("completed", startDate, endDate);
+        Long deliveredOrders = countOrdersByStatus("delivered", startDate, endDate);
         Long cancelledOrders = countOrdersByStatus("cancelled", startDate, endDate);
         Long refundedOrders = countOrdersByStatus("refunded", startDate, endDate);
         
@@ -86,6 +87,7 @@ public class DashboardService {
                 .processingOrders(processingOrders)
                 .shippingOrders(shippingOrders)
                 .completedOrders(completedOrders)
+                .deliveredOrders(deliveredOrders)
                 .cancelledOrders(cancelledOrders)
                 .refundedOrders(refundedOrders)
                 .orderStatusDistribution(orderStatusDistribution)
@@ -116,12 +118,13 @@ public class DashboardService {
             
             BigDecimal onlineRevenue = calculateOnlineRevenue(startOfDay, endOfDay);
             BigDecimal counterRevenue = calculateCounterRevenue(startOfDay, endOfDay);
+            BigDecimal totalRevenue = onlineRevenue.add(counterRevenue);
             
             Map<String, Object> dayData = new HashMap<>();
             dayData.put("date", date.format(DateTimeFormatter.ofPattern("dd/MM")));
             dayData.put("onlineRevenue", onlineRevenue);
             dayData.put("counterRevenue", counterRevenue);
-            dayData.put("totalRevenue", onlineRevenue.add(counterRevenue));
+            dayData.put("totalRevenue", totalRevenue);
             
             data.add(dayData);
         }
@@ -135,46 +138,8 @@ public class DashboardService {
         return result;
     }
 
-    public Map<String, Object> getOrderStatusChartData() {
-        Map<String, Object> result = new HashMap<>();
-        
-        
-        Map<String, Long> statusDistribution = getOrderStatusDistribution(null, null);
-        
-        
-        List<String> labels = new ArrayList<>();
-        List<Long> data = new ArrayList<>();
-        List<String> colors = Arrays.asList("#FFCE56", "#36A2EB", "#4BC0C0", "#FF6384", "#9966FF", "#FF9F40", "#C9CBCF");
-        
-        
-        Map<String, String> statusLabels = new HashMap<>();
-        statusLabels.put("pending", "Chờ xử lý");
-        statusLabels.put("confirmed", "Đã xác nhận");
-        statusLabels.put("processing", "Đang xử lý");
-        statusLabels.put("shipping", "Đang giao");
-        statusLabels.put("completed", "Hoàn thành");
-        statusLabels.put("cancelled", "Đã hủy");
-        statusLabels.put("refunded", "Đã hoàn tiền");
-        
-        
-        String[] statusOrder = {"pending", "confirmed", "processing", "shipping", "completed", "cancelled", "refunded"};
-        int colorIndex = 0;
-        
-        for (String status : statusOrder) {
-            Long count = statusDistribution.getOrDefault(status, 0L);
-            if (count > 0) {
-                labels.add(statusLabels.getOrDefault(status, status));
-                data.add(count);
-                colorIndex++;
-            }
-        }
-        
-        result.put("labels", labels);
-        result.put("data", data);
-        result.put("colors", colors.subList(0, Math.min(colorIndex, colors.size())));
-        
-        return result;
-    }
+
+
 
     public Map<String, Object> getTopProducts(int limit) {
         LocalDateTime startDate = LocalDateTime.now().minusDays(30); 
@@ -256,7 +221,10 @@ public class DashboardService {
     }
 
     private BigDecimal calculateTotalRevenue(LocalDateTime startDate, LocalDateTime endDate) {
-        return orderRepository.calculateTotalRevenue(startDate, endDate);
+        // Tính tổng doanh thu = online + offline
+        BigDecimal onlineRevenue = calculateOnlineRevenue(startDate, endDate);
+        BigDecimal counterRevenue = calculateCounterRevenue(startDate, endDate);
+        return onlineRevenue.add(counterRevenue);
     }
 
     private BigDecimal calculateOnlineRevenue(LocalDateTime startDate, LocalDateTime endDate) {

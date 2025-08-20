@@ -1848,9 +1848,8 @@ document.addEventListener('DOMContentLoaded', function () {
        formData.append('orderId', orderId);
        formData.append('reason', document.getElementById('returnReason').value);
        formData.append('description', document.getElementById('returnDescription').value);
-       formData.append('returnType', 'return'); 
+       formData.append('returnType', 'refund'); 
        formData.append('products', JSON.stringify(selectedProducts));
-       
        
        const images = window._returnImagesFiles ? window._returnImagesFiles.slice(0, 5) : [];
        images.forEach((file, idx) => {
@@ -1859,7 +1858,6 @@ document.addEventListener('DOMContentLoaded', function () {
        
        return formData;
    }
-   
    
    function sendReturnRequest(formData) {
        

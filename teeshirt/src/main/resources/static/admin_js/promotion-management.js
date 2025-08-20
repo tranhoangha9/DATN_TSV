@@ -4,79 +4,213 @@ document.addEventListener('DOMContentLoaded', function() {
         if (dateStr.includes('T')) return dateStr;
         return dateStr + 'T00:00:00';
     }
-    function showError(message) { alert('Lỗi: ' + message); }
-    function showSuccess(message) { alert(message); }
+    // Enhanced error handling with better UX
+    function showError(message, title = 'Lỗi') {
+        // Check if Bootstrap modal is available
+        if (window.bootstrap && document.getElementById('errorModal')) {
+            document.getElementById('errorModalTitle').textContent = title;
+            document.getElementById('errorModalBody').innerHTML = `
+                <div class="alert alert-danger d-flex align-items-center" role="alert">
+                    <i class="fas fa-exclamation-triangle me-2"></i>
+                    <div>${message}</div>
+                </div>
+            `;
+            new bootstrap.Modal(document.getElementById('errorModal')).show();
+        } else {
+            // Fallback to toast notification or alert
+            if (window.bootstrap && document.querySelector('.toast-container')) {
+                showToast(message, 'error');
+            } else {
+                alert(title + ': ' + message);
+            }
+        }
+    }
+    
+    function showSuccess(message, title = 'Thành công') {
+        if (window.bootstrap && document.getElementById('successModal')) {
+            document.getElementById('successModalTitle').textContent = title;
+            document.getElementById('successModalBody').innerHTML = `
+                <div class="alert alert-success d-flex align-items-center" role="alert">
+                    <i class="fas fa-check-circle me-2"></i>
+                    <div>${message}</div>
+                </div>
+            `;
+            new bootstrap.Modal(document.getElementById('successModal')).show();
+        } else {
+            if (window.bootstrap && document.querySelector('.toast-container')) {
+                showToast(message, 'success');
+            } else {
+                alert(title + ': ' + message);
+            }
+        }
+    }
+    
+    function showToast(message, type = 'info') {
+        const toastContainer = document.querySelector('.toast-container') || createToastContainer();
+        const toastId = 'toast-' + Date.now();
+        const iconClass = type === 'success' ? 'fa-check-circle text-success' : 
+                         type === 'error' ? 'fa-exclamation-triangle text-danger' : 
+                         'fa-info-circle text-info';
+        
+        const toastHTML = `
+            <div id="${toastId}" class="toast" role="alert" aria-live="assertive" aria-atomic="true">
+                <div class="toast-header">
+                    <i class="fas ${iconClass} me-2"></i>
+                    <strong class="me-auto">${type === 'success' ? 'Thành công' : type === 'error' ? 'Lỗi' : 'Thông báo'}</strong>
+                    <button type="button" class="btn-close" data-bs-dismiss="toast" aria-label="Close"></button>
+                </div>
+                <div class="toast-body">${message}</div>
+            </div>
+        `;
+        
+        toastContainer.insertAdjacentHTML('beforeend', toastHTML);
+        const toast = new bootstrap.Toast(document.getElementById(toastId));
+        toast.show();
+        
+        // Auto remove after hidden
+        document.getElementById(toastId).addEventListener('hidden.bs.toast', function() {
+            this.remove();
+        });
+    }
+    
+    function createToastContainer() {
+        const container = document.createElement('div');
+        container.className = 'toast-container position-fixed top-0 end-0 p-3';
+        container.style.zIndex = '9999';
+        document.body.appendChild(container);
+        return container;
+    }
 
     
     function validatePromotionForm(form) {
+        const errors = [];
         
+        // Validate name
         const name = form.name.value.trim();
         if (!name) {
-            return { isValid: false, message: 'Tên chương trình không được để trống' };
-        }
-        if (name.length < 3) {
-            return { isValid: false, message: 'Tên chương trình phải có ít nhất 3 ký tự' };
-        }
-        if (name.length > 100) {
-            return { isValid: false, message: 'Tên chương trình không được vượt quá 100 ký tự' };
+            errors.push({ field: 'name', message: 'Tên chương trình không được để trống' });
+        } else if (name.length < 3) {
+            errors.push({ field: 'name', message: 'Tên chương trình phải có ít nhất 3 ký tự' });
+        } else if (name.length > 100) {
+            errors.push({ field: 'name', message: 'Tên chương trình không được vượt quá 100 ký tự' });
+        } else if (!/^[a-zA-ZÀ-ỹ0-9\s\-\_\(\)]+$/.test(name)) {
+            errors.push({ field: 'name', message: 'Tên chương trình chỉ được chứa chữ cái, số và một số ký tự đặc biệt' });
         }
         
-        
-        const description = form.description.value;
+        // Validate description
+        const description = form.description.value.trim();
         if (description && description.length > 500) {
-            return { isValid: false, message: 'Mô tả không được vượt quá 500 ký tự' };
+            errors.push({ field: 'description', message: 'Mô tả không được vượt quá 500 ký tự' });
         }
         
-        
+        // Enhanced discount validation
         const value = parseFloat(form.value.value);
-        if (isNaN(value)) {
-            return { isValid: false, message: 'Giá trị giảm giá không hợp lệ' };
-        }
-        if (value < 1) {
-            return { isValid: false, message: 'Giá trị giảm giá phải từ 1%' };
-        }
-        if (value > 99) {
-            return { isValid: false, message: 'Giá trị giảm giá không được vượt quá 99%' };
+        if (isNaN(value) || value <= 0) {
+            errors.push({ field: 'value', message: 'Giá trị giảm giá phải là số dương' });
+        } else if (value < 1) {
+            errors.push({ field: 'value', message: 'Giá trị giảm giá phải từ 1%' });
+        } else if (value > 80) {
+            errors.push({ field: 'value', message: 'Giá trị giảm giá không được vượt quá 80%' });
+        } else if (value % 1 !== 0 && value.toString().split('.')[1].length > 2) {
+            errors.push({ field: 'value', message: 'Giá trị giảm giá tối đa 2 chữ số thập phân' });
         }
         
-        
+        // Enhanced date validation
         const startDate = new Date(form.startDate.value);
         const endDate = new Date(form.endDate.value);
-        const today = new Date();
-        today.setHours(0, 0, 0, 0);
+        const now = new Date();
+        const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
         
         if (!form.startDate.value) {
-            return { isValid: false, message: 'Ngày bắt đầu không được để trống' };
-        }
-        if (startDate < today) {
-            return { isValid: false, message: 'Ngày bắt đầu phải từ hôm nay trở đi' };
+            errors.push({ field: 'startDate', message: 'Ngày bắt đầu không được để trống' });
+        } else if (startDate < today) {
+            errors.push({ field: 'startDate', message: 'Ngày bắt đầu phải từ hôm nay trở đi' });
         }
         
         if (!form.endDate.value) {
-            return { isValid: false, message: 'Ngày kết thúc không được để trống' };
-        }
-        if (endDate <= today) {
-            return { isValid: false, message: 'Ngày kết thúc phải trong tương lai' };
-        }
-        
-        if (endDate <= startDate) {
-            return { isValid: false, message: 'Ngày kết thúc phải sau ngày bắt đầu' };
+            errors.push({ field: 'endDate', message: 'Ngày kết thúc không được để trống' });
+        } else if (endDate <= today) {
+            errors.push({ field: 'endDate', message: 'Ngày kết thúc phải trong tương lai' });
         }
         
-        
-        const maxDate = new Date();
-        maxDate.setFullYear(maxDate.getFullYear() + 1);
-        if (startDate > maxDate) {
-            return { isValid: false, message: 'Ngày bắt đầu không được quá 1 năm trong tương lai' };
+        if (form.startDate.value && form.endDate.value) {
+            if (endDate <= startDate) {
+                errors.push({ field: 'endDate', message: 'Ngày kết thúc phải sau ngày bắt đầu ít nhất 1 ngày' });
+            }
+            
+            // Check minimum duration (1 day)
+            const diffTime = endDate.getTime() - startDate.getTime();
+            const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+            if (diffDays < 1) {
+                errors.push({ field: 'endDate', message: 'Chương trình khuyến mãi phải kéo dài ít nhất 1 ngày' });
+            }
+            
+            // Check maximum duration (1 year)
+            if (diffDays > 365) {
+                errors.push({ field: 'endDate', message: 'Chương trình khuyến mãi không được kéo dài quá 1 năm' });
+            }
         }
         
-        
-        const applyType = form.applyType.value;
+        // Validate apply target
+        const applyType = form.applyType ? form.applyType.value : '';
         if (!applyType) {
-            return { isValid: false, message: 'Vui lòng chọn loại áp dụng' };
+            errors.push({ field: 'applyType', message: 'Vui lòng chọn loại áp dụng (sản phẩm cụ thể hoặc danh mục)' });
+        } else if (applyType === 'product') {
+            // Check if any products are selected
+            const selectedProducts = document.querySelectorAll('input[name="selectedProducts"]:checked');
+            if (selectedProducts.length === 0) {
+                errors.push({ field: 'products', message: 'Vui lòng chọn ít nhất 1 sản phẩm để áp dụng giảm giá' });
+            } else if (selectedProducts.length > 50) {
+                errors.push({ field: 'products', message: 'Không thể chọn quá 50 sản phẩm cho 1 chương trình khuyến mãi' });
+            }
+        } else if (applyType === 'category') {
+            // Check if any categories are selected
+            const selectedCategories = document.querySelectorAll('input[name="selectedCategories"]:checked');
+            if (selectedCategories.length === 0) {
+                errors.push({ field: 'categories', message: 'Vui lòng chọn ít nhất 1 danh mục để áp dụng giảm giá' });
+            } else if (selectedCategories.length > 10) {
+                errors.push({ field: 'categories', message: 'Không thể chọn quá 10 danh mục cho 1 chương trình khuyến mãi' });
+            }
         }
         
-        return { isValid: true, message: '' };
+        // Display field-specific errors
+        clearFieldErrors();
+        if (errors.length > 0) {
+            errors.forEach(error => {
+                displayFieldError(error.field, error.message);
+            });
+            return { 
+                isValid: false, 
+                message: `Có ${errors.length} lỗi cần sửa`, 
+                errors: errors 
+            };
+        }
+        
+        return { isValid: true, message: '', errors: [] };
+    }
+    
+    function clearFieldErrors() {
+        document.querySelectorAll('.field-error').forEach(error => error.remove());
+        document.querySelectorAll('.is-invalid').forEach(field => field.classList.remove('is-invalid'));
+    }
+    
+    function displayFieldError(fieldName, message) {
+        const field = document.querySelector(`[name="${fieldName}"]`) || 
+                     document.getElementById(fieldName) ||
+                     document.querySelector(`#${fieldName}`);
+        
+        if (field) {
+            field.classList.add('is-invalid');
+            
+            // Create error message element
+            const errorDiv = document.createElement('div');
+            errorDiv.className = 'field-error invalid-feedback d-block';
+            errorDiv.textContent = message;
+            
+            // Insert after field or field's parent
+            const container = field.closest('.form-group') || field.closest('.mb-3') || field.parentElement;
+            container.appendChild(errorDiv);
+        }
     }
 
     

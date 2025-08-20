@@ -52,18 +52,21 @@ public class OrderAPI {
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size,
             @RequestParam(required = false) String status,
-            @RequestParam(required = false) String keyword) {
+            @RequestParam(required = false) String keyword,
+            @RequestParam(required = false) String orderType,
+            @RequestParam(required = false) String createdDate) {
         
         try {
             Pageable pageable = PageRequest.of(page, size);
             Page<Order> orders;
             
+            // Áp dụng các bộ lọc theo thứ tự ưu tiên
             if (keyword != null && !keyword.trim().isEmpty()) {
-                orders = orderService.searchOrders(keyword.trim(), pageable);
-            } else if (status != null && !status.trim().isEmpty()) {
-                orders = orderService.getOrdersByStatus(status.trim(), pageable);
+                // Nếu có keyword, ưu tiên search trước
+                orders = orderService.searchOrdersWithFilters(keyword.trim(), status, orderType, createdDate, pageable);
             } else {
-                orders = orderService.getAllOrders(pageable);
+                // Nếu không có keyword, áp dụng các bộ lọc khác
+                orders = orderService.getOrdersWithFilters(status, orderType, createdDate, pageable);
             }
             
             
@@ -256,7 +259,6 @@ public class OrderAPI {
             
             
             String reason = "Đã hoàn tiền cho khách hàng";
-            String note = "Xác nhận hoàn tiền thành công";
             
             System.out.println("Processing refund with reason: " + reason);
             

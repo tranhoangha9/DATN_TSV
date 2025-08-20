@@ -23,4 +23,7 @@ public interface PromotionProductRepository extends JpaRepository<PromotionProdu
     @Transactional
     @Query("DELETE FROM PromotionProduct pp WHERE pp.variant.variantId = :variantId")
     void deleteByVariantId(@Param("variantId") Long variantId);
+    
+    // Find promotion products by promotion ID
+    List<PromotionProduct> findByPromotion_PromotionId(Long promotionId);
 } 

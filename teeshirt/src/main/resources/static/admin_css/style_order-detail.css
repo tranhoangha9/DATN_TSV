@@ -1,4 +1,4 @@
-/* --- NEW PERFECT TIMELINE --- */
+/* ===== TIMELINE STYLES ===== */
 .timeline-container {
   display: flex;
   align-items: flex-start;
@@ -10,6 +10,7 @@
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
   min-height: 160px;
   position: relative;
+  gap: 0;
 }
 
 .timeline-item {
@@ -22,6 +23,7 @@
   flex: 1;
   min-width: 0;
   padding: 0 10px;
+  height: 100%;
 }
 
 .timeline-marker {
@@ -47,29 +49,24 @@
   justify-content: center;
   border-radius: 50%;
   border: 3px solid #dee2e6;
-  background: #f8f9fa;
-  color: #6c757d;
+  background: #ffffff;
   transition: all 0.2s ease;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+.marker-icon i {
+  color: #000;
 }
 
-/* Connecting lines between steps */
 .timeline-item:not(:last-child)::after {
   content: '';
   position: absolute;
   top: 25px;
   left: 50%;
-  width: calc(100% - 50px);
+  width: 100%;
   height: 2px;
   background: #dee2e6;
   z-index: 1;
-  transform: translateX(50%);
 }
-
-
-
-
-
-
 
 .timeline-content {
   width: 100%;
@@ -77,9 +74,10 @@
   flex: 1;
   display: flex;
   flex-direction: column;
-  justify-content: center;
+  justify-content: flex-start;
   align-items: center;
-  align-self: center;
+  align-self: stretch;
+  min-height: 80px;
 }
 
 .status-title {
@@ -90,11 +88,13 @@
   line-height: 1.3;
   word-wrap: break-word;
   min-height: 32px;
+  max-height: 32px;
   display: flex;
   align-items: center;
   justify-content: center;
   text-align: center;
   width: 100%;
+  overflow: hidden;
 }
 
 .status-time {
@@ -103,1020 +103,196 @@
   line-height: 1.2;
   word-wrap: break-word;
   min-height: 24px;
+  max-height: 24px;
   display: flex;
   align-items: center;
   justify-content: center;
   text-align: center;
   width: 100%;
+  overflow: hidden;
 }
 
-/* Đảm bảo timeline luôn ở giữa khi có ít trạng thái */
-.timeline:not(.has-many-items) {
-  justify-content: center;
-}
-
-.timeline.has-many-items {
-  justify-content: flex-start;
-}
-
-/* Hover effects */
-.timeline-item:hover .marker-icon {
-  transform: scale(1.05);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-}
-
-.timeline-item:hover .status-title {
-  color: #007bff;
-}
-
-
-
-/* Status colors - Perfect alignment */
+/* Status colors - Đảm bảo icon hiển thị rõ */
 .timeline-item.completed .marker-icon {
-  background: #d4edda;
+  background: #ffffff; /* Nền trắng để icon hiển thị rõ */
   border-color: #28a745;
-  color: #28a745;
+  color: #28a745; /* Icon màu xanh lá */
+  box-shadow: 0 2px 6px rgba(40, 167, 69, 0.3); /* Shadow xanh lá */
 }
 
 .timeline-item.current .marker-icon {
-  background: #fff3cd;
+  background: #ffc107; /* Màu vàng đơn giản */
   border-color: #ffc107;
-  color: #856404;
-  transform: scale(1.1);
+  color: #ffffff; /* Icon màu trắng */
+  transform: scale(1.1); /* Tăng kích thước nhẹ */
+  border-width: 3px; /* Border bình thường */
 }
 
 .timeline-item.failed .marker-icon {
-  background: #f8d7da;
+  background: #ffffff; /* Nền trắng để icon hiển thị rõ */
   border-color: #dc3545;
-  color: #dc3545;
+  color: #dc3545; /* Icon màu đỏ */
+  box-shadow: 0 2px 6px rgba(220, 53, 69, 0.3); /* Shadow đỏ */
 }
 
 .timeline-item.pending .marker-icon {
-  background: #e2e3e5;
+  background: #ffffff; /* Nền trắng để icon hiển thị rõ */
   border-color: #6c757d;
-  color: #6c757d;
+  color: #495057; /* Icon màu xám đậm để dễ nhìn */
+  box-shadow: 0 2px 6px rgba(108, 117, 125, 0.3); /* Shadow xám */
 }
 
-/* Line colors */
+/* Thêm CSS cho các trạng thái khác */
+.timeline-item.preparing .marker-icon {
+  background: #ffffff; /* Nền trắng để icon hiển thị rõ */
+  border-color: #17a2b8;
+  color: #17a2b8; /* Icon màu xanh dương */
+  box-shadow: 0 2px 6px rgba(23, 162, 184, 0.3); /* Shadow xanh dương */
+}
+
+.timeline-item.shipping .marker-icon {
+  background: #ffffff; /* Nền trắng để icon hiển thị rõ */
+  border-color: #ffc107;
+  color: #856404; /* Icon màu vàng đậm */
+  box-shadow: 0 2px 6px rgba(255, 193, 7, 0.3); /* Shadow vàng */
+}
+
+.timeline-item.delivered .marker-icon {
+  background: #ffffff; /* Nền trắng để icon hiển thị rõ */
+  border-color: #28a745;
+  color: #28a745; /* Icon màu xanh lá */
+  box-shadow: 0 2px 6px rgba(40, 167, 69, 0.3); /* Shadow xanh lá */
+}
+
+/* Line colors - Cải thiện màu sắc */
 .timeline-item.completed .marker-line {
   background: #28a745;
 }
 
 .timeline-item.current .marker-line {
-  background: #ffc107;
+  background: #ffc107; /* Màu vàng đơn giản */
+  height: 2px; /* Line bình thường */
 }
 
 .timeline-item.failed .marker-line {
   background: #dc3545;
 }
 
-/* Hover effects */
-.timeline-item:hover .marker-icon {
-  transform: scale(1.05);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+.timeline-item.preparing .marker-line {
+  background: #17a2b8;
 }
 
-/* Perfect alignment fixes */
-.timeline-item {
+.timeline-item.shipping .marker-line {
+  background: #ffc107;
+}
+
+.timeline-item.delivered .marker-line {
+  background: #28a745;
+}
+
+/* Hover effects - Cải thiện để icon nổi bật hơn */
+.timeline-item:hover .marker-icon {
+  transform: scale(1.05);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+  border-width: 4px; /* Tăng độ dày border khi hover */
+}
+
+.timeline-item:hover .status-title {
+  color: #007bff;
+  font-weight: 600;
+}
+
+/* Làm nổi bật trạng thái hiện tại - đơn giản */
+.timeline-item.current .status-title {
+  color: #ffc107; /* Màu vàng */
+  font-weight: 600; /* Font đậm hơn một chút */
+}
+
+.timeline-item.current .status-time {
+  color: #ffc107; /* Màu vàng */
+  font-weight: 500; /* Font đậm hơn một chút */
+}
+
+/* Làm nổi bật timeline item hiện tại - đơn giản */
+.timeline-item.current {
   position: relative;
 }
 
-.timeline-item:not(:last-child)::after {
-  content: '';
-  position: absolute;
-  top: 25px;
-  left: 50%;
-  width: calc(100vw / 6 - 40px);
-  height: 2px;
-  background: #dee2e6;
-  z-index: 1;
-  transform: translateX(50%);
+/* Thêm hiệu ứng cho từng trạng thái khi hover */
+.timeline-item.completed:hover .marker-icon {
+  box-shadow: 0 4px 12px rgba(40, 167, 69, 0.4);
 }
 
-.timeline-item:last-child::after {
-  display: none;
+.timeline-item.current:hover .marker-icon {
+  transform: scale(1.15); /* Tăng kích thước nhẹ khi hover */
 }
 
-/* Ensure perfect centering */
-.timeline-item > * {
-  flex-shrink: 0;
+.timeline-item.failed:hover .marker-icon {
+  box-shadow: 0 4px 12px rgba(220, 53, 69, 0.4);
 }
 
-.timeline-content > * {
-  text-align: center;
-  width: 100%;
+.timeline-item.preparing:hover .marker-icon {
+  box-shadow: 0 4px 12px rgba(23, 162, 184, 0.4);
 }
 
-/* Responsive */
+.timeline-item.shipping:hover .marker-icon {
+  box-shadow: 0 4px 12px rgba(255, 193, 7, 0.4);
+}
+
+.timeline-item.delivered:hover .marker-icon {
+  box-shadow: 0 4px 12px rgba(40, 167, 69, 0.4);
+}
+
+/* Responsive timeline */
 @media (max-width: 768px) {
   .timeline-container {
     flex-direction: column;
-    gap: 20px;
-    padding: 20px 15px;
+    height: auto;
     min-height: auto;
+    padding: 20px 15px;
+    justify-content: center;
   }
   
   .timeline-item {
-    flex: none;
+    margin-bottom: 20px;
     width: 100%;
-    padding: 0;
+    max-width: none;
+    min-width: auto;
   }
   
-  .timeline-item::after {
+  .timeline-item:not(:last-child)::after {
     display: none;
   }
-}
-
-/* Animation cho trạng thái hiện tại */
-@keyframes pulse {
-  0% {
-    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.4);
-  }
-  50% {
-    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.6);
-  }
-  100% {
-    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.4);
-  }
-}
-
-@media (max-width: 900px) {
-  .timeline-container {
-    padding: 25px 15px;
-    justify-content: space-between;
-  }
-  .timeline-item {
-    min-width: 100px;
-    max-width: 120px;
-    padding: 0 6px;
-    height: 120px;
-  }
-  .marker-icon {
-    width: 35px;
-    height: 35px;
-    font-size: 14px;
-  }
-  .marker-line {
-    width: 60px;
-  }
-  .timeline-item:not(:last-child) .marker-line {
-    right: -30px;
-    width: 60px;
-  }
-  .status-title {
-    font-size: 12px;
-  }
-  .status-time {
-    font-size: 10px;
-  }
-}
-
-@media (max-width: 600px) {
-  .timeline-container {
-    flex-direction: column;
-    padding: 20px 15px;
-    min-height: auto;
-    gap: 15px;
-    align-items: center;
-    justify-content: flex-start;
-    overflow-y: auto;
-    overflow-x: hidden;
-  }
-  .timeline-item {
-    min-width: 100%;
-    max-width: 250px;
-    height: auto;
-    padding: 0;
-    margin-bottom: 0;
-  }
-  .timeline-item:last-child {
-    margin-bottom: 0;
-  }
+  
   .timeline-marker {
-    margin-bottom: 8px;
+    margin-bottom: 15px;
   }
-  .marker-icon {
-    width: 40px;
-    height: 40px;
-    font-size: 16px;
-  }
-  .marker-line {
-    display: none; /* Ẩn line trên mobile */
-  }
-  .timeline-content {
-    text-align: center;
-    padding: 0;
-  }
+  
   .status-title {
     font-size: 14px;
-    margin-bottom: 4px;
+    min-height: auto;
+    max-height: none;
   }
+  
   .status-time {
     font-size: 12px;
+    min-height: auto;
+    max-height: none;
   }
 }
-/* --- Payment Information Styles --- */
-.payment-info-card {
-    border: none;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
-    border-radius: 12px;
-    background: linear-gradient(135deg, #f8f9fa 0%, #ffffff 100%);
-}
 
-.payment-info-item {
-    display: flex;
-    align-items: center;
-    margin-bottom: 12px;
-    padding: 8px 0;
-    border-bottom: 1px solid #f0f0f0;
-}
-
-.payment-info-item:last-child {
-    border-bottom: none;
-    margin-bottom: 0;
-}
-
-.payment-info-item i {
-    width: 20px;
-    text-align: center;
-}
-
-.payment-info-item strong {
-    margin-right: 8px;
-    color: #495057;
-    min-width: 120px;
-}
-
-.payment-method {
-    color: #007bff;
-    font-weight: 600;
-}
-
-.payment-status-badge {
-    font-size: 12px;
-    padding: 6px 12px;
-    border-radius: 20px;
-}
-
-.payment-date {
-    color: #28a745;
-    font-weight: 500;
-}
-
-.payment-amount {
-    font-size: 18px;
-    font-weight: 700;
-}
-
-.transaction-id {
-    font-family: 'Courier New', monospace;
-    background: #f8f9fa;
-    padding: 4px 8px;
-    border-radius: 4px;
-    font-size: 13px;
-}
-
-.payment-details {
-    font-style: italic;
-    background: #f8f9fa;
-    padding: 8px 12px;
-    border-radius: 6px;
-    border-left: 3px solid #6c757d;
-}
-
-/* --- End Timeline Order Status Pro --- */
-
-/* --- Delivery Failed Modal Styles --- */
-.delivery-failed-reasons .form-check {
-    border: 1px solid #e9ecef;
-    border-radius: 8px;
-    padding: 16px;
-    margin-bottom: 12px;
-    transition: all 0.2s ease;
-    cursor: pointer;
-}
-
-.delivery-failed-reasons .form-check:hover {
-    border-color: #007bff;
-    background-color: #f8f9fa;
-    transform: translateY(-1px);
-    box-shadow: 0 2px 8px rgba(0, 123, 255, 0.1);
-}
-
-.delivery-failed-reasons .form-check-input:checked + .form-check-label {
-    color: #007bff;
-}
-
-.delivery-failed-reasons .form-check-input:checked + .form-check-label .text-muted {
-    color: #6c757d !important;
-}
-
-.delivery-failed-reasons .form-check-label {
-    cursor: pointer;
-    width: 100%;
-    margin-bottom: 0;
-}
-
-.delivery-failed-reasons .form-check-label strong {
-    font-size: 16px;
-    margin-bottom: 4px;
-    display: block;
-}
-
-.delivery-failed-reasons .form-check-label small {
-    font-size: 13px;
-    line-height: 1.4;
-}
-
-.delivery-failed-reasons .form-check-input {
-    margin-top: 4px;
-}
-
-#otherReasonDiv {
-    background: #f8f9fa;
-    border: 1px solid #dee2e6;
-    border-radius: 8px;
-    padding: 16px;
-    margin-top: 16px;
-}
-
-#nextActionDiv {
-    background: #e3f2fd;
-    border: 1px solid #90caf9;
-    border-radius: 8px;
-    padding: 16px;
-    margin-top: 16px;
-}
-
-#nextActionDiv .form-check {
-    border: none;
-    background: none;
-    padding: 8px 0;
-    margin-bottom: 8px;
-}
-
-#nextActionDiv .form-check:hover {
-    background: rgba(33, 150, 243, 0.1);
-    border-radius: 6px;
-    transform: none;
-    box-shadow: none;
-}
-
-#nextActionDiv .form-check-label strong {
-    color: #1976d2;
-}
-
-#nextActionDiv .form-check-label small {
-    color: #424242;
-}
-
-/* Quy trình xử lý tự động */
-.alert-warning {
-    background: linear-gradient(135deg, #fff3cd 0%, #ffeaa7 100%);
-    border: 1px solid #ffc107;
-    color: #856404;
-}
-
-.alert-warning .row {
-    margin-top: 12px;
-}
-
-.alert-warning ul {
-    padding-left: 20px;
-}
-
-.alert-warning li {
-    margin-bottom: 4px;
-    font-size: 13px;
-}
-
-/* Modal header styling */
-#deliveryFailedModal .modal-header {
-    background: linear-gradient(135deg, #dc3545 0%, #c82333 100%);
-    border-bottom: none;
-}
-
-#deliveryFailedModal .modal-title {
-    font-weight: 600;
-}
-
-/* Button styling */
-#deliveryFailedModal .btn-danger {
-    background: linear-gradient(135deg, #dc3545 0%, #c82333 100%);
-    border: none;
-    font-weight: 600;
-    padding: 12px 28px;
-    transition: all 0.2s ease;
-    font-size: 16px;
-}
-
-#deliveryFailedModal .btn-danger:hover {
-    background: linear-gradient(135deg, #c82333 0%, #a71e2a 100%);
-    transform: translateY(-1px);
-    box-shadow: 0 4px 12px rgba(220, 53, 69, 0.3);
-}
-
-#deliveryFailedModal .btn-secondary {
-    background: linear-gradient(135deg, #6c757d 0%, #5a6268 100%);
-    border: none;
-    font-weight: 600;
-    padding: 10px 24px;
-}
-
-/* Character count styling */
-#charCount {
-    font-weight: 600;
-    color: #007bff;
-}
-
-/* Alert styling improvements */
-#deliveryFailedModal .alert {
-    border-radius: 8px;
-    border: none;
-    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
-}
-
-#deliveryFailedModal .alert-info {
-    background: linear-gradient(135deg, #d1ecf1 0%, #bee5eb 100%);
-    color: #0c5460;
-}
-
-#deliveryFailedModal .alert-info ul {
-    margin-bottom: 0;
-    padding-left: 20px;
-}
-
-#deliveryFailedModal .alert-info li {
-    margin-bottom: 4px;
-    font-size: 13px;
-}
-
-/* Responsive adjustments */
-@media (max-width: 768px) {
-    .delivery-failed-reasons .form-check {
-        padding: 12px;
-    }
-    
-    .delivery-failed-reasons .form-check-label strong {
-        font-size: 15px;
-    }
-    
-    .delivery-failed-reasons .form-check-label small {
-        font-size: 12px;
-    }
-    
-    #deliveryFailedModal .modal-dialog {
-        margin: 10px;
-    }
-    
-    .alert-warning .row {
-        flex-direction: column;
-    }
-    
-    .alert-warning .col-md-6 {
-        margin-bottom: 16px;
-    }
-}
-
-/* --- End Delivery Failed Modal Styles --- */
-
-/* --- Return Request Modal Styles --- */
-#returnRequestModal .modal-header {
-    background: linear-gradient(135deg, #ffc107 0%, #e0a800 100%);
-    border-bottom: none;
-}
-
-#returnRequestModal .modal-title {
-    font-weight: 600;
-    color: #212529;
-}
-
-#returnRequestModal .btn-warning {
-    background: linear-gradient(135deg, #ffc107 0%, #e0a800 100%);
-    border: none;
-    font-weight: 600;
-    padding: 10px 24px;
-    color: #212529;
-    transition: all 0.2s ease;
-}
-
-#returnRequestModal .btn-warning:hover {
-    background: linear-gradient(135deg, #e0a800 0%, #c69500 100%);
-    transform: translateY(-1px);
-    box-shadow: 0 4px 12px rgba(255, 193, 7, 0.3);
-}
-
-#returnRequestModal .btn-warning:disabled {
-    background: #6c757d;
-    color: #fff;
-    transform: none;
-    box-shadow: none;
-}
-
-#returnCharCount {
-    font-weight: 600;
-    color: #ffc107;
-}
-
-/* Responsive adjustments */
-@media (max-width: 768px) {
-    #returnRequestModal .modal-dialog {
-        margin: 10px;
-    }
-}
-
-/* --- End Return Request Modal Styles --- */
-
-/* --- Delivery Failed Warning Styles --- */
-#deliveryFailedWarning {
-    background: linear-gradient(135deg, #f8d7da 0%, #f5c6cb 100%);
-    border: 1px solid #dc3545;
-    color: #721c24;
-    border-radius: 8px;
-    box-shadow: 0 2px 4px rgba(220, 53, 69, 0.2);
-    animation: fadeInUp 0.3s ease-out;
-}
-
-#deliveryFailedWarning i {
-    color: #dc3545;
-}
-
-#deliveryFailedWarning strong {
-    color: #721c24;
-}
-
-@keyframes fadeInUp {
-    from {
-        opacity: 0;
-        transform: translateY(10px);
-    }
-    to {
-        opacity: 1;
-        transform: translateY(0);
-    }
-}
-
-/* Responsive adjustments */
-@media (max-width: 768px) {
-    #deliveryFailedWarning {
-        font-size: 14px;
-        padding: 12px;
-    }
-}
-
-/* --- End Delivery Failed Warning Styles --- */
-
-/* --- Shipping Address Styles --- */
-.shipping-address-card {
-    border: 1px solid rgba(13, 110, 253, 0.25);
-    border-radius: 12px;
-    background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
-    box-shadow: 0 2px 8px rgba(13, 110, 253, 0.1);
-    transition: all 0.3s ease;
-}
-
-.shipping-address-card:hover {
-    box-shadow: 0 4px 16px rgba(13, 110, 253, 0.15);
-    transform: translateY(-2px);
-}
-
-.shipping-address-card .card-body {
-    padding: 20px;
-}
-
-.shipping-address-card h6 {
-    color: #0d6efd;
-    font-weight: 600;
-    margin-bottom: 20px;
-    border-bottom: 2px solid rgba(13, 110, 253, 0.2);
-    padding-bottom: 10px;
-}
-
-.shipping-address-card .text-primary {
-    color: #0d6efd !important;
-    font-weight: 600;
-}
-
-.shipping-address-card .text-success {
-    color: #198754 !important;
-    font-weight: 600;
-}
-
-.shipping-address-card .border-top {
-    border-top: 1px solid rgba(13, 110, 253, 0.2) !important;
-}
-
-.shipping-address-card .text-break {
-    word-break: break-word;
-    line-height: 1.4;
-}
-
-.shipping-address-card .fw-semibold {
-    font-weight: 600 !important;
-}
-
-/* Icon styling */
-.shipping-address-card i {
-    width: 16px;
-    text-align: center;
-}
-
-/* Responsive adjustments */
-@media (max-width: 768px) {
-    .shipping-address-card .card-body {
-        padding: 16px;
-    }
-    
-    .shipping-address-card h6 {
-        font-size: 16px;
-        margin-bottom: 16px;
-    }
-    
-    .shipping-address-card .mb-2 {
-        margin-bottom: 12px !important;
-    }
-}
-
-/* --- End Shipping Address Styles --- */
-
-/* --- Order Items Table Styles --- */
-.order-items-table th {
-    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-    color: white;
-    border: none;
-    padding: 12px 16px;
-    font-weight: 600;
-    text-align: center;
-}
-
-.order-items-table th:first-child {
-    text-align: left;
-}
-
-.order-items-table th:last-child {
-    text-align: right;
-}
-
-.order-items-table td {
-    padding: 16px;
-    vertical-align: middle;
-    border-bottom: 1px solid #e9ecef;
-}
-
-.order-items-table .sku-badge {
-    background: linear-gradient(135deg, #6c757d 0%, #495057 100%);
-    color: white;
-    padding: 8px 12px;
-    border-radius: 20px;
-    font-size: 12px;
-    font-weight: 600;
-    letter-spacing: 0.5px;
-    text-transform: uppercase;
-    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
-}
-
-.order-items-table .sku-badge:hover {
-    transform: translateY(-1px);
-    box-shadow: 0 4px 8px rgba(0,0,0,0.15);
-    transition: all 0.2s ease;
-}
-
-.order-items-table .product-info {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-}
-
-.order-items-table .product-image {
-    width: 60px;
-    height: 60px;
-    object-fit: cover;
-    border-radius: 8px;
-    border: 2px solid #f8f9fa;
-    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
-}
-
-.order-items-table .product-details h6 {
-    margin: 0 0 4px 0;
-    font-weight: 600;
-    color: #212529;
-}
-
-.order-items-table .product-details small {
-    color: #6c757d;
-    font-size: 12px;
-}
-
-.order-items-table .quantity-badge {
-    background: linear-gradient(135deg, #007bff 0%, #0056b3 100%);
-    color: white;
-    padding: 8px 16px;
-    border-radius: 20px;
-    font-weight: 600;
-    font-size: 14px;
-}
-
-.order-items-table .price-info {
-    text-align: right;
-}
-
-.order-items-table .unit-price {
-    color: #6c757d;
-    font-size: 13px;
-    margin-bottom: 4px;
-}
-
-.order-items-table .total-price {
-    font-weight: 700;
-    color: #198754;
-    font-size: 16px;
-}
-
-/* Responsive adjustments */
-@media (max-width: 768px) {
-    .order-items-table {
-        font-size: 14px;
-    }
-    
-    .order-items-table th,
-    .order-items-table td {
-        padding: 8px 12px;
-    }
-    
-    .order-items-table .product-image {
-        width: 50px;
-        height: 50px;
-    }
-    
-    .order-items-table .sku-badge {
-        font-size: 11px;
-        padding: 6px 10px;
-    }
-}
-
-/* --- End Order Items Table Styles --- */
-
-/* --- Order History Modal Styles --- */
-#historyModal .modal-header {
-    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-    color: white;
-    border-bottom: none;
-}
-
-#historyModal .modal-title {
-    font-weight: 600;
-}
-
-#historyModal .table {
-    margin-bottom: 0;
-}
-
-#historyModal .table-dark th {
-    background: linear-gradient(135deg, #495057 0%, #343a40 100%);
-    border: none;
-    padding: 12px 16px;
-    font-weight: 600;
-    text-align: center;
-}
-
-#historyModal .table-dark th:first-child {
-    text-align: left;
-}
-
-#historyModal .table-dark th:last-child {
-    text-align: left;
-}
-
-#historyModal .table tbody td {
-    padding: 12px 16px;
-    vertical-align: middle;
-    border-bottom: 1px solid #e9ecef;
-}
-
-#historyModal .table tbody tr:hover {
-    background-color: #f8f9fa;
-    transition: background-color 0.2s ease;
-}
-
-#historyModal .badge {
-    padding: 8px 12px;
-    font-size: 12px;
-    font-weight: 600;
-    border-radius: 20px;
-}
-
-#historyModal .timeline-time {
-    color: #6c757d;
-    font-size: 13px;
-    margin: 0;
-}
-
-#historyModal .timeline-user {
-    color: #6c757d;
-    font-style: italic;
-}
-
-/* Responsive adjustments */
-@media (max-width: 768px) {
-    #historyModal .modal-dialog {
-        margin: 10px;
-    }
-    
-    #historyModal .table-dark th,
-    #historyModal .table tbody td {
-        padding: 8px 12px;
-        font-size: 14px;
-    }
-    
-    #historyModal .badge {
-        font-size: 11px;
-        padding: 6px 10px;
-    }
-}
-
-/* --- End Order History Modal Styles --- */
-
-/* --- Order Status Badge Styles --- */
-.badge-warning {
-    background-color: #ffc107 !important;
-    color: #212529 !important;
-}
-
-.badge-info {
-    background-color: #17a2b8 !important;
-    color: white !important;
-}
-
-.badge-primary {
-    background-color: #0d6efd !important;
-    color: white !important;
-}
-
-.badge-success {
-    background-color: #198754 !important;
-    color: white !important;
-}
-
-.badge-danger {
-    background-color: #dc3545 !important;
-    color: white !important;
-}
-
-.badge-secondary {
-    background-color: #6c757d !important;
-    color: white !important;
-}
-
-/* Đảm bảo badge có style đẹp */
-.badge {
-    font-size: 12px;
-    font-weight: 600;
-    padding: 8px 12px;
-    border-radius: 20px;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-}
-
-/* --- End Order Status Badge Styles --- */
-
-/* --- Order History Timeline Styles --- */
-.order-history-timeline {
-    position: relative;
-    padding: 20px 0;
-}
-
-.order-history-timeline::before {
-    content: '';
-    position: absolute;
-    left: 25px;
-    top: 0;
-    bottom: 0;
-    width: 2px;
-    background: linear-gradient(135deg, #e9ecef 0%, #dee2e6 100%);
+/* Perfect alignment for desktop */
+@media (min-width: 769px) {
+  .timeline-container {
+    align-items: stretch;
 }
 
 .timeline-item {
-    position: relative;
-    margin-bottom: 30px;
-    padding-left: 60px;
-}
-
-.timeline-item:last-child {
-    margin-bottom: 0;
-}
-
-.timeline-marker {
-    position: absolute;
-    left: 0;
-    top: 0;
-    width: 50px;
-    height: 50px;
-    border-radius: 50%;
-    background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
-    border: 3px solid #fff;
-    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    z-index: 2;
-}
-
-.timeline-item.active .timeline-marker {
-    background: linear-gradient(135deg, #007bff 0%, #0056b3 100%);
-    border-color: #fff;
-    box-shadow: 0 4px 12px rgba(0,123,255,0.3);
-}
-
-.timeline-item.completed .timeline-marker {
-    background: linear-gradient(135deg, #28a745 0%, #1e7e34 100%);
-    border-color: #fff;
-}
-
-.timeline-marker i {
-    font-size: 18px;
-    color: #fff;
+    height: 100%;
 }
 
 .timeline-content {
-    background: #fff;
-    padding: 20px;
-    border-radius: 12px;
-    box-shadow: 0 2px 8px rgba(0,0,0,0.08);
-    border-left: 4px solid transparent;
-    transition: all 0.3s ease;
+    justify-content: flex-start;
+    padding-top: 10px;
+  }
 }
-
-.timeline-item.active .timeline-content {
-    border-left-color: #007bff;
-    box-shadow: 0 4px 16px rgba(0,123,255,0.15);
-}
-
-.timeline-item.completed .timeline-content {
-    border-left-color: #28a745;
-}
-
-.timeline-content:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 6px 20px rgba(0,0,0,0.12);
-}
-
-.timeline-title {
-    margin: 0 0 8px 0;
-    font-weight: 600;
-    color: #212529;
-    font-size: 16px;
-}
-
-.timeline-time {
-    margin: 0 0 8px 0;
-    color: #6c757d;
-    font-size: 14px;
-    font-weight: 500;
-}
-
-.timeline-note {
-    margin: 0 0 8px 0;
-    color: #495057;
-    font-size: 14px;
-    font-style: italic;
-    background: #f8f9fa;
-    padding: 8px 12px;
-    border-radius: 6px;
-    border-left: 3px solid #dee2e6;
-}
-
-.timeline-user {
-    color: #6c757d;
-    font-size: 12px;
-    font-weight: 500;
-}
-
-/* Responsive adjustments */
-@media (max-width: 768px) {
-    .order-history-timeline::before {
-        left: 20px;
-    }
-    
-    .timeline-item {
-        padding-left: 50px;
-    }
-    
-    .timeline-marker {
-        width: 40px;
-        height: 40px;
-    }
-    
-    .timeline-marker i {
-        font-size: 16px;
-    }
-    
-    .timeline-content {
-        padding: 16px;
-    }
-    
-    .timeline-title {
-        font-size: 15px;
-    }
-}
-/* --- End Order History Timeline Styles --- */
-
