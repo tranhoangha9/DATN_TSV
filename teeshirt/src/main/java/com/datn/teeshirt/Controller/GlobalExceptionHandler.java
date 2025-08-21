@@ -8,9 +8,14 @@ import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import com.datn.teeshirt.Exception.BusinessException;
+import com.datn.teeshirt.Exception.ValidationException;
+import com.datn.teeshirt.Controller.ResponseObject;
+
 import jakarta.servlet.http.HttpServletRequest;
 
 @ControllerAdvice
+@org.springframework.web.bind.annotation.RestControllerAdvice
 public class GlobalExceptionHandler {
 
     /**
@@ -55,6 +60,34 @@ public class GlobalExceptionHandler {
         
         request.getSession().setAttribute("loginError", errorMessage);
         return "redirect:/admin/login?error=true";
+    }
+
+    /**
+     * Xử lý BusinessException cho API
+     */
+    @ExceptionHandler(BusinessException.class)
+    public ResponseEntity<ResponseObject> handleBusinessException(BusinessException e) {
+        ResponseObject response = ResponseObject.builder()
+                .status("error")
+                .message(e.getMessage())
+                .data(null)
+                .build();
+        
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
+    }
+
+    /**
+     * Xử lý ValidationException cho API
+     */
+    @ExceptionHandler(ValidationException.class)
+    public ResponseEntity<ResponseObject> handleValidationException(ValidationException e) {
+        ResponseObject response = ResponseObject.builder()
+                .status("error")
+                .message(e.getMessage())
+                .data(e.getFieldErrors())
+                .build();
+        
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(response);
     }
 
     /**

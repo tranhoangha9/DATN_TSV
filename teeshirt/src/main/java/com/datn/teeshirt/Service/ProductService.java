@@ -62,7 +62,7 @@ public class ProductService {
     private MaterialRepository materialRepository;
     @Autowired
     private ProductCategoryRepository productCategoryRepository;
-    @Autowired
+    @Autowired    
     private CloudinaryService cloudinaryService;
     @Autowired
     private PromotionProductRepository promotionProductRepository;

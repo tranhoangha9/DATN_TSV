@@ -3,8 +3,7 @@ document.addEventListener('DOMContentLoaded', function() {
         if (!dateStr) return null;
         return dateStr + 'T00:00:00';
     }
-    function showError(message) { alert('Lỗi: ' + message); }
-    function showSuccess(message) { alert(message); }
+    // Sử dụng notification utilities từ notification-utils.js
 
     function getCouponStatus(coupon) {
         const now = new Date();

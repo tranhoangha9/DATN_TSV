@@ -122,7 +122,7 @@ document.addEventListener('DOMContentLoaded', function() {
             btn.onclick = function() {
                 const idx = btn.getAttribute('data-idx');
                 if (confirm('Bạn có chắc muốn xóa?')) {
-                    fetch(`/api/admin/promotions/${data[idx].promotionId}`, { method: 'DELETE' })
+                    fetch(`/api/admin/promotion/${data[idx].promotionId}`, { method: 'DELETE' })
                         .then(() => { showSuccess('Đã xóa!'); loadPromotions(currentPromotionKeyword, currentPromotionPage); })
                         .catch(() => showError('Lỗi khi xóa!'));
                 }
@@ -216,7 +216,7 @@ document.addEventListener('DOMContentLoaded', function() {
         }
 
         const method = form.dataset.edit === 'true' ? 'PUT' : 'POST';
-        const url = method === 'POST' ? '/api/admin/promotions' : `/api/admin/promotions/${data.promotionId}`;
+        const url = method === 'POST' ? '/api/admin/promotion' : `/api/admin/promotion/${data.promotionId}`;
         
         try {
             const response = await fetch(url, {

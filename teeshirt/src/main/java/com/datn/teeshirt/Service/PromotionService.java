@@ -3,10 +3,12 @@ package com.datn.teeshirt.Service;
 import com.datn.teeshirt.DTO.PromotionDTO;
 import com.datn.teeshirt.Entity.Promotion;
 import com.datn.teeshirt.Entity.PromotionProduct;
+import com.datn.teeshirt.Entity.PromotionCategory;
 import com.datn.teeshirt.Entity.ProductVariant;
 import com.datn.teeshirt.Entity.Category;
 import com.datn.teeshirt.Repository.PromotionRepository;
 import com.datn.teeshirt.Repository.PromotionProductRepository;
+import com.datn.teeshirt.Repository.PromotionCategoryRepository;
 import com.datn.teeshirt.Repository.ProductRepository;
 import com.datn.teeshirt.Repository.ProductVariantRepository;
 import com.datn.teeshirt.Repository.CategoryRepository;
@@ -29,17 +31,20 @@ import java.time.LocalDateTime;
 public class PromotionService {
     private final PromotionRepository promotionRepository;
     private final PromotionProductRepository promotionProductRepository;
+    private final PromotionCategoryRepository promotionCategoryRepository;
     private final ProductRepository productRepository;
     private final ProductVariantRepository productVariantRepository;
     private final CategoryRepository categoryRepository;
 
     public PromotionService(PromotionRepository promotionRepository, 
-                           PromotionProductRepository promotionProductRepository, 
+                           PromotionProductRepository promotionProductRepository,
+                           PromotionCategoryRepository promotionCategoryRepository,
                            ProductRepository productRepository, 
                            ProductVariantRepository productVariantRepository,
                            CategoryRepository categoryRepository) {
         this.promotionRepository = promotionRepository;
         this.promotionProductRepository = promotionProductRepository;
+        this.promotionCategoryRepository = promotionCategoryRepository;
         this.productRepository = productRepository;
         this.productVariantRepository = productVariantRepository;
         this.categoryRepository = categoryRepository;
@@ -61,7 +66,11 @@ public class PromotionService {
 
     
     @Transactional
-    public PromotionDTO create(PromotionDTO dto) {
+    public Object create(PromotionDTO dto) {
+        System.out.println("=== DEBUG: Creating promotion ===");
+        System.out.println("DTO: " + dto);
+        System.out.println("VariantIds: " + dto.getVariantIds());
+        System.out.println("CategoryIds: " + dto.getCategoryIds());
         
         validatePromotionData(dto);
         
@@ -71,18 +80,57 @@ public class PromotionService {
         
         if ((dto.getVariantIds() == null || dto.getVariantIds().isEmpty()) && 
             (dto.getCategoryIds() == null || dto.getCategoryIds().isEmpty())) {
+            System.out.println("=== DEBUG: Throwing ValidationException ===");
             throw new ValidationException("applyTarget", "Chương trình giảm giá phải được áp dụng cho sản phẩm cụ thể hoặc danh mục sản phẩm!");
         }
         
         
         validateBusinessRules(promotion, dto);
         
-        
+        java.util.List<ConflictInfo> conflicts = new java.util.ArrayList<>();
         if (dto.getVariantIds() != null && !dto.getVariantIds().isEmpty()) {
-            checkPromotionConflict(promotion, dto.getVariantIds());
+            conflicts.addAll(checkPromotionConflict(promotion, dto.getVariantIds()));
         } else if (dto.getCategoryIds() != null && !dto.getCategoryIds().isEmpty()) {
             java.util.List<Long> catVariantIds = getVariantIdsByCategoryIds(dto.getCategoryIds());
-            checkPromotionConflict(promotion, catVariantIds);
+            conflicts.addAll(checkPromotionConflict(promotion, catVariantIds));
+        }
+        
+        // Xử lý conflicts dựa trên loại áp dụng
+        String warningMessage = null;
+        if (!conflicts.isEmpty()) {
+            if (dto.getVariantIds() != null && !dto.getVariantIds().isEmpty()) {
+                // Nếu ch2ọn sản phẩm cụ thể: BÁO LỖI và dừng
+                java.util.List<String> conflictingProductNames = conflicts.stream()
+                    .map(ConflictInfo::getProductName)
+                    .collect(java.util.stream.Collectors.toList());
+                
+                String errorMessage = String.format(
+                    "Không thể tạo chương trình khuyến mãi vì các sản phẩm sau đã có chương trình khác trong thời gian này: %s",
+                    String.join(", ", conflictingProductNames)
+                );
+                
+                throw new BusinessException("PROMOTION_CONFLICT", errorMessage);
+                
+            } else if (dto.getCategoryIds() != null && !dto.getCategoryIds().isEmpty()) {
+                // Nếu áp dụng cho danh mục: BỎ QUA sản phẩm bị conflict
+                java.util.List<Long> conflictingVariantIds = conflicts.stream()
+                    .map(ConflictInfo::getVariantId)
+                    .collect(java.util.stream.Collectors.toList());
+                
+                // Lọc ra các sản phẩm không bị conflict
+                java.util.List<Long> catVariantIds = getVariantIdsByCategoryIds(dto.getCategoryIds());
+                java.util.List<Long> nonConflictingVariantIds = catVariantIds.stream()
+                    .filter(variantId -> !conflictingVariantIds.contains(variantId))
+                    .collect(java.util.stream.Collectors.toList());
+                
+                // Chuyển đổi variant IDs thành category IDs để tạo promotion products
+                dto.setVariantIds(nonConflictingVariantIds);
+                
+                // Tạo warning message về conflicts
+                warningMessage = createConflictWarningMessage(conflicts);
+                System.out.println("=== WARNING: Conflicts detected for category-based promotion ===");
+                System.out.println(warningMessage);
+            }
         }
         
         Promotion saved = promotionRepository.save(promotion);
@@ -104,23 +152,107 @@ public class PromotionService {
                 }
             }
         } else if (dto.getCategoryIds() != null && !dto.getCategoryIds().isEmpty()) {
+            // Lưu thông tin danh mục được áp dụng
+            for (Long categoryId : dto.getCategoryIds()) {
+                Category category = categoryRepository.findById(categoryId).orElse(null);
+                if (category != null) {
+                    PromotionCategory pc = PromotionCategory.builder()
+                        .promotion(saved)
+                        .category(category)
+                        .build();
+                    promotionCategoryRepository.save(pc);
+                }
+            }
+            
+            // Tạo promotion products cho tất cả variants trong danh mục, bỏ qua sản phẩm đã có promotion khác
+            java.util.List<Long> appliedVariantIds = new java.util.ArrayList<>();
+            java.util.List<Long> skippedVariantIds = new java.util.ArrayList<>();
+            java.util.List<String> conflictPromotionNames = new java.util.ArrayList<>();
             
             productRepository.findAll().forEach(product -> {
                 if (product.getProductCategories() != null && product.getProductCategories().stream().anyMatch(pc -> dto.getCategoryIds().contains(pc.getCategory().getCategoryId()))) {
                     productVariantRepository.findByProduct_ProductId(product.getProductId()).forEach(variant -> {
-                        PromotionProduct pp = PromotionProduct.builder()
-                            .id(new PromotionProduct.PromotionProductId(saved.getPromotionId(), product.getProductId(), variant.getVariantId()))
-                            .promotion(saved)
-                            .product(product)
-                            .variant(variant)
-                            .build();
-                        promotionProductRepository.save(pp);
-                        resetTemporaryPriceForVariant(variant);
+                        // Kiểm tra xem variant này đã có promotion khác active chưa
+                        java.util.List<PromotionProduct> existingPromotions = promotionProductRepository.findByVariant_VariantId(variant.getVariantId());
+                        boolean hasConflict = existingPromotions.stream()
+                            .anyMatch(pp -> !pp.getPromotion().getPromotionId().equals(saved.getPromotionId()) && 
+                                           Boolean.TRUE.equals(pp.getPromotion().getIsActive()) &&
+                                           hasTimeOverlap(saved, pp.getPromotion()));
+                        
+                        if (hasConflict) {
+                            // Bỏ qua variant này vì đã có promotion khác
+                            skippedVariantIds.add(variant.getVariantId());
+                            // Lấy tên promotion conflict để hiển thị
+                            existingPromotions.stream()
+                                .filter(pp -> !pp.getPromotion().getPromotionId().equals(saved.getPromotionId()) && 
+                                             Boolean.TRUE.equals(pp.getPromotion().getIsActive()) &&
+                                             hasTimeOverlap(saved, pp.getPromotion()))
+                                .forEach(pp -> conflictPromotionNames.add(pp.getPromotion().getName()));
+                        } else {
+                            // Tạo promotion product cho variant này
+                            PromotionProduct pp = PromotionProduct.builder()
+                                .id(new PromotionProduct.PromotionProductId(saved.getPromotionId(), product.getProductId(), variant.getVariantId()))
+                                .promotion(saved)
+                                .product(product)
+                                .variant(variant)
+                                .build();
+                            promotionProductRepository.save(pp);
+                            setTemporaryPriceForVariant(variant, saved);
+                            appliedVariantIds.add(variant.getVariantId());
+                        }
                     });
                 }
             });
+            
+            // Tạo thông báo về kết quả áp dụng
+            if (!skippedVariantIds.isEmpty()) {
+                String conflictNames = conflictPromotionNames.stream().distinct().collect(java.util.stream.Collectors.joining(", "));
+                warningMessage = String.format(
+                    "Chương trình đã được áp dụng cho %d biến thể sản phẩm. " +
+                    "Bỏ qua %d biến thể vì đã có chương trình khác: %s",
+                    appliedVariantIds.size(), skippedVariantIds.size(), conflictNames
+                );
+                
+                // Tạo custom response object với thông tin chi tiết
+                java.util.Map<String, Object> response = new java.util.HashMap<>();
+                response.put("promotion", toDTO(saved));
+                response.put("warningMessage", warningMessage);
+                response.put("status", "success");
+                
+                // Thêm thông tin chi tiết về kết quả áp dụng
+                response.put("appliedCount", appliedVariantIds.size());
+                response.put("skippedCount", skippedVariantIds.size());
+                response.put("totalProducts", appliedVariantIds.size() + skippedVariantIds.size());
+                
+                // Thêm danh sách sản phẩm bị bỏ qua
+                java.util.List<java.util.Map<String, Object>> skippedProducts = new java.util.ArrayList<>();
+                for (Long variantId : skippedVariantIds) {
+                    ProductVariant variant = productVariantRepository.findById(variantId).orElse(null);
+                    if (variant != null) {
+                        java.util.Map<String, Object> productInfo = new java.util.HashMap<>();
+                        productInfo.put("variantId", variantId);
+                        productInfo.put("productName", variant.getProduct().getName());
+                        productInfo.put("variantName", variant.getName());
+                        productInfo.put("sku", variant.getSku());
+                        skippedProducts.add(productInfo);
+                    }
+                }
+                response.put("skippedProducts", skippedProducts);
+                
+                // Thêm thông tin về chương trình xung đột
+                java.util.List<java.util.Map<String, Object>> conflictingPromotions = new java.util.ArrayList<>();
+                for (String promoName : conflictPromotionNames) {
+                    java.util.Map<String, Object> promoInfo = new java.util.HashMap<>();
+                    promoInfo.put("promotionName", promoName);
+                    conflictingPromotions.add(promoInfo);
+                }
+                response.put("conflictingPromotions", conflictingPromotions);
+                
+                return response;
+            }
         }
-        return toDTO(promotionRepository.save(saved));
+        
+        return toDTO(saved);
     }
 
     
@@ -129,28 +261,28 @@ public class PromotionService {
         
         
         if (dto.getName() == null || dto.getName().trim().isEmpty()) {
-            errors.put("name", "Tên chương trình không được để trống");
+            errors.put("name", "Vui lòng nhập tên chương trình");
         } else if (dto.getName().trim().length() < 3) {
             errors.put("name", "Tên chương trình phải có ít nhất 3 ký tự");
         } else if (dto.getName().trim().length() > 100) {
-            errors.put("name", "Tên chương trình không được vượt quá 100 ký tự");
+            errors.put("name", "Tên chương trình quá dài, vui lòng rút gọn dưới 100 ký tự");
         } else {
             
             if (promotionRepository.existsByNameIgnoreCaseAndIsActiveTrue(dto.getName().trim())) {
-                errors.put("name", "Tên chương trình đã tồn tại");
+                errors.put("name", "Tên chương trình này đã tồn tại, vui lòng chọn tên khác");
             }
         }
         
         
         if (dto.getDescription() != null && dto.getDescription().length() > 500) {
-            errors.put("description", "Mô tả không được vượt quá 500 ký tự");
+            errors.put("description", "Mô tả quá dài, vui lòng rút gọn dưới 500 ký tự");
         }
         
         
         if (dto.getDiscountValue() == null) {
-            errors.put("discountValue", "Giá trị giảm giá không được để trống");
+            errors.put("discountValue", "Vui lòng nhập giá trị giảm giá");
         } else if (dto.getDiscountValue().compareTo(BigDecimal.ONE) < 0) {
-            errors.put("discountValue", "Giá trị giảm giá phải từ 1%");
+            errors.put("discountValue", "Giá trị giảm giá phải từ 1% trở lên");
         } else if (dto.getDiscountValue().compareTo(new BigDecimal("99")) > 0) {
             errors.put("discountValue", "Giá trị giảm giá không được vượt quá 99%");
         }
@@ -158,13 +290,13 @@ public class PromotionService {
         
         LocalDateTime now = LocalDateTime.now();
         if (dto.getStartDate() == null) {
-            errors.put("startDate", "Ngày bắt đầu không được để trống");
+            errors.put("startDate", "Vui lòng chọn ngày bắt đầu");
         } else if (dto.getStartDate().isBefore(now.toLocalDate().atStartOfDay())) {
             errors.put("startDate", "Ngày bắt đầu phải từ hôm nay trở đi");
         }
         
         if (dto.getEndDate() == null) {
-            errors.put("endDate", "Ngày kết thúc không được để trống");
+            errors.put("endDate", "Vui lòng chọn ngày kết thúc");
         } else if (dto.getEndDate().isBefore(now.toLocalDate().atStartOfDay())) {
             errors.put("endDate", "Ngày kết thúc phải trong tương lai");
         }
@@ -179,8 +311,18 @@ public class PromotionService {
             errors.put("startDate", "Ngày bắt đầu không được quá 1 năm trong tương lai");
         }
         
+        // Validation cho categoryIds và variantIds
+        if (dto.getCategoryIds() != null && !dto.getCategoryIds().isEmpty()) {
+            // Nếu có categoryIds thì OK
+        } else if (dto.getVariantIds() != null && !dto.getVariantIds().isEmpty()) {
+            // Nếu có variantIds thì OK
+        } else {
+            // Nếu không có cả categoryIds và variantIds thì báo lỗi
+            errors.put("categories", "Vui lòng chọn ít nhất 1 danh mục hoặc biến thể sản phẩm để áp dụng giảm giá");
+        }
+        
         if (!errors.isEmpty()) {
-            throw new ValidationException("Dữ liệu không hợp lệ", errors);
+            throw new ValidationException("Vui lòng kiểm tra lại thông tin nhập vào", errors);
         }
     }
     
@@ -279,28 +421,28 @@ public class PromotionService {
         
         
         if (dto.getName() == null || dto.getName().trim().isEmpty()) {
-            errors.put("name", "Tên chương trình không được để trống");
+            errors.put("name", "Vui lòng nhập tên chương trình");
         } else if (dto.getName().trim().length() < 3) {
             errors.put("name", "Tên chương trình phải có ít nhất 3 ký tự");
         } else if (dto.getName().trim().length() > 100) {
-            errors.put("name", "Tên chương trình không được vượt quá 100 ký tự");
+            errors.put("name", "Tên chương trình quá dài, vui lòng rút gọn dưới 100 ký tự");
         } else {
             
             if (promotionRepository.existsByNameIgnoreCaseAndIsActiveTrueAndPromotionIdNot(dto.getName().trim(), promotionId)) {
-                errors.put("name", "Tên chương trình đã tồn tại");
+                errors.put("name", "Tên chương trình này đã tồn tại, vui lòng chọn tên khác");
             }
         }
         
         
         if (dto.getDescription() != null && dto.getDescription().length() > 500) {
-            errors.put("description", "Mô tả không được vượt quá 500 ký tự");
+            errors.put("description", "Mô tả quá dài, vui lòng rút gọn dưới 500 ký tự");
         }
         
         
         if (dto.getDiscountValue() == null) {
-            errors.put("discountValue", "Giá trị giảm giá không được để trống");
+            errors.put("discountValue", "Vui lòng nhập giá trị giảm giá");
         } else if (dto.getDiscountValue().compareTo(BigDecimal.ONE) < 0) {
-            errors.put("discountValue", "Giá trị giảm giá phải từ 1%");
+            errors.put("discountValue", "Giá trị giảm giá phải từ 1% trở lên");
         } else if (dto.getDiscountValue().compareTo(new BigDecimal("99")) > 0) {
             errors.put("discountValue", "Giá trị giảm giá không được vượt quá 99%");
         }
@@ -308,13 +450,13 @@ public class PromotionService {
         
         LocalDateTime now = LocalDateTime.now();
         if (dto.getStartDate() == null) {
-            errors.put("startDate", "Ngày bắt đầu không được để trống");
+            errors.put("startDate", "Vui lòng chọn ngày bắt đầu");
         } else if (dto.getStartDate().isBefore(now.toLocalDate().atStartOfDay())) {
             errors.put("startDate", "Ngày bắt đầu phải từ hôm nay trở đi");
         }
         
         if (dto.getEndDate() == null) {
-            errors.put("endDate", "Ngày kết thúc không được để trống");
+            errors.put("endDate", "Vui lòng chọn ngày kết thúc");
         } else if (dto.getEndDate().isBefore(now.toLocalDate().atStartOfDay())) {
             errors.put("endDate", "Ngày kết thúc phải trong tương lai");
         }
@@ -329,8 +471,18 @@ public class PromotionService {
             errors.put("startDate", "Ngày bắt đầu không được quá 1 năm trong tương lai");
         }
         
+        // Validation cho categoryIds và variantIds
+        if (dto.getCategoryIds() != null && !dto.getCategoryIds().isEmpty()) {
+            // Nếu có categoryIds thì OK
+        } else if (dto.getVariantIds() != null && !dto.getVariantIds().isEmpty()) {
+            // Nếu có variantIds thì OK
+        } else {
+            // Nếu không có cả categoryIds và variantIds thì báo lỗi
+            errors.put("categories", "Vui lòng chọn ít nhất 1 danh mục hoặc biến thể sản phẩm để áp dụng giảm giá");
+        }
+        
         if (!errors.isEmpty()) {
-            throw new ValidationException("Dữ liệu không hợp lệ", errors);
+            throw new ValidationException("Vui lòng kiểm tra lại thông tin nhập vào", errors);
         }
     }
     
@@ -434,7 +586,7 @@ public class PromotionService {
 
     
     @Transactional
-    public PromotionDTO update(Long id, PromotionDTO dto) {
+    public Object update(Long id, PromotionDTO dto) {
         Promotion promotion = promotionRepository.findById(id)
             .orElseThrow(() -> new BusinessException("PROMOTION_NOT_FOUND", "Không tìm thấy chương trình khuyến mãi với ID: " + id));
         
@@ -459,11 +611,50 @@ public class PromotionService {
         validateBusinessRulesForUpdate(promotion, dto);
         
         
+        java.util.List<ConflictInfo> conflicts = new java.util.ArrayList<>();
         if (dto.getVariantIds() != null && !dto.getVariantIds().isEmpty()) {
-            checkPromotionConflict(promotion, dto.getVariantIds());
+            conflicts.addAll(checkPromotionConflict(promotion, dto.getVariantIds()));
         } else if (dto.getCategoryIds() != null && !dto.getCategoryIds().isEmpty()) {
             java.util.List<Long> catVariantIds = getVariantIdsByCategoryIds(dto.getCategoryIds());
-            checkPromotionConflict(promotion, catVariantIds);
+            conflicts.addAll(checkPromotionConflict(promotion, catVariantIds));
+        }
+        
+        // Xử lý conflicts dựa trên loại áp dụng
+        String warningMessage = null;
+        if (!conflicts.isEmpty()) {
+            if (dto.getVariantIds() != null && !dto.getVariantIds().isEmpty()) {
+                // Nếu chọn sản phẩm cụ thể: BÁO LỖI và dừng
+                java.util.List<String> conflictingProductNames = conflicts.stream()
+                    .map(ConflictInfo::getProductName)
+                    .collect(java.util.stream.Collectors.toList());
+                
+                String errorMessage = String.format(
+                    "Không thể cập nhật chương trình khuyến mãi vì các sản phẩm sau đã có chương trình khác trong thời gian này: %s",
+                    String.join(", ", conflictingProductNames)
+                );
+                
+                throw new BusinessException("PROMOTION_CONFLICT", errorMessage);
+                
+            } else if (dto.getCategoryIds() != null && !dto.getCategoryIds().isEmpty()) {
+                // Nếu áp dụng cho danh mục: BỎ QUA sản phẩm bị conflict
+                java.util.List<Long> conflictingVariantIds = conflicts.stream()
+                    .map(ConflictInfo::getVariantId)
+                    .collect(java.util.stream.Collectors.toList());
+                
+                // Lọc ra các sản phẩm không bị conflict
+                java.util.List<Long> catVariantIds = getVariantIdsByCategoryIds(dto.getCategoryIds());
+                java.util.List<Long> nonConflictingVariantIds = catVariantIds.stream()
+                    .filter(variantId -> !conflictingVariantIds.contains(variantId))
+                    .collect(java.util.stream.Collectors.toList());
+                
+                // Chuyển đổi variant IDs thành category IDs để tạo promotion products
+                dto.setVariantIds(nonConflictingVariantIds);
+                
+                // Tạo warning message về conflicts
+                warningMessage = createConflictWarningMessage(conflicts);
+                System.out.println("=== WARNING: Conflicts detected for category-based promotion update ===");
+                System.out.println(warningMessage);
+            }
         }
         
         
@@ -472,6 +663,7 @@ public class PromotionService {
             resetTemporaryPriceForVariant(pp.getVariant());
         }
         promotionProductRepository.deleteByPromotionId(promotion.getPromotionId());
+        promotionCategoryRepository.deleteByPromotionId(promotion.getPromotionId());
         
         
         java.util.Set<Long> newVariantIds = new java.util.HashSet<>();
@@ -492,22 +684,105 @@ public class PromotionService {
                 }
             }
         } else if (dto.getCategoryIds() != null && !dto.getCategoryIds().isEmpty()) {
+            // Lưu thông tin danh mục được áp dụng
+            for (Long categoryId : dto.getCategoryIds()) {
+                Category category = categoryRepository.findById(categoryId).orElse(null);
+                if (category != null) {
+                    PromotionCategory pc = PromotionCategory.builder()
+                        .promotion(promotion)
+                        .category(category)
+                        .build();
+                    promotionCategoryRepository.save(pc);
+                }
+            }
+            
+            // Tạo promotion products cho tất cả variants trong danh mục, bỏ qua sản phẩm đã có promotion khác
+            java.util.List<Long> appliedVariantIds = new java.util.ArrayList<>();
+            java.util.List<Long> skippedVariantIds = new java.util.ArrayList<>();
+            java.util.List<String> conflictPromotionNames = new java.util.ArrayList<>();
             
             productRepository.findAll().forEach(product -> {
                 if (product.getProductCategories() != null && product.getProductCategories().stream().anyMatch(pc -> dto.getCategoryIds().contains(pc.getCategory().getCategoryId()))) {
                     productVariantRepository.findByProduct_ProductId(product.getProductId()).forEach(variant -> {
-                        PromotionProduct pp = PromotionProduct.builder()
-                            .id(new PromotionProduct.PromotionProductId(promotion.getPromotionId(), product.getProductId(), variant.getVariantId()))
-                            .promotion(promotion)
-                            .product(product)
-                            .variant(variant)
-                            .build();
-                        promotionProductRepository.save(pp);
-                        setTemporaryPriceForVariant(variant, promotion);
-                        newVariantIds.add(variant.getVariantId());
+                        // Kiểm tra xem variant này đã có promotion khác active chưa
+                        java.util.List<PromotionProduct> existingPromotions = promotionProductRepository.findByVariant_VariantId(variant.getVariantId());
+                        boolean hasConflict = existingPromotions.stream()
+                            .anyMatch(pp -> !pp.getPromotion().getPromotionId().equals(promotion.getPromotionId()) && 
+                                           Boolean.TRUE.equals(pp.getPromotion().getIsActive()) &&
+                                           hasTimeOverlap(promotion, pp.getPromotion()));
+                        
+                        if (hasConflict) {
+                            // Bỏ qua variant này vì đã có promotion khác
+                            skippedVariantIds.add(variant.getVariantId());
+                            // Lấy tên promotion conflict để hiển thị
+                            existingPromotions.stream()
+                                .filter(pp -> !pp.getPromotion().getPromotionId().equals(promotion.getPromotionId()) && 
+                                             Boolean.TRUE.equals(pp.getPromotion().getIsActive()) &&
+                                             hasTimeOverlap(promotion, pp.getPromotion()))
+                                .forEach(pp -> conflictPromotionNames.add(pp.getPromotion().getName()));
+                        } else {
+                            // Tạo promotion product cho variant này
+                            PromotionProduct pp = PromotionProduct.builder()
+                                .id(new PromotionProduct.PromotionProductId(promotion.getPromotionId(), product.getProductId(), variant.getVariantId()))
+                                .promotion(promotion)
+                                .product(product)
+                                .variant(variant)
+                                .build();
+                            promotionProductRepository.save(pp);
+                            setTemporaryPriceForVariant(variant, promotion);
+                            newVariantIds.add(variant.getVariantId());
+                            appliedVariantIds.add(variant.getVariantId());
+                        }
                     });
                 }
             });
+            
+            // Tạo thông báo về kết quả áp dụng
+            if (!skippedVariantIds.isEmpty()) {
+                String conflictNames = conflictPromotionNames.stream().distinct().collect(java.util.stream.Collectors.joining(", "));
+                warningMessage = String.format(
+                    "Chương trình đã được cập nhật và áp dụng cho %d biến thể sản phẩm. " +
+                    "Bỏ qua %d biến thể vì đã có chương trình khác: %s",
+                    appliedVariantIds.size(), skippedVariantIds.size(), conflictNames
+                );
+                
+                // Tạo custom response object với thông tin chi tiết
+                java.util.Map<String, Object> response = new java.util.HashMap<>();
+                response.put("promotion", toDTO(promotion));
+                response.put("warningMessage", warningMessage);
+                response.put("status", "success");
+                
+                // Thêm thông tin chi tiết về kết quả áp dụng
+                response.put("appliedCount", appliedVariantIds.size());
+                response.put("skippedCount", skippedVariantIds.size());
+                response.put("totalProducts", appliedVariantIds.size() + skippedVariantIds.size());
+                
+                // Thêm danh sách sản phẩm bị bỏ qua
+                java.util.List<java.util.Map<String, Object>> skippedProducts = new java.util.ArrayList<>();
+                for (Long variantId : skippedVariantIds) {
+                    ProductVariant variant = productVariantRepository.findById(variantId).orElse(null);
+                    if (variant != null) {
+                        java.util.Map<String, Object> productInfo = new java.util.HashMap<>();
+                        productInfo.put("variantId", variantId);
+                        productInfo.put("productName", variant.getProduct().getName());
+                        productInfo.put("variantName", variant.getName());
+                        productInfo.put("sku", variant.getSku());
+                        skippedProducts.add(productInfo);
+                    }
+                }
+                response.put("skippedProducts", skippedProducts);
+                
+                // Thêm thông tin về chương trình xung đột
+                java.util.List<java.util.Map<String, Object>> conflictingPromotions = new java.util.ArrayList<>();
+                for (String promoName : conflictPromotionNames) {
+                    java.util.Map<String, Object> promoInfo = new java.util.HashMap<>();
+                    promoInfo.put("promotionName", promoName);
+                    conflictingPromotions.add(promoInfo);
+                }
+                response.put("conflictingPromotions", conflictingPromotions);
+                
+                return response;
+            }
         }
         
         
@@ -517,7 +792,8 @@ public class PromotionService {
                 resetTemporaryPriceForVariant(variant);
             }
         }
-        return toDTO(promotionRepository.save(promotion));
+        
+        return toDTO(promotion);
     }
 
     
@@ -543,6 +819,7 @@ public class PromotionService {
         dto.setEndDate(promotion.getEndDate());
         dto.setIsActive(promotion.getIsActive());
         
+        // Lấy thông tin variants và products
         if (promotion.getPromotionProducts() != null && !promotion.getPromotionProducts().isEmpty()) {
             List<Long> variantIds = promotion.getPromotionProducts().stream()
                 .map(pp -> pp.getVariant().getVariantId())
@@ -552,34 +829,21 @@ public class PromotionService {
                 .distinct()
                 .collect(Collectors.toList());
             
-            
-            List<Long> categoryIds = productRepository.findAll().stream()
-                .filter(product -> productIds.contains(product.getProductId()))
-                .flatMap(product -> (product.getProductCategories() != null ? product.getProductCategories().stream() : java.util.stream.Stream.empty()))
-                .map(pc -> pc.getCategory().getCategoryId())
-                .distinct()
-                .collect(Collectors.toList());
-            
-            List<Long> catVariantIds = productRepository.findAll().stream()
-                .filter(product -> product.getProductCategories() != null && product.getProductCategories().stream().anyMatch(pc -> categoryIds.contains(pc.getCategory().getCategoryId())))
-                .flatMap(product -> productVariantRepository.findByProduct_ProductId(product.getProductId()).stream())
-                .map(v -> v.getVariantId()).collect(Collectors.toList());
-            
-            if (variantIds.size() == catVariantIds.size() && catVariantIds.containsAll(variantIds)) {
-                
-                dto.setCategoryIds(categoryIds);
-                dto.setVariantIds(variantIds);
-                dto.setProductIds(productIds);
-            } else {
-                
-                dto.setVariantIds(variantIds);
-                dto.setCategoryIds(null);
-                dto.setProductIds(productIds);
-            }
+            dto.setVariantIds(variantIds);
+            dto.setProductIds(productIds);
         } else {
             dto.setVariantIds(null);
-            dto.setCategoryIds(null);
             dto.setProductIds(null);
+        }
+        
+        // Lấy thông tin categories từ PromotionCategory
+        if (promotion.getPromotionCategories() != null && !promotion.getPromotionCategories().isEmpty()) {
+            List<Long> categoryIds = promotion.getPromotionCategories().stream()
+                .map(pc -> pc.getCategory().getCategoryId())
+                .collect(Collectors.toList());
+            dto.setCategoryIds(categoryIds);
+        } else {
+            dto.setCategoryIds(null);
         }
         return dto;
     }
@@ -608,10 +872,19 @@ public class PromotionService {
     }
     
     /**
-     * Fixed method signature for checkPromotionConflict
+     * Kiểm tra xem hai promotion có thời gian trùng nhau không
      */
-    private void checkPromotionConflict(Promotion promotion, java.util.List<Long> variantIds) {
-        if (variantIds == null || variantIds.isEmpty()) return;
+    private boolean hasTimeOverlap(Promotion promotion1, Promotion promotion2) {
+        return !(promotion1.getEndDate().isBefore(promotion2.getStartDate()) || 
+                 promotion1.getStartDate().isAfter(promotion2.getEndDate()));
+    }
+
+    /**
+     * Enhanced method to check promotion conflicts and return conflict details
+     */
+    private java.util.List<ConflictInfo> checkPromotionConflict(Promotion promotion, java.util.List<Long> variantIds) {
+        java.util.List<ConflictInfo> conflicts = new java.util.ArrayList<>();
+        if (variantIds == null || variantIds.isEmpty()) return conflicts;
         
         for (Long variantId : variantIds) {
             java.util.List<PromotionProduct> activePromos = promotionProductRepository.findByVariant_VariantId(variantId);
@@ -627,18 +900,45 @@ public class PromotionService {
                         String productName = variant != null && variant.getProduct() != null ? 
                                            variant.getProduct().getName() : "Sản phẩm ID: " + variantId;
                         
-                        String message = String.format(
-                            "Sản phẩm '%s' đã có chương trình khuyến mãi '%s' (từ %s đến %s) trong thời gian này!",
+                        conflicts.add(new ConflictInfo(
+                            variantId,
                             productName,
                             other.getName(),
-                            other.getStartDate().format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")),
-                            other.getEndDate().format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm"))
-                        );
-                        throw new BusinessException("PROMOTION_CONFLICT", message);
+                            other.getStartDate(),
+                            other.getEndDate()
+                        ));
                     }
                 }
             }
         }
+        return conflicts;
+    }
+    
+    /**
+     * Inner class to hold conflict information
+     */
+    private static class ConflictInfo {
+        private final Long variantId;
+        private final String productName;
+        private final String conflictingPromotionName;
+        private final LocalDateTime conflictingStartDate;
+        private final LocalDateTime conflictingEndDate;
+        
+        public ConflictInfo(Long variantId, String productName, String conflictingPromotionName, 
+                          LocalDateTime conflictingStartDate, LocalDateTime conflictingEndDate) {
+            this.variantId = variantId;
+            this.productName = productName;
+            this.conflictingPromotionName = conflictingPromotionName;
+            this.conflictingStartDate = conflictingStartDate;
+            this.conflictingEndDate = conflictingEndDate;
+        }
+        
+        // Getters
+        public Long getVariantId() { return variantId; }
+        public String getProductName() { return productName; }
+        public String getConflictingPromotionName() { return conflictingPromotionName; }
+        public LocalDateTime getConflictingStartDate() { return conflictingStartDate; }
+        public LocalDateTime getConflictingEndDate() { return conflictingEndDate; }
     }
     
     /**
@@ -767,5 +1067,75 @@ public class PromotionService {
         }
         
         productVariantRepository.save(variant);
+    }
+    
+    /**
+     * Tạo warning message về conflicts
+     */
+    private String createConflictWarningMessage(java.util.List<ConflictInfo> conflicts) {
+        if (conflicts.isEmpty()) return "";
+        
+        StringBuilder message = new StringBuilder();
+        message.append("Đã bỏ qua ").append(conflicts.size()).append(" sản phẩm do xung đột với chương trình khuyến mãi khác:\n");
+        
+        for (ConflictInfo conflict : conflicts) {
+            message.append("• ").append(conflict.getProductName())
+                   .append(" - đang trong chương trình '")
+                   .append(conflict.getConflictingPromotionName())
+                   .append("' (từ ")
+                   .append(conflict.getConflictingStartDate().format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")))
+                   .append(" đến ")
+                   .append(conflict.getConflictingEndDate().format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")))
+                   .append(")\n");
+        }
+        
+        return message.toString();
+    }
+    
+    /**
+     * Reset discount prices cho promotion đã hết hạn
+     */
+    @Transactional
+    public void resetDiscountPricesForExpiredPromotion(Long promotionId) {
+        try {
+            // Lấy tất cả promotion products của promotion đã hết hạn
+            java.util.List<PromotionProduct> promotionProducts = promotionProductRepository.findByPromotion_PromotionId(promotionId);
+            
+            for (PromotionProduct pp : promotionProducts) {
+                ProductVariant variant = pp.getVariant();
+                
+                // Kiểm tra xem variant có còn promotion active khác không
+                java.util.List<PromotionProduct> otherActivePromos = promotionProductRepository.findByVariant_VariantId(variant.getVariantId())
+                    .stream()
+                    .filter(p -> !p.getPromotion().getPromotionId().equals(promotionId)) // Loại trừ promotion hiện tại
+                    .filter(p -> Boolean.TRUE.equals(p.getPromotion().getIsActive())) // Chỉ lấy promotion active
+                    .filter(p -> LocalDateTime.now().isBefore(p.getPromotion().getEndDate()) && 
+                                LocalDateTime.now().isAfter(p.getPromotion().getStartDate())) // Chỉ lấy promotion đang trong thời gian hiệu lực
+                    .collect(java.util.stream.Collectors.toList());
+                
+                if (otherActivePromos.isEmpty()) {
+                    // Nếu không còn promotion active nào, reset về giá gốc
+                    variant.setDiscountPrice(null);
+                    variant.setDiscountPriceStartAt(null);
+                    variant.setDiscountPriceEndAt(null);
+                } else {
+                    // Nếu còn promotion active khác, áp dụng promotion tốt nhất
+                    PromotionProduct bestPromo = otherActivePromos.stream()
+                        .max(java.util.Comparator.comparing(p -> p.getPromotion().getDiscountValue()))
+                        .orElse(null);
+                    
+                    if (bestPromo != null) {
+                        setTemporaryPriceForVariant(variant, bestPromo.getPromotion());
+                    }
+                }
+                
+                productVariantRepository.save(variant);
+            }
+            
+            System.out.println("=== Reset discount prices for expired promotion ID: " + promotionId + " ===");
+            
+        } catch (Exception e) {
+            System.err.println("Error resetting discount prices for promotion " + promotionId + ": " + e.getMessage());
+        }
     }
 } 

@@ -26,4 +26,14 @@ public interface PromotionRepository extends JpaRepository<Promotion, Long> {
     
     
     long countByIsActiveTrue();
+    
+    /**
+     * Tìm promotion đang active và đã hết hạn
+     */
+    List<Promotion> findByIsActiveTrueAndEndDateBefore(java.time.LocalDateTime now);
+    
+    /**
+     * Đếm promotion đang active và sắp hết hạn trong khoảng thời gian
+     */
+    long countByIsActiveTrueAndEndDateBetween(java.time.LocalDateTime startDate, java.time.LocalDateTime endDate);
 } 

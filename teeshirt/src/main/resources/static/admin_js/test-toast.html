@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Toast Notifications</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+</head>
+<body>
+    <div class="container mt-5">
+        <h1>Test Toast Notifications</h1>
+        
+        <div class="row">
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header">
+                        <h5>Test Notifications</h5>
+                    </div>
+                    <div class="card-body">
+                        <button class="btn btn-success me-2 mb-2" onclick="testShowSuccess()">Test Success</button>
+                        <button class="btn btn-danger me-2 mb-2" onclick="testShowError()">Test Error</button>
+                        <button class="btn btn-warning me-2 mb-2" onclick="testShowWarning()">Test Warning</button>
+                        <button class="btn btn-info me-2 mb-2" onclick="testShowToast()">Test Toast</button>
+                        <button class="btn btn-primary me-2 mb-2" onclick="testMultipleToasts()">Test Multiple</button>
+                        <button class="btn btn-secondary me-2 mb-2" onclick="testPromotionResult()">Test Promotion Result</button>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header">
+                        <h5>Test Results</h5>
+                    </div>
+                    <div class="card-body">
+                        <div id="testResults"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="notification-utils.js"></script>
+    
+    <script>
+        function testShowSuccess() {
+            try {
+                window.showSuccess('Đây là thông báo thành công!', 'Test Success');
+                logTest('✅ showSuccess working - Toast hiển thị');
+            } catch (error) {
+                logTest('❌ showSuccess error: ' + error.message);
+            }
+        }
+
+        function testShowError() {
+            try {
+                window.showError('Đây là thông báo lỗi!', 'Test Error');
+                logTest('✅ showError working - Toast hiển thị');
+            } catch (error) {
+                logTest('❌ showError error: ' + error.message);
+            }
+        }
+
+        function testShowWarning() {
+            try {
+                window.showWarning('Đây là thông báo cảnh báo!', 'Test Warning');
+                logTest('✅ showWarning working - Toast hiển thị');
+            } catch (error) {
+                logTest('❌ showWarning error: ' + error.message);
+            }
+        }
+
+        function testShowToast() {
+            try {
+                window.showToast('Đây là toast notification!', 'info', 'Test Toast');
+                logTest('✅ showToast working - Toast hiển thị');
+            } catch (error) {
+                logTest('❌ showToast error: ' + error.message);
+            }
+        }
+
+        function testMultipleToasts() {
+            try {
+                window.showSuccess('Toast 1: Thành công!', 'Test 1');
+                setTimeout(() => window.showError('Toast 2: Lỗi!', 'Test 2'), 500);
+                setTimeout(() => window.showWarning('Toast 3: Cảnh báo!', 'Test 3'), 1000);
+                logTest('✅ Multiple toasts test - 3 toasts sẽ hiển thị lần lượt');
+            } catch (error) {
+                logTest('❌ Multiple toasts error: ' + error.message);
+            }
+        }
+
+        function testPromotionResult() {
+            try {
+                const mockData = {
+                    warningMessage: 'Chương trình đã được áp dụng cho 15 biến thể sản phẩm. Bỏ qua 3 biến thể vì đã có chương trình khác: Khuyến mãi mùa hè, Giảm giá cuối năm',
+                    appliedCount: 15,
+                    skippedCount: 3,
+                    totalProducts: 18,
+                    skippedProducts: [
+                        { productName: 'Áo thun nam', variantName: 'Size M - Xanh', sku: 'AT001-M-X' },
+                        { productName: 'Áo thun nam', variantName: 'Size L - Đỏ', sku: 'AT001-L-D' },
+                        { productName: 'Áo thun nữ', variantName: 'Size S - Trắng', sku: 'AT002-S-T' }
+                    ],
+                    conflictingPromotions: [
+                        { promotionName: 'Khuyến mãi mùa hè' },
+                        { promotionName: 'Giảm giá cuối năm' }
+                    ]
+                };
+                
+                window.showPromotionResultDetails(mockData);
+                logTest('✅ Promotion result test - Sẽ hiển thị nhiều toast chi tiết');
+            } catch (error) {
+                logTest('❌ Promotion result error: ' + error.message);
+            }
+        }
+
+        function logTest(message) {
+            const results = document.getElementById('testResults');
+            const timestamp = new Date().toLocaleTimeString();
+            results.innerHTML += `<div class="mb-2"><small class="text-muted">[${timestamp}]</small> ${message}</div>`;
+        }
+
+        // Auto test khi load trang
+        document.addEventListener('DOMContentLoaded', function() {
+            logTest('🚀 Page loaded, testing notification utilities...');
+            
+            // Test các function có tồn tại không
+            if (window.showSuccess) logTest('✅ window.showSuccess exists');
+            else logTest('❌ window.showSuccess missing');
+            
+            if (window.showError) logTest('✅ window.showError exists');
+            else logTest('❌ window.showError missing');
+            
+            if (window.showWarning) logTest('✅ window.showWarning exists');
+            else logTest('❌ window.showWarning missing');
+            
+            if (window.showToast) logTest('✅ window.showToast exists');
+            else logTest('❌ window.showToast missing');
+            
+            if (window.showPromotionResultDetails) logTest('✅ window.showPromotionResultDetails exists');
+            else logTest('❌ window.showPromotionResultDetails missing');
+            
+            if (window.apiCall) logTest('✅ window.apiCall exists');
+            else logTest('❌ window.apiCall missing');
+        });
+    </script>
+</body>
+</html>

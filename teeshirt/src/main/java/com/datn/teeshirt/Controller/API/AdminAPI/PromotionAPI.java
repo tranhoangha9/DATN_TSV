@@ -8,6 +8,12 @@ import com.datn.teeshirt.DTO.CouponDTO;
 
 import com.datn.teeshirt.Service.CouponService;
 import com.datn.teeshirt.Service.PromotionService;
+import com.datn.teeshirt.Service.CategoryService;
+import com.datn.teeshirt.Service.ProductService;
+import com.datn.teeshirt.DTO.CategoryDTO;
+import com.datn.teeshirt.DTO.ProductDTO;
+import com.datn.teeshirt.DTO.ProductVariantDTO;
+import java.util.List;
 
 @RestController
 @RequestMapping("/api/admin")
@@ -17,12 +23,25 @@ public class PromotionAPI {
 
     @Autowired
     CouponService couponService;
+    
+    @Autowired
+    CategoryService categoryService;
+    
+    @Autowired
+    ProductService productService;
 
     
     @GetMapping("/promotion")
     public Page<PromotionDTO> getAllPromotions(@RequestParam(defaultValue = "0") int page,
                                                @RequestParam(defaultValue = "10") int size,
                                                @RequestParam(name="keyword", required = false) String keyword) {
+        return promotionService.getAll(page, size, keyword);
+    }
+    
+    @GetMapping("/promotions")
+    public Page<PromotionDTO> getAllPromotionsForAdmin(@RequestParam(defaultValue = "0") int page,
+                                                       @RequestParam(defaultValue = "10") int size,
+                                                       @RequestParam(name="keyword", required = false) String keyword) {
         return promotionService.getAll(page, size, keyword);
     }
 
@@ -32,12 +51,12 @@ public class PromotionAPI {
     }
 
     @PostMapping("/promotion")
-    public PromotionDTO createPromotion(@RequestBody PromotionDTO dto) {
+    public Object createPromotion(@RequestBody PromotionDTO dto) {
         return promotionService.create(dto);
     }
 
     @PutMapping("/promotion/{id}")
-    public PromotionDTO updatePromotion(@PathVariable Long id, @RequestBody PromotionDTO dto) {
+    public Object updatePromotion(@PathVariable Long id, @RequestBody PromotionDTO dto) {
         return promotionService.update(id, dto);
     }
     
@@ -70,7 +89,7 @@ public class PromotionAPI {
     }
 
     
-    @GetMapping("/promotions")
+    @GetMapping("/promotions/stats")
     public java.util.List<PromotionDTO> getAllPromotionsForStats() {
         
         return promotionService.getAll(0, Integer.MAX_VALUE, null).getContent();
@@ -79,5 +98,33 @@ public class PromotionAPI {
     public java.util.List<CouponDTO> getAllCouponsForStats() {
         
         return couponService.getAll(0, Integer.MAX_VALUE, null).getContent();
+    }
+    
+    /**
+     * Lấy danh sách tất cả categories để chọn trong promotion
+     */
+    @GetMapping("/category")
+    public List<CategoryDTO> getAllCategories() {
+        return categoryService.getAllCategories();
+    }
+    
+    /**
+     * Lấy danh sách tất cả products để chọn trong promotion
+     */
+    @GetMapping("/product")
+    public List<ProductDTO> getAllProducts() {
+        return productService.findAll2();
+    }
+    
+    /**
+     * Lấy danh sách tất cả product variants để chọn trong promotion
+     */
+    @GetMapping("/product-variant")
+    public List<ProductVariantDTO> getAllProductVariants() {
+        // Lấy tất cả products và extract variants
+        List<ProductDTO> products = productService.findAll2();
+        return products.stream()
+            .flatMap(product -> product.getVariants().stream())
+            .collect(java.util.stream.Collectors.toList());
     }
 }
