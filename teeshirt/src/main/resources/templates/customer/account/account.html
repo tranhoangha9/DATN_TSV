@@ -1168,8 +1168,36 @@
         }
         
         .return-product-item .product-image {
-          border-radius: 6px;
-          object-fit: cover;
+          border-radius: 6px !important;
+          object-fit: cover !important;
+          width: 80px !important;
+          height: 80px !important;
+          border: 1px solid #dee2e6 !important;
+          box-shadow: 0 2px 4px rgba(0,0,0,0.1) !important;
+          transition: all 0.3s ease !important;
+        }
+        
+        .return-product-item .product-image:hover {
+          transform: scale(1.05) !important;
+          box-shadow: 0 4px 8px rgba(0,0,0,0.2) !important;
+        }
+        
+        /* Đảm bảo tất cả ảnh trong modal hiển thị đẹp */
+        .return-request-detail-modal img.product-image,
+        .return-request-detail-modal .return-product-item img {
+          width: 80px !important;
+          height: 80px !important;
+          object-fit: cover !important;
+          border-radius: 8px !important;
+          border: 1px solid #dee2e6 !important;
+          box-shadow: 0 2px 4px rgba(0,0,0,0.1) !important;
+          transition: all 0.3s ease !important;
+        }
+        
+        .return-request-detail-modal img.product-image:hover,
+        .return-request-detail-modal .return-product-item img:hover {
+          transform: scale(1.05) !important;
+          box-shadow: 0 4px 8px rgba(0,0,0,0.2) !important;
         }
         
         .return-product-item .sku-badge {

@@ -52,7 +52,7 @@ public class AccountController {
 
     @Autowired
     private OrderPermissionService orderPermissionService;
-    
+
     @Autowired
     private OrderTrackingService orderTrackingService;
 
@@ -78,19 +78,17 @@ public class AccountController {
     public String accountPage(Model model) {
         Customer currentCustomer = customUserDetailsService.getCustomerInfo();
         if (currentCustomer != null) {
-            
+
             List<CustomerAddress> addresses = customerAddressService.findByCustomerId(currentCustomer.getCustomerId());
-            
-            
+
             for (CustomerAddress address : addresses) {
                 String fullAddress = addressService.buildFullAddress(
-                    address.getSpecificAddress(),
-                    address.getProvinceId(),
-                    address.getWardId()
-                );
+                        address.getSpecificAddress(),
+                        address.getProvinceId(),
+                        address.getWardId());
                 address.setFullAddress(fullAddress);
             }
-            
+
             currentCustomer.setAddresses(addresses);
 
             model.addAttribute("customer", currentCustomer);
@@ -115,12 +113,10 @@ public class AccountController {
                 return ResponseEntity.badRequest().body(response);
             }
 
-            
             String originalFileName = file.getOriginalFilename();
             String extension = originalFileName.substring(originalFileName.lastIndexOf("."));
             String fileName = UUID.randomUUID().toString() + extension;
 
-            
             Path uploadPath = Paths.get("src/main/resources/static/images/avatars");
             if (!Files.exists(uploadPath)) {
                 Files.createDirectories(uploadPath);
@@ -129,7 +125,6 @@ public class AccountController {
             Path filePath = uploadPath.resolve(fileName);
             Files.copy(file.getInputStream(), filePath, StandardCopyOption.REPLACE_EXISTING);
 
-            
             String avatarUrl = "/images/avatars/" + fileName;
             currentCustomer.setAvatarUrl(avatarUrl);
             customerService.save(currentCustomer);
@@ -144,7 +139,6 @@ public class AccountController {
         }
     }
 
-    
     @GetMapping("/info")
     @ResponseBody
     public ResponseEntity<?> getCurrentCustomerInfo() {
@@ -156,7 +150,6 @@ public class AccountController {
         return ResponseEntity.ok(dto);
     }
 
-    
     @GetMapping("/address/list")
     @ResponseBody
     public ResponseEntity<ResponseObject> getCurrentCustomerAddresses() {
@@ -169,7 +162,6 @@ public class AccountController {
         return ResponseEntity.ok(new ResponseObject("ok", "Tìm thấy thông tin khách hàng", dtos));
     }
 
-    
     @GetMapping("/address/list/{customerId}")
     @ResponseBody
     public ResponseEntity<?> getCustomerAddressesById(@PathVariable("customerId") Long customerId) {
@@ -177,7 +169,6 @@ public class AccountController {
         return ResponseEntity.ok(dtos);
     }
 
-    
     @PostMapping("/address/add")
     @ResponseBody
     public ResponseEntity<ResponseObject> addAddressDTO(@ModelAttribute CustomerAddressDTO dto) {
@@ -192,7 +183,6 @@ public class AccountController {
 
     }
 
-    
     @PutMapping("/address/update-dto/{id}")
     @ResponseBody
     public ResponseEntity<?> updateAddressDTO(@PathVariable("id") Long addressId,
@@ -201,7 +191,7 @@ public class AccountController {
         if (address == null) {
             return ResponseEntity.ok(new ResponseObject("false", "Không tìm thấy địa chỉ", null));
         }
-        
+
         address.setName(dto.getName());
         address.setPhone(dto.getPhone());
         address.setProvinceId(dto.getProvinceId());
@@ -211,7 +201,6 @@ public class AccountController {
         return ResponseEntity.ok(new ResponseObject("ok", "Cập nhật địa chỉ thành công", null));
     }
 
-    
     @DeleteMapping("/address/{id}")
     @ResponseBody
     public ResponseEntity<Map<String, Object>> deleteAddress(@PathVariable("id") Long addressId) {
@@ -240,7 +229,6 @@ public class AccountController {
         return "customer/account/forgot-password";
     }
 
-    
     @GetMapping("/orders")
     @ResponseBody
     public ResponseEntity<ResponseObject> getAllOrders() {
@@ -250,7 +238,7 @@ public class AccountController {
         }
 
         List<Order> orders = orderService.getOrdersByCustomerId(currentCustomer.getCustomerId());
-        
+
         List<Map<String, Object>> orderResponses = orders.stream()
                 .map(order -> {
                     Map<String, Object> orderResponse = new HashMap<>();
@@ -258,26 +246,29 @@ public class AccountController {
                     orderResponse.put("status", order.getStatus());
                     orderResponse.put("finalAmount", order.getFinalAmount());
                     orderResponse.put("createdAt", order.getCreatedAt());
-                    
-                    
-                    if (order.getOrderItems() != null) {
-                        List<Map<String, Object>> items = order.getOrderItems().stream()
-                            .map(item -> {
-                                Map<String, Object> itemMap = new HashMap<>();
-                                itemMap.put("quantity", item.getQuantity());
-                                return itemMap;
-                            })
-                            .collect(java.util.stream.Collectors.toList());
-                        orderResponse.put("orderItems", items);
+
+                    if ("delivered".equals(order.getStatus())) {
+                        try {
+                            ReturnRequest existingReturn = returnRequestService
+                                    .getReturnRequestByOrderId(order.getOrderId());
+                            if (existingReturn != null) {
+                                orderResponse.put("hasReturnRequest", true);
+                                orderResponse.put("returnRequestStatus", existingReturn.getReturnStatus().name());
+                                orderResponse.put("returnRequestId", existingReturn.getReturnId());
+                            } else {
+                                orderResponse.put("hasReturnRequest", false);
+                            }
+                        } catch (Exception e) {
+                            orderResponse.put("hasReturnRequest", false);
+                        }
                     }
-                    
+
                     return orderResponse;
                 })
                 .collect(java.util.stream.Collectors.toList());
         return ResponseEntity.ok(new ResponseObject("ok", "Lấy danh sách đơn hàng thành công", orderResponses));
     }
 
-    
     @GetMapping("/orders/{status}")
     @ResponseBody
     public ResponseEntity<ResponseObject> getOrdersByStatus(@PathVariable("status") String status) {
@@ -285,12 +276,12 @@ public class AccountController {
         if (currentCustomer == null) {
             return ResponseEntity.ok(new ResponseObject("false", "Không tìm thấy thông tin khách hàng", null));
         }
-        
+
         List<Order> allOrders = orderService.getOrdersByCustomerId(currentCustomer.getCustomerId());
         List<Order> filteredOrders = allOrders.stream()
                 .filter(order -> status.equals(order.getStatus()))
                 .collect(java.util.stream.Collectors.toList());
-        
+
         List<Map<String, Object>> orderResponses = filteredOrders.stream()
                 .map(order -> {
                     Map<String, Object> orderResponse = new HashMap<>();
@@ -298,26 +289,38 @@ public class AccountController {
                     orderResponse.put("status", order.getStatus());
                     orderResponse.put("finalAmount", order.getFinalAmount());
                     orderResponse.put("createdAt", order.getCreatedAt());
-                    
-                    
-                    if (order.getOrderItems() != null) {
-                        List<Map<String, Object>> items = order.getOrderItems().stream()
-                            .map(item -> {
-                                Map<String, Object> itemMap = new HashMap<>();
-                                itemMap.put("quantity", item.getQuantity());
-                                return itemMap;
-                            })
-                            .collect(java.util.stream.Collectors.toList());
-                        orderResponse.put("orderItems", items);
+
+                    // Thêm logic kiểm tra ReturnRequest cho đơn hàng "delivered"
+                    if ("delivered".equals(order.getStatus())) {
+                        System.out.println("Checking ReturnRequest for order: " + order.getOrderId());
+                        try {
+                            ReturnRequest existingReturn = returnRequestService
+                                    .getReturnRequestByOrderId(order.getOrderId());
+                            System.out
+                                    .println("Existing ReturnRequest: " + (existingReturn != null ? "FOUND" : "NULL"));
+                            if (existingReturn != null) {
+                                System.out.println("ReturnRequest Status: " + existingReturn.getReturnStatus());
+                                orderResponse.put("hasReturnRequest", true);
+                                orderResponse.put("returnRequestStatus", existingReturn.getReturnStatus().name());
+                                orderResponse.put("returnRequestId", existingReturn.getReturnId());
+                                System.out.println("Added hasReturnRequest=true, status="
+                                        + existingReturn.getReturnStatus().name());
+                            } else {
+                                System.out.println("No ReturnRequest found");
+                                orderResponse.put("hasReturnRequest", false);
+                            }
+                        } catch (Exception e) {
+                            System.out.println("Error checking ReturnRequest: " + e.getMessage());
+                            orderResponse.put("hasReturnRequest", false);
+                        }
                     }
-                    
+
                     return orderResponse;
                 })
                 .collect(java.util.stream.Collectors.toList());
         return ResponseEntity.ok(new ResponseObject("ok", "Lấy đơn hàng thành công", orderResponses));
     }
 
-    
     @PostMapping("/orders/{orderId}/cancel")
     @ResponseBody
     public ResponseEntity<ResponseObject> cancelOrder(
@@ -329,19 +332,19 @@ public class AccountController {
         }
 
         try {
-            
+
             String cancelReason = reason != null ? reason : "Khách hàng hủy đơn hàng";
             orderService.customerCancelOrder(orderId, currentCustomer.getCustomerId(), cancelReason);
-            
+
             return ResponseEntity.ok(new ResponseObject("ok", "Hủy đơn hàng thành công", null));
         } catch (IllegalArgumentException e) {
             return ResponseEntity.ok(new ResponseObject("false", e.getMessage(), null));
         } catch (Exception e) {
-            return ResponseEntity.ok(new ResponseObject("false", "Có lỗi xảy ra khi hủy đơn hàng: " + e.getMessage(), null));
+            return ResponseEntity
+                    .ok(new ResponseObject("false", "Có lỗi xảy ra khi hủy đơn hàng: " + e.getMessage(), null));
         }
     }
 
-    
     @GetMapping("/orders/{orderId}/detail")
     @ResponseBody
     public ResponseEntity<ResponseObject> getOrderDetail(@PathVariable("orderId") Long orderId) {
@@ -355,25 +358,23 @@ public class AccountController {
             if (!order.getCustomer().getCustomerId().equals(currentCustomer.getCustomerId())) {
                 return ResponseEntity.ok(new ResponseObject("false", "Bạn không có quyền xem đơn hàng này", null));
             }
-            
-            
+
             OrderDetailDTO dto = orderService.convertToOrderDetailDTO(order);
-            
-            
+
             Map<String, Object> result = new HashMap<>();
             result.put("order", dto);
-            result.put("canCancel", orderPermissionService.canCustomerCancelOrder(order, currentCustomer.getCustomerId()));
-            result.put("canReturn", orderPermissionService.canCustomerRequestReturn(order, currentCustomer.getCustomerId()));
-            
-            
+            result.put("canCancel",
+                    orderPermissionService.canCustomerCancelOrder(order, currentCustomer.getCustomerId()));
+            result.put("canReturn",
+                    orderPermissionService.canCustomerRequestReturn(order, currentCustomer.getCustomerId()));
+
             if ("delivered".equals(order.getStatus())) {
                 result.put("trackingInfo", orderTrackingService.getTrackingDisplayInfo(order));
                 result.put("daysLeftForReturn", orderTrackingService.getDaysLeftForReturn(order));
             }
-            
-            
+
             if ("delivered".equals(order.getStatus())) {
-                
+
                 ReturnRequest existingReturn = returnRequestService.getReturnRequestByOrderId(order.getOrderId());
                 if (existingReturn != null) {
                     result.put("hasReturnRequest", true);
@@ -383,14 +384,13 @@ public class AccountController {
                     result.put("hasReturnRequest", false);
                 }
             }
-            
+
             return ResponseEntity.ok(new ResponseObject("ok", "Lấy chi tiết đơn hàng thành công", result));
         } catch (Exception e) {
             return ResponseEntity.ok(new ResponseObject("false", "Không tìm thấy đơn hàng: " + e.getMessage(), null));
         }
     }
-    
-    
+
     @GetMapping("/orders/{orderId}/permissions")
     @ResponseBody
     public ResponseEntity<ResponseObject> getOrderPermissions(@PathVariable("orderId") Long orderId) {
@@ -398,31 +398,32 @@ public class AccountController {
         if (currentCustomer == null) {
             return ResponseEntity.ok(new ResponseObject("false", "Không tìm thấy thông tin khách hàng", null));
         }
-        
+
         try {
             Order order = orderService.getOrderById(orderId)
                     .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy đơn hàng"));
             if (!order.getCustomer().getCustomerId().equals(currentCustomer.getCustomerId())) {
                 return ResponseEntity.ok(new ResponseObject("false", "Bạn không có quyền xem đơn hàng này", null));
             }
-            
+
             Map<String, Object> permissions = new HashMap<>();
-            permissions.put("canCancel", orderPermissionService.canCustomerCancelOrder(order, currentCustomer.getCustomerId()));
-            permissions.put("canReturn", orderPermissionService.canCustomerRequestReturn(order, currentCustomer.getCustomerId()));
+            permissions.put("canCancel",
+                    orderPermissionService.canCustomerCancelOrder(order, currentCustomer.getCustomerId()));
+            permissions.put("canReturn",
+                    orderPermissionService.canCustomerRequestReturn(order, currentCustomer.getCustomerId()));
             permissions.put("status", order.getStatus());
-            
+
             if ("delivered".equals(order.getStatus())) {
                 permissions.put("daysLeftForReturn", orderTrackingService.getDaysLeftForReturn(order));
                 permissions.put("returnDeadline", orderTrackingService.getReturnDeadline(order));
             }
-            
+
             return ResponseEntity.ok(new ResponseObject("ok", "Lấy thông tin quyền hạn thành công", permissions));
         } catch (Exception e) {
             return ResponseEntity.ok(new ResponseObject("false", "Lỗi: " + e.getMessage(), null));
         }
     }
 
-    
     @PostMapping("/return-request")
     @ResponseBody
     public ResponseEntity<ResponseObject> createReturnRequest(
@@ -445,7 +446,6 @@ public class AccountController {
         }
     }
 
-    
     @GetMapping("/return-requests")
     @ResponseBody
     public ResponseEntity<ResponseObject> getReturnRequests() {
@@ -453,13 +453,12 @@ public class AccountController {
         if (currentCustomer == null) {
             return ResponseEntity.ok(new ResponseObject("false", "Không tìm thấy thông tin khách hàng", null));
         }
-        
+
         List<ReturnRequestDTO> returnRequests = returnRequestService
                 .getReturnRequestDTOsByCustomer(currentCustomer.getCustomerId());
         return ResponseEntity.ok(new ResponseObject("ok", "Lấy danh sách yêu cầu hoàn trả thành công", returnRequests));
     }
 
-    
     @GetMapping("/return-request/{orderId}")
     @ResponseBody
     public ResponseEntity<ResponseObject> getReturnRequestByOrderId(@PathVariable("orderId") Long orderId) {
@@ -468,21 +467,20 @@ public class AccountController {
             return ResponseEntity.ok(new ResponseObject("false", "Không tìm thấy thông tin khách hàng", null));
         }
 
-        
         Order order = orderService.getOrderById(orderId).orElse(null);
         if (order == null || !order.getCustomer().getCustomerId().equals(currentCustomer.getCustomerId())) {
             return ResponseEntity.ok(new ResponseObject("false", "Bạn không có quyền xem yêu cầu hoàn trả này", null));
         }
 
-        java.util.Map<String, Object> returnRequestDetail = returnRequestService.getReturnRequestDetailForCustomer(orderId);
+        java.util.Map<String, Object> returnRequestDetail = returnRequestService
+                .getReturnRequestDetailForCustomer(orderId);
         if (returnRequestDetail != null) {
             return ResponseEntity.ok(new ResponseObject("ok", "Lấy yêu cầu hoàn trả thành công", returnRequestDetail));
         } else {
             return ResponseEntity.ok(new ResponseObject("false", "Không tìm thấy yêu cầu hoàn trả", null));
         }
     }
-    
-    
+
     @PostMapping("/return-request/{returnId}/cancel")
     @ResponseBody
     public ResponseEntity<ResponseObject> cancelReturnRequest(@PathVariable("returnId") Long returnId) {
@@ -499,7 +497,6 @@ public class AccountController {
         }
     }
 
-    
     @GetMapping("/orders/{orderId}/status-history")
     @ResponseBody
     public ResponseEntity<ResponseObject> getOrderStatusHistory(@PathVariable("orderId") Long orderId) {
@@ -507,18 +504,17 @@ public class AccountController {
         if (currentCustomer == null) {
             return ResponseEntity.ok(new ResponseObject("false", "Không tìm thấy thông tin khách hàng", null));
         }
-        
+
         try {
             Order order = orderService.getOrderById(orderId)
                     .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy đơn hàng"));
-            
-            
+
             if (!order.getCustomer().getCustomerId().equals(currentCustomer.getCustomerId())) {
                 return ResponseEntity.ok(new ResponseObject("false", "Bạn không có quyền xem đơn hàng này", null));
             }
-            
+
             List<OrderStatus> statusHistory = orderService.getOrderStatusHistory(orderId);
-            
+
             List<Map<String, Object>> statusHistoryDTOs = statusHistory.stream()
                     .map(status -> {
                         Map<String, Object> statusDTO = new HashMap<>();
@@ -532,13 +528,13 @@ public class AccountController {
                         return statusDTO;
                     })
                     .collect(java.util.stream.Collectors.toList());
-            return ResponseEntity.ok(new ResponseObject("ok", "Lấy lịch sử trạng thái đơn hàng thành công", statusHistoryDTOs));
+            return ResponseEntity
+                    .ok(new ResponseObject("ok", "Lấy lịch sử trạng thái đơn hàng thành công", statusHistoryDTOs));
         } catch (Exception e) {
-            return ResponseEntity.ok(new ResponseObject("false", "Lỗi khi lấy lịch sử trạng thái: " + e.getMessage(), null));
+            return ResponseEntity
+                    .ok(new ResponseObject("false", "Lỗi khi lấy lịch sử trạng thái: " + e.getMessage(), null));
         }
     }
-
-
 
     /**
      * API cập nhật thông tin tài khoản
@@ -550,11 +546,10 @@ public class AccountController {
         Map<String, Object> response = new HashMap<>();
 
         try {
-            
+
             String name = requestBody.get("name");
             String phone = requestBody.get("phone");
 
-            
             Customer currentCustomer = customUserDetailsService.getCustomerInfo();
             if (currentCustomer == null) {
                 response.put("status", "error");
@@ -562,7 +557,6 @@ public class AccountController {
                 return ResponseEntity.status(HttpStatus.NOT_FOUND).body(response);
             }
 
-            
             if (name != null && !name.isEmpty()) {
                 currentCustomer.setName(name);
             }
@@ -571,7 +565,6 @@ public class AccountController {
                 currentCustomer.setPhone(phone);
             }
 
-            
             customerService.save(currentCustomer);
 
             response.put("status", "ok");
@@ -595,10 +588,7 @@ public class AccountController {
         customerAddressService.setDefaultAddress(currentCustomer.getCustomerId(), addressId);
         return ResponseEntity.ok("Cập nhật địa chỉ mặc định thành công");
     }
-    
-    
-    
-    
+
     /**
      * Kiểm tra xem customer có thể hủy đơn hàng không
      */
@@ -606,7 +596,7 @@ public class AccountController {
     @ResponseBody
     public ResponseEntity<?> canCancelOrder(@PathVariable Long orderId) {
         Map<String, Object> response = new HashMap<>();
-        
+
         try {
             Customer currentCustomer = customUserDetailsService.getCustomerInfo();
             if (currentCustomer == null) {
@@ -614,7 +604,7 @@ public class AccountController {
                 response.put("reason", "Chưa đăng nhập");
                 return ResponseEntity.ok(response);
             }
-            
+
             Order order = orderService.getOrderById(orderId)
                     .orElse(null);
             if (order == null) {
@@ -622,10 +612,10 @@ public class AccountController {
                 response.put("reason", "Không tìm thấy đơn hàng");
                 return ResponseEntity.ok(response);
             }
-            
+
             boolean canCancel = orderPermissionService.canCustomerCancelOrder(order, currentCustomer.getCustomerId());
             response.put("canCancel", canCancel);
-            
+
             if (!canCancel) {
                 if (!"pending".equals(order.getStatus())) {
                     response.put("reason", "Chỉ có thể hủy đơn hàng ở trạng thái 'Chờ xác nhận'");
@@ -633,16 +623,16 @@ public class AccountController {
                     response.put("reason", "Không có quyền hủy đơn hàng này");
                 }
             }
-            
+
             return ResponseEntity.ok(response);
-            
+
         } catch (Exception e) {
             response.put("canCancel", false);
             response.put("reason", e.getMessage());
             return ResponseEntity.ok(response);
         }
     }
-    
+
     /**
      * Kiểm tra xem customer có thể yêu cầu trả hàng không
      */
@@ -650,7 +640,7 @@ public class AccountController {
     @ResponseBody
     public ResponseEntity<?> canRequestReturn(@PathVariable Long orderId) {
         Map<String, Object> response = new HashMap<>();
-        
+
         try {
             Customer currentCustomer = customUserDetailsService.getCustomerInfo();
             if (currentCustomer == null) {
@@ -658,7 +648,7 @@ public class AccountController {
                 response.put("reason", "Chưa đăng nhập");
                 return ResponseEntity.ok(response);
             }
-            
+
             Order order = orderService.getOrderById(orderId)
                     .orElse(null);
             if (order == null) {
@@ -666,12 +656,12 @@ public class AccountController {
                 response.put("reason", "Không tìm thấy đơn hàng");
                 return ResponseEntity.ok(response);
             }
-            
+
             boolean canReturn = orderPermissionService.canCustomerRequestReturn(order, currentCustomer.getCustomerId());
             response.put("canReturn", canReturn);
-            
+
             if (canReturn) {
-                
+
                 long daysLeft = orderTrackingService.getDaysLeftForReturn(order);
                 response.put("daysLeft", daysLeft);
                 response.put("message", "Còn " + daysLeft + " ngày để yêu cầu trả hàng");
@@ -684,16 +674,16 @@ public class AccountController {
                     response.put("reason", "Không có quyền trả hàng cho đơn hàng này");
                 }
             }
-            
+
             return ResponseEntity.ok(response);
-            
+
         } catch (Exception e) {
             response.put("canReturn", false);
             response.put("reason", e.getMessage());
             return ResponseEntity.ok(response);
         }
     }
-    
+
     /**
      * Lấy thông tin tracking của đơn hàng
      */
@@ -701,35 +691,33 @@ public class AccountController {
     @ResponseBody
     public ResponseEntity<?> getOrderTracking(@PathVariable Long orderId) {
         Map<String, Object> response = new HashMap<>();
-        
+
         try {
             Customer currentCustomer = customUserDetailsService.getCustomerInfo();
             if (currentCustomer == null) {
                 return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Chưa đăng nhập");
             }
-            
+
             Order order = orderService.getOrderById(orderId)
                     .orElse(null);
             if (order == null || !order.getCustomer().getCustomerId().equals(currentCustomer.getCustomerId())) {
                 return ResponseEntity.notFound().build();
             }
-            
-            
+
             String trackingInfo = orderTrackingService.getTrackingDisplayInfo(order);
             response.put("trackingInfo", trackingInfo);
-            
-            
+
             if ("delivery_failed".equals(order.getStatus())) {
                 String failureReason = orderTrackingService.getLatestDeliveryFailureReason(order);
                 int attemptCount = orderTrackingService.getDeliveryAttemptCount(orderId);
-                
+
                 response.put("deliveryFailed", true);
                 response.put("failureReason", failureReason);
                 response.put("attemptCount", attemptCount);
             }
-            
+
             return ResponseEntity.ok(response);
-            
+
         } catch (Exception e) {
             response.put("error", e.getMessage());
             return ResponseEntity.badRequest().body(response);
