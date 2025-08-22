@@ -34,7 +34,7 @@
                                     Nhóm sản phẩm
                                 </button>
                             </h2>
-                            <div id="collapse-category" class="accordion-collapse collapse">
+                            <div id="collapse-category" class="accordion-collapse collapse show">
                                 <div class="accordion-body p-0 pt-3 pb-3">
                                     <div class="list-category">
                                         <div th:each="category : ${categories}" class="category-item">
@@ -59,7 +59,7 @@
                                     Kích cỡ
                                 </button>
                             </h2>
-                            <div id="collapse-size" class="accordion-collapse collapse">
+                            <div id="collapse-size" class="accordion-collapse collapse show">
                                 <div class="accordion-body p-0 pt-3 pb-3">
                                     <div class="list-size">
                                         <th:block th:each="size : ${sizes}">
@@ -83,7 +83,7 @@
                                     Màu sắc
                                 </button>
                             </h2>
-                            <div id="collapse-color" class="accordion-collapse collapse">
+                            <div id="collapse-color" class="accordion-collapse collapse show">
                                 <div class="accordion-body">
                                     <div class="color-grid">
                                         <th:block th:each="color : ${colors}">

@@ -45,6 +45,19 @@
       <div class="col-6">
         <div class="product-info">
           <h1 class="product-title" th:text="${product.name}">TeeShirtVibe Basic Tee</h1>
+          
+          <!-- Thông tin cơ bản -->
+          <div class="product-basic-info mb-3">
+            <div class="row">
+              <div class="col-md-6" th:if="${product.sku != null}">
+                <strong>Mã sản phẩm:</strong> <span th:text="${product.sku}">SKU-001</span>
+              </div>
+              <div class="col-md-6" th:if="${product.materialName != null}">
+                <strong>Chất liệu:</strong> <span th:text="${product.materialName}">Cotton 100%</span>
+              </div>
+            </div>
+          </div>
+          
           <div class="product-price-container">
             <span class="product-price" id="current-price"
               th:if="${product.variants != null and #lists.size(product.variants) > 0 and product.variants[0].discountPrice != null and product.variants[0].discountPrice < product.variants[0].price}"

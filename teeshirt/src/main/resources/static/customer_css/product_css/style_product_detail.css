@@ -50,6 +50,22 @@
   color: black;
 }
 
+.product-basic-info {
+  background: #f8f9fa;
+  padding: 15px;
+  border-radius: 5px;
+  border-left: 3px solid #007bff;
+}
+
+.product-basic-info strong {
+  color: #495057;
+}
+
+.product-basic-info span {
+  color: #2c3e50;
+  font-weight: 500;
+}
+
 .product-price {
   font-size: 1.8rem;
   color: var(--secondary-color);
