@@ -349,7 +349,9 @@ class ModalHandlers {
                 method: 'DELETE'
             });
 
-            if (response.ok) {
+            const result = await response.json();
+            
+            if (response.ok && result.status === 'ok') {
                 showSuccess('Xóa biến thể thành công!');
                 
                 
@@ -360,11 +362,13 @@ class ModalHandlers {
                     window.location.reload();
                 }, 1500);
             } else {
-                showError('Xóa thất bại');
+                // Hiển thị thông báo lỗi chi tiết từ backend
+                const errorMessage = result.message || result.error || 'Xóa thất bại';
+                showError(errorMessage);
             }
         } catch (error) {
             console.error('Delete variant error:', error);
-            showError('Lỗi xóa biến thể');
+            showError('Lỗi xóa biến thể: ' + error.message);
         } finally {
             utils.hideLoading(deleteBtn, originalText);
         }

@@ -30,13 +30,17 @@ import com.datn.teeshirt.Entity.Category;
 import com.datn.teeshirt.Entity.Product;
 import com.datn.teeshirt.Entity.ProductCategory;
 import com.datn.teeshirt.Entity.ProductImage;
+import com.datn.teeshirt.Entity.OrderItem;
 import com.datn.teeshirt.Entity.ProductVariant;
 import com.datn.teeshirt.Entity.Promotion;
 import com.datn.teeshirt.Entity.PromotionProduct;
+import com.datn.teeshirt.Entity.ReturnRequest;
 import com.datn.teeshirt.Repository.CategoryRepository;
 import com.datn.teeshirt.Repository.ColorRepository;
 import com.datn.teeshirt.Repository.MaterialRepository;
+import com.datn.teeshirt.Repository.OrderItemRepository;
 import com.datn.teeshirt.Repository.ProductCategoryRepository;
+import com.datn.teeshirt.Repository.ReturnRequestRepository;
 import com.datn.teeshirt.Repository.ProductImageRepository;
 import com.datn.teeshirt.Repository.ProductRepository;
 import com.datn.teeshirt.Repository.ProductVariantRepository;
@@ -66,6 +70,61 @@ public class ProductService {
     private CloudinaryService cloudinaryService;
     @Autowired
     private PromotionProductRepository promotionProductRepository;
+    @Autowired
+    private OrderItemRepository orderItemRepository;
+    @Autowired
+    private ReturnRequestRepository returnRequestRepository;
+    
+    // Helper method để chuyển đổi trạng thái đơn hàng thành tên hiển thị
+    private String getOrderStatusDisplayName(String status) {
+        if (status == null) return "Không xác định";
+        
+        switch (status.toLowerCase()) {
+            case "pending": return "Chờ xác nhận";
+            case "confirmed": return "Đã xác nhận";
+            case "preparing": return "Đang chuẩn bị";
+            case "shipping": return "Đang giao hàng";
+            case "delivered": return "Đã giao hàng";
+            case "cancelled": return "Đã hủy";
+            case "returned": return "Đã trả hàng";
+            case "delivery_failed": return "Giao hàng thất bại";
+            case "return_requested": return "Yêu cầu trả hàng";
+            default: return status;
+        }
+    }
+    
+    // Helper method để kiểm tra biến thể có trong yêu cầu hoàn trả chưa hoàn thành không
+    private void checkReturnRequestForVariant(Long variantId) {
+        List<ReturnRequest> activeReturnRequests = returnRequestRepository.findActiveReturnRequestsByVariantId(variantId);
+        
+        if (!activeReturnRequests.isEmpty()) {
+            List<String> returnRequestDetails = activeReturnRequests.stream()
+                .map(rr -> String.format("Yêu cầu hoàn trả #%d (Trạng thái: %s, Đơn hàng: #%d)", 
+                    rr.getReturnId(), 
+                    getReturnStatusDisplayName(rr.getReturnStatus().name()),
+                    rr.getOrder().getOrderId()))
+                .collect(Collectors.toList());
+            
+            throw new RuntimeException("Không thể xóa biến thể này vì có " + activeReturnRequests.size() + 
+                " yêu cầu hoàn trả chưa hoàn thành:\n" + 
+                String.join("\n", returnRequestDetails) + 
+                "\n\nChỉ có thể xóa biến thể khi tất cả yêu cầu hoàn trả đã hoàn thành hoặc bị từ chối.");
+        }
+    }
+    
+    // Helper method để chuyển đổi trạng thái yêu cầu hoàn trả thành tên hiển thị
+    private String getReturnStatusDisplayName(String status) {
+        if (status == null) return "Không xác định";
+        
+        switch (status.toLowerCase()) {
+            case "pending": return "Chờ xử lý";
+            case "approved": return "Đã chấp nhận";
+            case "completed": return "Đã hoàn thành";
+            case "rejected": return "Đã từ chối";
+            case "canceled": return "Đã hủy";
+            default: return status;
+        }
+    }
 
     public Page<ProductDTO> findAll(int page) {
         Pageable pageable = PageRequest.of(page, 10);
@@ -285,7 +344,43 @@ public class ProductService {
     
     @Transactional
     public void deleteVariant(Long variantId) {
+        // Kiểm tra xem biến thể có đơn hàng chưa giao thành công không
+        List<OrderItem> orderItems = orderItemRepository.findByVariant_VariantId(variantId);
         
+        // Kiểm tra xem có đơn hàng nào chưa giao thành công không
+        boolean hasUncompletedOrders = orderItems.stream()
+            .anyMatch(item -> {
+                String orderStatus = item.getOrder().getStatus();
+                // Chỉ cho phép xóa khi tất cả đơn hàng đã giao thành công
+                return !"delivered".equalsIgnoreCase(orderStatus) && 
+                       !"cancelled".equalsIgnoreCase(orderStatus) && 
+                       !"returned".equalsIgnoreCase(orderStatus);
+            });
+        
+        if (hasUncompletedOrders) {
+            // Tìm thông tin chi tiết về các đơn hàng chưa hoàn thành
+            List<String> uncompletedOrderDetails = orderItems.stream()
+                .filter(item -> {
+                    String orderStatus = item.getOrder().getStatus();
+                    return !"delivered".equalsIgnoreCase(orderStatus) && 
+                           !"cancelled".equalsIgnoreCase(orderStatus) && 
+                           !"returned".equalsIgnoreCase(orderStatus);
+                })
+                .map(item -> String.format("Đơn hàng #%d (Trạng thái: %s)", 
+                    item.getOrder().getOrderId(), 
+                    getOrderStatusDisplayName(item.getOrder().getStatus())))
+                .collect(Collectors.toList());
+            
+            throw new RuntimeException("Không thể xóa biến thể này vì có " + uncompletedOrderDetails.size() + 
+                " đơn hàng chưa giao thành công:\n" + 
+                String.join("\n", uncompletedOrderDetails) + 
+                "\n\nChỉ có thể xóa biến thể khi tất cả đơn hàng đã giao thành công.");
+        }
+        
+        // Kiểm tra xem biến thể có trong yêu cầu hoàn trả chưa hoàn thành không
+        checkReturnRequestForVariant(variantId);
+        
+        // Nếu tất cả điều kiện đều thỏa mãn, tiến hành xóa
         promotionProductRepository.deleteByVariantId(variantId);
         
         List<ProductImage> images = productImageRepository.findByVariant_VariantId(variantId);
@@ -300,11 +395,7 @@ public class ProductService {
         
         ProductVariant variant = productVariantRepository.findById(variantId).orElseThrow();
         variant.setDeletedAt(LocalDateTime.now());
-        String suffix = "-deleted-" + System.currentTimeMillis();
-        if (variant.getSku() != null)
-            variant.setSku(variant.getSku() + suffix);
-        if (variant.getBarcode() != null)
-            variant.setBarcode(variant.getBarcode() + suffix);
+        // Không thêm chữ "delete" vào SKU nữa
         productVariantRepository.save(variant);
     }
 
@@ -1027,8 +1118,46 @@ public class ProductService {
     
     @Transactional
     public void bulkDeleteVariants(List<Long> variantIds) {
+        // Kiểm tra tất cả biến thể trước khi xóa
         for (Long variantId : variantIds) {
+            List<OrderItem> orderItems = orderItemRepository.findByVariant_VariantId(variantId);
             
+            // Kiểm tra xem có đơn hàng nào chưa giao thành công không
+            boolean hasUncompletedOrders = orderItems.stream()
+                .anyMatch(item -> {
+                    String orderStatus = item.getOrder().getStatus();
+                    // Chỉ cho phép xóa khi tất cả đơn hàng đã giao thành công
+                    return !"delivered".equalsIgnoreCase(orderStatus) && 
+                           !"cancelled".equalsIgnoreCase(orderStatus) && 
+                           !"returned".equalsIgnoreCase(orderStatus);
+                });
+            
+            if (hasUncompletedOrders) {
+                // Tìm thông tin chi tiết về các đơn hàng chưa hoàn thành
+                List<String> uncompletedOrderDetails = orderItems.stream()
+                    .filter(item -> {
+                        String orderStatus = item.getOrder().getStatus();
+                        return !"delivered".equalsIgnoreCase(orderStatus) && 
+                               !"cancelled".equalsIgnoreCase(orderStatus) && 
+                               !"returned".equalsIgnoreCase(orderStatus);
+                    })
+                    .map(item -> String.format("Đơn hàng #%d (Trạng thái: %s)", 
+                        item.getOrder().getOrderId(), 
+                        getOrderStatusDisplayName(item.getOrder().getStatus())))
+                    .collect(Collectors.toList());
+                
+                throw new RuntimeException("Không thể xóa biến thể ID " + variantId + 
+                    " vì có " + uncompletedOrderDetails.size() + " đơn hàng chưa giao thành công:\n" + 
+                    String.join("\n", uncompletedOrderDetails) + 
+                    "\n\nChỉ có thể xóa biến thể khi tất cả đơn hàng đã giao thành công.");
+            }
+            
+            // Kiểm tra xem biến thể có trong yêu cầu hoàn trả chưa hoàn thành không
+            checkReturnRequestForVariant(variantId);
+        }
+        
+        // Nếu tất cả biến thể đều có thể xóa, tiến hành xóa
+        for (Long variantId : variantIds) {
             promotionProductRepository.deleteByVariantId(variantId);
             
             List<ProductImage> images = productImageRepository.findByVariant_VariantId(variantId);
@@ -1044,11 +1173,7 @@ public class ProductService {
             ProductVariant variant = productVariantRepository.findById(variantId).orElse(null);
             if (variant != null) {
                 variant.setDeletedAt(LocalDateTime.now());
-                String suffix = "-deleted-" + System.currentTimeMillis();
-                if (variant.getSku() != null)
-                    variant.setSku(variant.getSku() + suffix);
-                if (variant.getBarcode() != null)
-                    variant.setBarcode(variant.getBarcode() + suffix);
+                // Không thêm chữ "delete" vào SKU nữa
                 productVariantRepository.save(variant);
             }
         }
@@ -1340,5 +1465,14 @@ public class ProductService {
         dto.calculateDiscountPercentage();
         
         return dto;
+    }
+    
+    @Transactional
+    public void updateProductStatus(Long productId, Boolean status) {
+        Product product = productRepository.findById(productId)
+            .orElseThrow(() -> new RuntimeException("Không tìm thấy sản phẩm với ID: " + productId));
+        
+        product.setStatus(status);
+        productRepository.save(product);
     }
 }

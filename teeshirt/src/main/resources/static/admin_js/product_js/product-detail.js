@@ -1186,7 +1186,7 @@ function applyBulkStock(variantIds) {
 
 
 function confirmBulkDelete(variantIds) {
-    if (confirm(`Bạn có chắc muốn xóa ${variantIds.length} biến thể đã chọn?`)) {
+    if (confirm(`Bạn có chắc muốn xóa ${variantIds.length} biến thể đã chọn?\n\nLưu ý: Chỉ có thể xóa biến thể khi tất cả đơn hàng có biến thể này đã giao thành công.`)) {
         fetch('/api/product/variants/bulk-delete', {
             method: 'DELETE',
             headers: {
@@ -1200,12 +1200,14 @@ function confirmBulkDelete(variantIds) {
                     alert('Xóa biến thể thành công!');
                     location.reload();
                 } else {
-                    alert('Lỗi khi xóa biến thể: ' + result.message);
+                    // Hiển thị thông báo lỗi chi tiết từ backend
+                    const errorMessage = result.message || result.error || 'Lỗi khi xóa biến thể';
+                    alert('Không thể xóa biến thể:\n\n' + errorMessage);
                 }
             })
             .catch(error => {
                 console.error('Error deleting variants:', error);
-                alert('Lỗi khi xóa biến thể');
+                alert('Lỗi khi xóa biến thể: ' + error.message);
             });
     }
 }
@@ -1222,7 +1224,7 @@ function saveAttributes() {
 
 
 function deleteVariant(variantId) {
-    if (confirm('Bạn có chắc muốn xóa biến thể này?')) {
+    if (confirm('Bạn có chắc muốn xóa biến thể này?\n\nLưu ý: Chỉ có thể xóa biến thể khi tất cả đơn hàng có biến thể này đã giao thành công.')) {
         fetch(`/api/product/variant/${variantId}`, {
             method: 'DELETE',
             headers: {
@@ -1235,12 +1237,14 @@ function deleteVariant(variantId) {
                     alert('Xóa biến thể thành công!');
                     location.reload();
                 } else {
-                    alert('Lỗi khi xóa biến thể: ' + result.message);
+                    // Hiển thị thông báo lỗi chi tiết từ backend
+                    const errorMessage = result.message || result.error || 'Lỗi khi xóa biến thể';
+                    alert('Không thể xóa biến thể:\n\n' + errorMessage);
                 }
             })
             .catch(error => {
                 console.error('Error deleting variant:', error);
-                alert('Lỗi khi xóa biến thể');
+                alert('Lỗi khi xóa biến thể: ' + error.message);
             });
     }
 }

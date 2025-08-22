@@ -18,16 +18,16 @@ public interface OrderItemRepository extends JpaRepository<OrderItem, Long> {
     Optional<OrderItem> findByOrder_OrderIdAndVariant_VariantId(Long orderId, Long variantId);
     
     
-    @Query("SELECT COUNT(oi) FROM OrderItem oi " +
+    @Query("SELECT COALESCE(SUM(oi.quantity), 0) FROM OrderItem oi " +
            "WHERE oi.order.createdAt BETWEEN :startDate AND :endDate " +
-           "AND oi.order.status IN ('confirmed', 'processing', 'shipping', 'completed') " +
-           "AND oi.order.status NOT IN ('cancelled', 'refunded')")
+           "AND oi.order.status IN ('confirmed', 'preparing', 'shipping', 'delivered') " +
+           "AND oi.order.status NOT IN ('cancelled', 'returned')")
     Long countProductsSold(@Param("startDate") LocalDateTime startDate, @Param("endDate") LocalDateTime endDate);
     
-    @Query("SELECT COUNT(oi) FROM OrderItem oi " +
+    @Query("SELECT COALESCE(SUM(oi.quantity), 0) FROM OrderItem oi " +
            "WHERE oi.order.createdAt BETWEEN :startDate AND :endDate " +
-           "AND oi.order.status IN ('confirmed', 'processing', 'shipping', 'completed') " +
-           "AND oi.order.status NOT IN ('cancelled', 'refunded')")
+           "AND oi.order.status IN ('confirmed', 'preparing', 'shipping', 'delivered') " +
+           "AND oi.order.status NOT IN ('cancelled', 'returned')")
     Long countProductsSoldByDateRange(@Param("startDate") LocalDateTime startDate, @Param("endDate") LocalDateTime endDate);
     
     @Query("SELECT p.productId as productId, p.name as productName, SUM(oi.quantity) as totalSold, SUM(oi.quantity * oi.price) as totalRevenue " +
@@ -35,10 +35,14 @@ public interface OrderItemRepository extends JpaRepository<OrderItem, Long> {
            "JOIN oi.variant v " +
            "JOIN v.product p " +
            "WHERE oi.order.createdAt BETWEEN :startDate AND :endDate " +
-           "AND oi.order.status IN ('confirmed', 'processing', 'shipping', 'completed') " +
-           "AND oi.order.status NOT IN ('cancelled', 'refunded') " +
+           "AND oi.order.status IN ('confirmed', 'preparing', 'shipping', 'delivered') " +
+           "AND oi.order.status NOT IN ('cancelled', 'returned') " +
            "GROUP BY p.productId, p.name " +
            "ORDER BY totalSold DESC " +
            "LIMIT :limit")
     List<Map<String, Object>> findTopProducts(@Param("startDate") LocalDateTime startDate, @Param("endDate") LocalDateTime endDate, @Param("limit") int limit);
+    
+    // Lấy variantId từ OrderItem bằng native query để tránh lỗi khi variant bị soft-deleted
+    @Query(value = "SELECT variant_id FROM Order_Items WHERE order_item_id = :orderItemId", nativeQuery = true)
+    Long findVariantIdByOrderItemId(@Param("orderItemId") Long orderItemId);
 } 

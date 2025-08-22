@@ -376,6 +376,11 @@ function confirmVariant(productId, name, price, category, image) {
       return;
     }
   } else {
+    // Tìm biến thể để lấy SKU
+    const variants = productVariants[productId];
+    const selectedVariant = variants.find(v => v.size === size && v.color === color);
+    const sku = selectedVariant ? selectedVariant.sku : "";
+    
     cart.items.push({
       id: key,
       name: name + ` (${size}, ${color})`,
@@ -386,7 +391,9 @@ function confirmVariant(productId, name, price, category, image) {
       image,
       size,
       color,
-      sku: "", 
+      sku: sku,
+      productId: productId,
+      variantId: selectedVariant ? selectedVariant.variantId : null
     });
   }
   renderCart();
@@ -1498,6 +1505,7 @@ function showVariantModal(productId, name, price, category, image) {
           <div style="position:absolute;top:10px;right:16px;cursor:pointer;font-size:1.5rem;opacity:0.7;" onclick="document.getElementById('variantModal').remove()">&times;</div>
           <h5 class="mb-3 text-center">Chọn size, màu cho sản phẩm</h5>
           <div class="mb-2"><strong>${name}</strong></div>
+          <div class="mb-2 text-muted small">SKU: ${variants[0]?.sku || "N/A"}</div>
           <div class="mb-2">
               <label class="form-label">Size:</label>
               <select class="form-select" id="variantSize" onchange="updateVariantStock()">
@@ -1991,7 +1999,6 @@ function renderProductList(products) {
         }" 
              class="product-image" alt="${product.name}" />
         <div class="product-info">
-          <div class="product-sku">SKU: ${product.sku || "N/A"}</div>
           <h6 class="product-name">${product.name}</h6>
           <div class="product-price">
             ${
@@ -2070,6 +2077,7 @@ async function onProductClick(productId) {
       imageUrl:
         (product.images && product.images[0] && product.images[0].imageUrl) ||
         "",
+      sku: product.sku || "",
     });
   }
 }

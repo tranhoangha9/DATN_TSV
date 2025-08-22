@@ -7,7 +7,68 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Tee Shirt Vibe - Quản lý sản phẩm</title>
     <th:block th:fragment="styles">
-        <!-- If there are page specific styles, add them here -->
+        <style>
+            .btn-delete {
+                background-color: #dc3545;
+                border-color: #dc3545;
+                color: white;
+            }
+            
+            .btn-delete:hover {
+                background-color: #c82333;
+                border-color: #bd2130;
+                color: white;
+            }
+            
+            .btn-restore {
+                background-color: #28a745;
+                border-color: #28a745;
+                color: white;
+            }
+            
+            .btn-restore:hover {
+                background-color: #218838;
+                border-color: #1e7e34;
+                color: white;
+            }
+            
+            .status-active {
+                color: #28a745;
+                font-weight: bold;
+            }
+            
+            .status-inactive {
+                color: #dc3545;
+                font-weight: bold;
+            }
+            
+            .toast-container {
+                z-index: 9999;
+            }
+            
+            .modal-header {
+                border-bottom: 2px solid #dee2e6;
+            }
+            
+            .modal-footer {
+                border-top: 2px solid #dee2e6;
+            }
+            
+            .alert {
+                border-radius: 8px;
+                border: none;
+            }
+            
+            .alert-info {
+                background-color: #e3f2fd;
+                color: #0d47a1;
+            }
+            
+            .alert-success {
+                background-color: #e8f5e8;
+                color: #1b5e20;
+            }
+        </style>
     </th:block>
 </head>
 
@@ -68,13 +129,21 @@
                         </td>
                         <td th:text="${product.name}"></td>
                         <td th:text="${product.basePrice}"></td>
-                        <td th:text="${product.status ? 'Còn bán' : 'Ngừng bán'}"></td>
+                        <td>
+                            <span th:class="${product.status ? 'status-active' : 'status-inactive'}" 
+                                  th:text="${product.status ? 'Còn bán' : 'Ngừng bán'}">
+                            </span>
+                        </td>
                         <td th:text="${#temporals.format(product.createdAt, 'dd/MM/yyyy HH:mm')}"></td>
                         <td>
                             <a th:href="@{|/admin/product/detail/${product.productId}|}" class="btn btn-sm btn-primary"
                                 title="Xem chi tiết"><i class="fas fa-eye"></i></a>
-                            <button class="btn btn-sm btn-danger btn-delete" th:attr="data-id=${product.productId}"
-                                title="Xóa"><i class="fas fa-trash"></i></button>
+                            <button th:if="${product.status}" class="btn btn-sm btn-danger btn-delete" 
+                                th:attr="data-id=${product.productId}, data-name=${product.name}"
+                                title="Ngừng bán sản phẩm"><i class="fas fa-pause"></i></button>
+                            <button th:if="${!product.status}" class="btn btn-sm btn-success btn-restore" 
+                                th:attr="data-id=${product.productId}, data-name=${product.name}"
+                                title="Khôi phục bán sản phẩm"><i class="fas fa-play"></i></button>
                         </td>
                     </tr>
                 </tbody>

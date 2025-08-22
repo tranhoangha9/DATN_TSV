@@ -526,26 +526,34 @@ document.addEventListener('DOMContentLoaded', function () {
           </div>
       `;
       
-      fetch(apiEndpoint)
-          .then(response => {
-              return response.json();
-          })
-          .then(data => {
-              if (data.status === 'ok' && data.data && data.data.length > 0) {
-                  displayOrders(data.data, orderList, status);
-              } else {
-                  displayEmptyOrders(orderList, status);
-              }
-          })
-          .catch(error => {
-      
-              orderList.innerHTML = `
-                  <div class="text-center py-5 text-muted">
-                      <i class="fa-solid fa-exclamation-triangle fs-1 mb-3"></i>
-                      <p>Có lỗi xảy ra khi tải đơn hàng</p>
-                  </div>
-              `;
-          });
+             fetch(apiEndpoint)
+           .then(response => {
+               return response.json();
+           })
+           .then(data => {
+               console.log('API response:', data);
+               if (data.status === 'ok' && data.data && data.data.length > 0) {
+                   console.log('Orders data:', data.data);
+                   // Debug: kiểm tra cấu trúc của order đầu tiên
+                   if (data.data[0]) {
+                       console.log('First order structure:', data.data[0]);
+                       console.log('First order items:', data.data[0].items);
+                       console.log('First order orderItems:', data.data[0].orderItems);
+                   }
+                   displayOrders(data.data, orderList, status);
+               } else {
+                   displayEmptyOrders(orderList, status);
+               }
+           })
+                     .catch(error => {
+               // Ẩn thông báo lỗi chi tiết, chỉ hiển thị thông báo chung
+               orderList.innerHTML = `
+                   <div class="text-center py-5 text-muted">
+                       <i class="fa-solid fa-exclamation-triangle fs-1 mb-3"></i>
+                       <p>Có lỗi xảy ra khi tải đơn hàng</p>
+                   </div>
+               `;
+           });
   }
 
   function displayOrders(orders, container, status) {
@@ -584,18 +592,18 @@ document.addEventListener('DOMContentLoaded', function () {
           `;
       } else {
   
-          try {
-              const orderCards = filteredOrders.map(order => createOrderCard(order, status)).join('');
-              container.innerHTML = `<div class="row gy-4">${orderCards}</div>`;
-          } catch (error) {
-      
-              container.innerHTML = `
-                  <div class="text-center py-5 text-danger">
-                      <i class="fa-solid fa-exclamation-triangle fs-1 mb-3"></i>
-                      <p>Lỗi hiển thị đơn hàng: ${error.message}</p>
-              </div>
-              `;
-          }
+                     try {
+               const orderCards = filteredOrders.map(order => createOrderCard(order, status)).join('');
+               container.innerHTML = `<div class="row gy-4">${orderCards}</div>`;
+           } catch (error) {
+               // Ẩn thông báo lỗi chi tiết, chỉ hiển thị thông báo chung
+               container.innerHTML = `
+                   <div class="text-center py-5 text-danger">
+                       <i class="fa-solid fa-exclamation-triangle fs-1 mb-3"></i>
+                       <p>Có lỗi xảy ra khi hiển thị đơn hàng</p>
+                   </div>
+               `;
+           }
       }
       
       
@@ -824,15 +832,18 @@ document.addEventListener('DOMContentLoaded', function () {
           returnStatusInfo = `<div class="mt-2"><span class="badge bg-${statusClass} text-white return-status-badge"><i class="${statusIcon} me-1"></i>${statusText}</span></div>`;
       }
     
-      let totalQuantity = 1;
+            // Tính tổng số lượng sản phẩm thực tế - xử lý an toàn
+      const orderItems = getOrderItems(order);
+      
       const html = `
           <div class="col-12">
               <div class="card rounded-3 border-0 shadow-sm mb-3 position-relative order-card">
-
                   <div class="card-header bg-${color} text-white d-flex justify-content-between align-items-center">
                       <div>
                           <div class="fw-bold">#${order.orderId}</div>
-                          <div class="small opacity-75">Ngày đặt: ${formatDate(order.createdAt)} | SL: ${totalQuantity}</div>
+                          <div class="small opacity-75">
+                              <i class="fas fa-calendar-alt me-1"></i>Ngày đặt: ${formatDate(order.createdAt)} 
+                          </div>
                           ${trackingInfo}
                           ${returnStatusInfo}
                       </div>
@@ -847,17 +858,37 @@ document.addEventListener('DOMContentLoaded', function () {
               </div>
           </div>
       `;
-      
-
       return html;
   }
 
   function createOrderItems(items) {
-      if (!items || items.length === 0) {
+      // Sử dụng helper function để xử lý items
+      const processedItems = getOrderItems({ items: items });
+      
+      if (!processedItems || processedItems.length === 0) {
           return '<div class="text-muted">Không có sản phẩm</div>';
       }
+      
+      // Tính tổng số lượng sản phẩm - xử lý an toàn
+      const totalQuantity = processedItems.reduce((sum, item) => {
+          const quantity = item && typeof item === 'object' ? (item.quantity || 1) : 1;
+          return sum + quantity;
+      }, 0);
+      
+      // Thêm header tổng quan
+      let itemsHtml = `
+          <div class="d-flex justify-content-between align-items-center mb-3 p-2 bg-light rounded">
+              <div class="fw-semibold text-primary">
+                  <i class="fas fa-boxes me-2"></i>Tổng cộng: ${processedItems.length} loại sản phẩm
+              </div>
+              <div class="fw-bold text-success">
+                  <i class="fas fa-shopping-cart me-2"></i>Tổng số lượng: ${totalQuantity}
+              </div>
+          </div>
+      `;
 
-      return items.map(item => {
+      // Hiển thị từng sản phẩm
+      itemsHtml += processedItems.map(item => {
           const variant = item.variant || {};
           const images = variant.images || [];
           const imageUrl = images.length > 0 ? images[0].imageUrl : '/images/no-image.png';
@@ -866,28 +897,50 @@ document.addEventListener('DOMContentLoaded', function () {
           const sizeName = variant.sizeName || '';
           const attributes = [colorName, sizeName].filter(attr => attr).join(' / ');
 
-          
-          
-          
-
           return `
-              <div class="d-flex align-items-center gap-4 mb-3">
+              <div class="d-flex align-items-center gap-4 mb-3 p-3 border rounded">
                   <img src="${imageUrl}" 
                        alt="product" class="rounded-3 border" width="110" height="110">
                   <div class="flex-grow-1">
                       <div class="fw-semibold text-primary mb-1">${productName}</div>
-                      <div class="text-secondary small">${attributes || 'Không có thuộc tính'}</div>
-                      <div class="text-secondary small">x${item.quantity}</div>
-                      <div class="fw-bold mt-1">${formatCurrency(item.priceAtPurchase)}đ</div>
+                      <div class="text-secondary small mb-1">
+                          <i class="fas fa-tags me-1"></i>${attributes || 'Không có thuộc tính'}
+                      </div>
+                      <div class="text-secondary small mb-1">
+                          <i class="fas fa-hashtag me-1"></i>Số lượng: <span class="fw-bold text-primary">x${item.quantity}</span>
+                      </div>
+                      <div class="fw-bold mt-2 text-danger">
+                          <i class="fas fa-tag me-1"></i>${formatCurrency(item.priceAtPurchase)}đ
+                      </div>
                   </div>
               </div>
           `;
       }).join('');
+
+      return itemsHtml;
   }
 
   function formatDate(dateString) {
       const date = new Date(dateString);
       return date.toLocaleDateString('vi-VN');
+  }
+  
+  // Helper function để lấy items từ order một cách nhất quán
+  function getOrderItems(order) {
+      if (!order) return [];
+      
+      // Kiểm tra các trường có thể chứa items
+      if (order.items && Array.isArray(order.items)) {
+          return order.items;
+      } else if (order.items && typeof order.items === 'object') {
+          return Object.values(order.items);
+      } else if (order.orderItems && Array.isArray(order.orderItems)) {
+          return order.orderItems;
+      } else if (order.orderItems && typeof order.orderItems === 'object') {
+          return Object.values(order.orderItems);
+      }
+      
+      return [];
   }
 
   
@@ -1292,7 +1345,10 @@ document.addEventListener('DOMContentLoaded', function () {
   }
 
   function createOrderDetailItems(items) {
-      if (!items || items.length === 0) {
+      // Sử dụng helper function để xử lý items
+      const processedItems = getOrderItems({ items: items });
+      
+      if (!processedItems || processedItems.length === 0) {
           return `
               <tr>
                   <td colspan="5" class="text-center py-4 text-muted">
@@ -1303,7 +1359,30 @@ document.addEventListener('DOMContentLoaded', function () {
           `;
       }
 
-      return items.map((item, index) => {
+      // Tính tổng số lượng sản phẩm - xử lý an toàn
+      const totalQuantity = processedItems.reduce((sum, item) => {
+          const quantity = item && typeof item === 'object' ? (item.quantity || 1) : 1;
+          return sum + quantity;
+      }, 0);
+      
+      // Thêm header tổng quan
+      let itemsHtml = `
+          <tr class="table-info">
+              <td colspan="5" class="py-3">
+                  <div class="d-flex justify-content-between align-items-center">
+                      <div class="fw-semibold text-primary">
+                          <i class="fas fa-boxes me-2"></i>Tổng cộng: ${processedItems.length} loại sản phẩm
+                      </div>
+                      <div class="fw-bold text-success">
+                          <i class="fas fa-shopping-cart me-2"></i>Tổng số lượng: ${totalQuantity}
+                      </div>
+                  </div>
+              </td>
+          </tr>
+      `;
+
+      // Hiển thị từng sản phẩm
+      itemsHtml += processedItems.map((item, index) => {
           const variant = item.variant || {};
           const images = variant.images || [];
           const imageUrl = images.length > 0 ? images[0].imageUrl : '/images/no-image.png';
@@ -1314,8 +1393,6 @@ document.addEventListener('DOMContentLoaded', function () {
           const unitPrice = item.priceAtPurchase || item.price || 0;
           const totalPrice = unitPrice * item.quantity;
           const sku = variant.sku || item.sku || 'N/A';
-
-
 
           return `
               <tr class="border-bottom border-light">
@@ -1346,7 +1423,9 @@ document.addEventListener('DOMContentLoaded', function () {
                       }
                   </td>
                   <td class="text-center py-3">
-                      <span class="badge bg-primary rounded-pill px-3 py-2 fs-6">${item.quantity}</span>
+                      <span class="badge bg-primary rounded-pill px-3 py-2 fs-6">
+                          <i class="fas fa-hashtag me-1"></i>${item.quantity}
+                      </span>
                   </td>
                   <td class="text-end py-3">
                       <div class="fw-bold text-success fs-5">${formatCurrency(totalPrice)}đ</div>
@@ -1354,6 +1433,8 @@ document.addEventListener('DOMContentLoaded', function () {
               </tr>
           `;
       }).join('');
+
+      return itemsHtml;
   }
 
 

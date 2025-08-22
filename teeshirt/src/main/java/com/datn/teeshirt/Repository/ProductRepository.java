@@ -27,7 +27,12 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
         Page<Product> search2(@Param("keyword") String keyword, Pageable pageable);
 
         
-        @Query("SELECT p FROM Product p WHERE (:status IS NULL OR p.status = :status) AND (:minPrice IS NULL OR p.basePrice >= :minPrice) AND (:maxPrice IS NULL OR p.basePrice <= :maxPrice)")
+        @Query("SELECT DISTINCT p FROM Product p " +
+               "LEFT JOIN p.productCategories pc " +
+               "WHERE (:categoryId IS NULL OR pc.category.categoryId = :categoryId) " +
+               "AND (:status IS NULL OR p.status = :status) " +
+               "AND (:minPrice IS NULL OR p.basePrice >= :minPrice) " +
+               "AND (:maxPrice IS NULL OR p.basePrice <= :maxPrice)")
         Page<Product> filter(@Param("categoryId") Long categoryId, @Param("status") Boolean status,
                         @Param("minPrice") BigDecimal minPrice, @Param("maxPrice") BigDecimal maxPrice,
                         Pageable pageable);

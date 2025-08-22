@@ -114,7 +114,7 @@ public class NotificationService {
             notification.put("icon", "fa-undo");
             notification.put("color", "text-warning");
             notification.put("count", pendingRefunds);
-            notification.put("url", "/admin/refund-management");
+            notification.put("url", "/admin/return-request-management");
             notifications.add(notification);
         }
         

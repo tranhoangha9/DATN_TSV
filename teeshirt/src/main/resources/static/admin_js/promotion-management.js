@@ -423,17 +423,18 @@ document.addEventListener('DOMContentLoaded', function() {
             statusInfo.className = 'alert alert-info mb-3';
             
             
+            // Xác định loại áp dụng dựa trên dữ liệu thực tế
+            let applyType = 'unknown';
             let applyInfo = '';
-            if (data.applyType === 'single' && data.variantIds && data.variantIds.length > 0) {
-                applyInfo = `<strong>Áp dụng cho:</strong> <span class="badge bg-primary">${data.variantIds.length} biến thể sản phẩm</span>`;
-            } else if (data.applyType === 'category' && data.categoryIds && data.categoryIds.length > 0) {
+            
+            if (data.categoryIds && data.categoryIds.length > 0) {
+                // Nếu có categoryIds, đây là promotion áp dụng cho danh mục
+                applyType = 'category';
                 applyInfo = `<strong>Áp dụng cho:</strong> <span class="badge bg-success">${data.categoryIds.length} danh mục</span>`;
             } else if (data.variantIds && data.variantIds.length > 0) {
-                
+                // Nếu có variantIds, đây là promotion áp dụng cho sản phẩm cụ thể
+                applyType = 'single';
                 applyInfo = `<strong>Áp dụng cho:</strong> <span class="badge bg-primary">${data.variantIds.length} biến thể sản phẩm</span>`;
-            } else if (data.categoryIds && data.categoryIds.length > 0) {
-                
-                applyInfo = `<strong>Áp dụng cho:</strong> <span class="badge bg-success">${data.categoryIds.length} danh mục</span>`;
             } else {
                 applyInfo = `<strong>Áp dụng cho:</strong> <span class="text-muted">Chưa thiết lập</span>`;
             }
@@ -444,9 +445,9 @@ document.addEventListener('DOMContentLoaded', function() {
             let categoryCount = data.categoryIds ? data.categoryIds.length : 0;
             
             let detailInfo = '';
-            if (data.applyType === 'single' || (data.variantIds && data.variantIds.length > 0)) {
+            if (applyType === 'single') {
                 detailInfo = `<strong>Số sản phẩm:</strong> <span class="badge bg-info">${productCount}</span> | <strong>Số biến thể:</strong> <span class="badge bg-info">${variantCount}</span>`;
-            } else if (data.applyType === 'category' || (data.categoryIds && data.categoryIds.length > 0)) {
+            } else if (applyType === 'category') {
                 detailInfo = `<strong>Số danh mục:</strong> <span class="badge bg-info">${categoryCount}</span> | <strong>Số biến thể:</strong> <span class="badge bg-info">${variantCount}</span>`;
             }
             
@@ -478,45 +479,13 @@ document.addEventListener('DOMContentLoaded', function() {
             modalBody.insertBefore(statusInfo, modalBody.firstChild);
 
             
-            let hasApplyType = false;
-
-            if (data.applyType === 'single' && data.variantIds && data.variantIds.length > 0) {
-                form.applyType.value = 'single';
-                document.getElementById('variantIdsInput').value = data.variantIds.join(',');
-                hasApplyType = true;
-
-                function fillBadges() {
-                    let badges = [];
-                    allProducts.forEach(product => {
-                        (product.variants || []).forEach(variant => {
-                            if (data.variantIds.includes(variant.variantId)) {
-                                badges.push(`<span class='badge bg-primary me-1 mb-1'>${product.name} - ${variant.colorName || ''} / ${variant.sizeName || ''}</span>`);
-                            }
-                        });
-                    });
-                    document.getElementById('selectedProducts').innerHTML = badges.length > 0 ? badges.join(' ') : '<span class="text-muted">Chưa chọn biến thể nào</span>';
-                }
-
-                if (allProducts && allProducts.length > 0) {
-                    fillBadges();
-                } else {
-                    fetch('/api/product/admin/products-with-variants')
-                        .then(res => res.json())
-                        .then(data => {
-                            allProducts = Array.isArray(data) ? data : (data.content || []);
-                            fillBadges();
-                        });
-                }
-
-                
-                document.getElementById('productSelectGroup').style.display = 'block';
-                document.getElementById('categorySelectGroup').style.display = 'none';
-
-            } else if (data.applyType === 'category' && data.categoryIds && data.categoryIds.length > 0) {
+            // Xử lý hiển thị form dựa trên loại áp dụng thực tế
+            if (applyType === 'category' && data.categoryIds && data.categoryIds.length > 0) {
+                // Promotion áp dụng cho danh mục
                 form.applyType.value = 'category';
                 document.getElementById('categoryIdsInput').value = data.categoryIds.join(',');
-                hasApplyType = true;
-
+                
+                // Hiển thị danh mục đã chọn
                 function fillCategoryBadges() {
                     let badges = [];
                     allCategories.forEach(category => {
@@ -539,15 +508,16 @@ document.addEventListener('DOMContentLoaded', function() {
                         });
                 }
                 
-                
+                // Hiển thị group danh mục, ẩn group sản phẩm
                 document.getElementById('categorySelectGroup').style.display = 'block';
                 document.getElementById('productSelectGroup').style.display = 'none';
-            } else if (data.variantIds && data.variantIds.length > 0) {
                 
+            } else if (applyType === 'single' && data.variantIds && data.variantIds.length > 0) {
+                // Promotion áp dụng cho sản phẩm cụ thể
                 form.applyType.value = 'single';
                 document.getElementById('variantIdsInput').value = data.variantIds.join(',');
-                hasApplyType = true;
                 
+                // Hiển thị sản phẩm đã chọn
                 function fillBadges() {
                     let badges = [];
                     allProducts.forEach(product => {
@@ -559,7 +529,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     });
                     document.getElementById('selectedProducts').innerHTML = badges.length > 0 ? badges.join(' ') : '<span class="text-muted">Chưa chọn biến thể nào</span>';
                 }
-                
+
                 if (allProducts && allProducts.length > 0) {
                     fillBadges();
                 } else {
@@ -571,42 +541,11 @@ document.addEventListener('DOMContentLoaded', function() {
                         });
                 }
                 
-                
+                // Hiển thị group sản phẩm, ẩn group danh mục
                 document.getElementById('productSelectGroup').style.display = 'block';
                 document.getElementById('categorySelectGroup').style.display = 'none';
-                
-            } else if (data.categoryIds && data.categoryIds.length > 0) {
-                
-                form.applyType.value = 'category';
-                document.getElementById('categoryIdsInput').value = data.categoryIds.join(',');
-                hasApplyType = true;
-                
-                function fillCategoryBadges() {
-                    let badges = [];
-                    allCategories.forEach(category => {
-                        if (data.categoryIds.includes(category.categoryId)) {
-                            badges.push(`<span class='badge bg-success me-1 mb-1'>${category.name}</span>`);
-                        }
-                    });
-                    document.getElementById('selectedCategories').innerHTML = badges.length > 0 ? badges.join(' ') : '<span class="text-muted">Chưa chọn danh mục nào</span>';
-                }
-                
-                if (allCategories && allCategories.length > 0) {
-                    fillCategoryBadges();
-                } else {
-                    fetch('/api/admin/category')
-                        .then(res => res.json())
-                        .then(data => {
-                            allCategories = Array.isArray(data) ? data : (data.content || []);
-                            fillCategoryBadges();
-                        });
-                }
-                
-                
-                document.getElementById('categorySelectGroup').style.display = 'block';
-                document.getElementById('productSelectGroup').style.display = 'none';
-        } else {
-                
+            } else {
+                // Không có dữ liệu áp dụng
                 document.getElementById('productSelectGroup').style.display = 'none';
                 document.getElementById('categorySelectGroup').style.display = 'none';
             }

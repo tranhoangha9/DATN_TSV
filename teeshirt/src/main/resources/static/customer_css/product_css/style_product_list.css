@@ -35,10 +35,29 @@
     border-radius: 5px;
     position: relative;
     overflow: hidden;
+    max-width: 276px;
+    max-height: 276px;
+    margin: 0 auto;
+}
+
+/* Responsive cho mobile */
+@media (max-width: 768px) {
+    .product-pic {
+        width: 280px;
+        height: 280px;
+    }
+}
+
+@media (max-width: 576px) {
+    .product-pic {
+        width: 250px;
+        height: 250px;
+    }
 }
 
 .product-pic img {
     width: 100%;
+    height: 100%;
     object-fit: cover;
     display: block;
     transition: transform 1s ease;
@@ -87,6 +106,7 @@
     justify-content: space-between;
     align-items: flex-start;
     padding-top: 14px;
+    padding-left: 10px;
 }
 
 .product-txt-child1 {

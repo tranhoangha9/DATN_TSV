@@ -148,8 +148,23 @@ async function checkExistingVariants(selectedColors, selectedSizes) {
 
 
 function generateVariants(selectedColors, selectedSizes) {
-    const defaultPrice = window.defaultPrice || 100000;
-    const defaultStock = window.defaultStock || 10;
+    const defaultPrice = parseFloat(window.defaultPrice) || 100000;
+    const defaultStock = parseInt(window.defaultStock) || 10;
+
+    // Validation giá trị
+    if (isNaN(defaultPrice) || defaultPrice <= 0) {
+        console.error('Invalid default price:', window.defaultPrice);
+        showModalError('Giá mặc định không hợp lệ');
+        return;
+    }
+
+    if (isNaN(defaultStock) || defaultStock < 0) {
+        console.error('Invalid default stock:', window.defaultStock);
+        showModalError('Số lượng mặc định không hợp lệ');
+        return;
+    }
+
+    console.log('Generating variants with price:', defaultPrice, 'stock:', defaultStock);
 
     generatedVariants = [];
     let idx = 0;
@@ -169,6 +184,8 @@ function generateVariants(selectedColors, selectedSizes) {
             idx++;
         });
     });
+    
+    console.log('Generated variants:', generatedVariants);
     renderVariantTable();
     hideModalError();
 }
@@ -356,7 +373,17 @@ function renderVariantTable() {
 function updateVariantField(index, field, value) {
     if (generatedVariants[index]) {
         
-        generatedVariants[index][field] = value;
+        // Đảm bảo giá trị price và stock là số
+        if (field === 'price' || field === 'stock') {
+            const numValue = parseFloat(value);
+            if (isNaN(numValue) || numValue < 0) {
+                console.error(`Giá trị không hợp lệ cho ${field}:`, value);
+                return;
+            }
+            generatedVariants[index][field] = numValue;
+        } else {
+            generatedVariants[index][field] = value;
+        }
         
         
         validateVariantField(index, field, value);
@@ -398,7 +425,17 @@ function loadAutoSavedVariants() {
                 
                 
                 if (hoursDiff < 24) {
-                    generatedVariants = data.variants || [];
+                    // Validation dữ liệu trước khi load
+                    const validatedVariants = (data.variants || []).map(variant => ({
+                        ...variant,
+                        price: parseFloat(variant.price) || 0,
+                        stock: parseInt(variant.stock) || 0
+                    })).filter(variant => 
+                        !isNaN(variant.price) && variant.price > 0 && 
+                        !isNaN(variant.stock) && variant.stock >= 0
+                    );
+                    
+                    generatedVariants = validatedVariants;
                     renderVariantTable();
                     
                     if (generatedVariants.length > 0) {
@@ -588,11 +625,20 @@ function validateBusinessRules(variants) {
     
     if (variants.length === 0) return errors;
     
+    // Debug logging
+    console.log('Variants for validation:', variants);
     
     const prices = variants.map(v => v.price);
+    console.log('Prices array:', prices);
+    
     const avgPrice = prices.reduce((a, b) => a + b, 0) / prices.length;
+    console.log('Average price:', avgPrice);
     
     variants.forEach((variant, index) => {
+        console.log(`Variant ${index + 1}:`, variant);
+        console.log(`Variant price:`, variant.price, 'Type:', typeof variant.price);
+        console.log(`Average price:`, avgPrice, 'Type:', typeof avgPrice);
+        
         if (variant.price > avgPrice * 1.5) {
             errors.push(`Biến thể ${index + 1}: Giá cao hơn 50% so với trung bình (${formatCurrency(variant.price)} vs ${formatCurrency(avgPrice)})`);
         }
@@ -602,6 +648,8 @@ function validateBusinessRules(variants) {
         }
     });
     
+    // Debug logging
+    console.log('Validation errors:', errors);
     
     if (variants.length > 50) {
         errors.push('Cảnh báo: Số lượng biến thể quá lớn (>50) có thể ảnh hưởng đến hiệu suất');
@@ -612,10 +660,28 @@ function validateBusinessRules(variants) {
 
 
 function formatCurrency(amount) {
-    return new Intl.NumberFormat('vi-VN', {
-        style: 'currency',
-        currency: 'VND'
-    }).format(amount);
+    // Đảm bảo amount là số hợp lệ
+    const numAmount = parseFloat(amount);
+    if (isNaN(numAmount)) {
+        console.error('Invalid amount for formatting:', amount);
+        return '0 ₫';
+    }
+    
+    // Kiểm tra giá trị hợp lệ
+    if (numAmount < 0 || numAmount > 999999999999) {
+        console.error('Amount out of range:', numAmount);
+        return '0 ₫';
+    }
+    
+    try {
+        return new Intl.NumberFormat('vi-VN', {
+            style: 'currency',
+            currency: 'VND'
+        }).format(numAmount);
+    } catch (error) {
+        console.error('Error formatting currency:', error);
+        return `${numAmount.toLocaleString('vi-VN')} ₫`;
+    }
 }
 
 

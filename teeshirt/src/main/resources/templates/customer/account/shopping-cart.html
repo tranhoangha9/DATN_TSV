@@ -9,6 +9,54 @@
     <title>Giỏ Hàng | Tee Shirt Vibe</title>
     <th:block th:fragment="styles">
       <!-- If there are page specific styles, add them here -->
+      <style>
+        .coupon-info-card {
+          border: 2px solid #007bff;
+          border-radius: 8px;
+          background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+        }
+        
+        .coupon-info-card .card-body {
+          padding: 1rem;
+        }
+        
+        .coupon-info-card h6 {
+          color: #007bff;
+          font-weight: 600;
+          border-bottom: 2px solid #007bff;
+          padding-bottom: 0.5rem;
+        }
+        
+        .coupon-info-card .badge {
+          font-size: 0.9rem;
+          padding: 0.5rem 0.75rem;
+        }
+        
+        .coupon-info-card .text-warning {
+          color: #fd7e14 !important;
+        }
+        
+        .coupon-info-card .text-info {
+          color: #17a2b8 !important;
+        }
+        
+        .coupon-info-card .text-success {
+          color: #28a745 !important;
+        }
+        
+        .coupon-info-card .text-muted {
+          color: #6c757d !important;
+        }
+        
+        .coupon-info-card button {
+          transition: all 0.3s ease;
+        }
+        
+        .coupon-info-card button:hover {
+          transform: translateY(-2px);
+          box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+      </style>
     </th:block>
   </head>
 
@@ -320,6 +368,16 @@
                 <label class="form-label">Mã giảm giá sẵn có:</label>
                 <div class="d-flex flex-wrap gap-2" id="couponList"></div>
               </div>
+              
+              <!-- Thêm phần hiển thị thông tin chi tiết phiếu giảm giá -->
+              <div class="mb-3" id="couponInfoSection" style="display: none;">
+                <label class="form-label fw-bold">Thông tin chi tiết:</label>
+                <div class="card coupon-info-card">
+                  <div class="card-body">
+                    <div id="couponInfoContent"></div>
+                  </div>
+                </div>
+              </div>
             </div>
             <div class="modal-footer">
               <button
@@ -599,11 +657,14 @@
           const data = await response.json();
           if (data.status === "ok") {
             const couponList = document.getElementById("couponList");
+            couponList.innerHTML = ""; // Clear existing list
+            
             data.data.forEach((coupon) => {
               const button = document.createElement("button");
-              button.classList.add("btn", "btn-outline-primary", "btn-sm");
+              button.classList.add("btn", "btn-outline-primary", "btn-sm", "mb-2");
               button.textContent = coupon.code;
-              button.onclick = () => selectDiscount(coupon.code);
+              button.onclick = () => showCouponDetails(coupon);
+              button.title = `Click để xem chi tiết ${coupon.code}`;
               couponList.appendChild(button);
             });
           }
@@ -702,6 +763,13 @@
           );
           modal.show();
           
+          // Ẩn thông tin chi tiết khi mở modal
+          hideCouponDetails();
+          
+          // Clear input và message
+          document.getElementById("couponCode").value = "";
+          document.getElementById("couponMessage").textContent = "";
+          document.getElementById("couponDetails").style.display = "none";
           
           const couponInput = document.getElementById("couponCode");
           couponInput.addEventListener("input", debounce(async function() {
@@ -860,6 +928,7 @@
               document.getElementById("selectedDiscount").textContent = discountText;
               document.getElementById("couponMessage").textContent = "";
               document.getElementById("couponDetails").style.display = "none";
+              hideCouponDetails(); // Ẩn thông tin chi tiết
               closeDiscountModal();
               updateSummary();
               
@@ -1747,6 +1816,84 @@
             hideGlobalLoading();
             showCustomModal("Có lỗi xảy ra khi tạo đơn hàng. Vui lòng liên hệ hỗ trợ.");
           }
+        }
+        
+        // Hàm hiển thị thông tin chi tiết phiếu giảm giá
+        function showCouponDetails(coupon) {
+          const couponInfoSection = document.getElementById("couponInfoSection");
+          const couponInfoContent = document.getElementById("couponInfoContent");
+          
+          let infoHTML = `
+            <div class="row">
+              <div class="col-12">
+                <h6 class="text-primary mb-2">${coupon.code}</h6>
+                <div class="mb-2">
+                  <strong>Mô tả:</strong> ${coupon.description || 'Không có mô tả'}
+                </div>
+                <div class="mb-2">
+                  <strong>Loại giảm giá:</strong> 
+                  <span class="badge bg-success">${coupon.type === 'percentage' ? 'Phần trăm' : ''}</span>
+                </div>
+          `;
+          
+          if (coupon.maxDiscountAmount) {
+            infoHTML += `
+              <div class="mb-2">
+                <strong>Giảm tối đa:</strong> 
+                <span class="text-success fw-bold">${coupon.maxDiscountAmount.toLocaleString()} VNĐ</span>
+              </div>
+            `;
+          }
+          
+          if (coupon.minOrderAmount) {
+            infoHTML += `
+              <div class="mb-2">
+                <strong>Đơn hàng tối thiểu:</strong> 
+                <span class="text-warning">${coupon.minOrderAmount.toLocaleString()} VNĐ</span>
+              </div>
+            `;
+          }
+          
+          if (coupon.startDate && coupon.endDate) {
+            const startDate = new Date(coupon.startDate).toLocaleDateString('vi-VN');
+            const endDate = new Date(coupon.endDate).toLocaleDateString('vi-VN');
+            infoHTML += `
+              <div class="mb-2">
+                <strong>Thời gian áp dụng:</strong><br>
+                <small class="text-muted">Từ: ${startDate} - Đến: ${endDate}</small>
+              </div>
+            `;
+          }
+          
+          if (coupon.usageLimit) {
+            infoHTML += `
+              <div class="mb-2">
+                <strong>Giới hạn sử dụng:</strong> 
+                <span class="text-info">${coupon.usageLimit} lần</span>
+              </div>
+            `;
+          }
+          
+          infoHTML += `
+            </div>
+          </div>
+          <div class="mt-3 text-center">
+            <button class="btn btn-success btn-sm me-2" onclick="selectDiscount('${coupon.code}')">
+              <i class="fas fa-check me-1"></i>Áp dụng ngay
+            </button>
+            <button class="btn btn-outline-secondary btn-sm" onclick="hideCouponDetails()">
+              <i class="fas fa-times me-1"></i>Đóng
+            </button>
+          </div>
+          `;
+          
+          couponInfoContent.innerHTML = infoHTML;
+          couponInfoSection.style.display = "block";
+        }
+        
+        // Hàm ẩn thông tin chi tiết phiếu giảm giá
+        function hideCouponDetails() {
+          document.getElementById("couponInfoSection").style.display = "none";
         }
       </script>
     </th:block>

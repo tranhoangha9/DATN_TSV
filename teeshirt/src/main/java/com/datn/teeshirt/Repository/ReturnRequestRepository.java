@@ -34,4 +34,12 @@ public interface ReturnRequestRepository extends JpaRepository<ReturnRequest, Lo
 
        @Query("Select r From ReturnRequest r where r.order.orderId = :orderId")
        ReturnRequest findByOrderId(@Param("orderId") Long orderId);
+       
+       // Tìm ReturnRequest theo variantId và trạng thái chưa hoàn thành
+       @Query("SELECT DISTINCT r FROM ReturnRequest r " +
+              "JOIN r.returnRequestItems ri " +
+              "WHERE ri.variant.variantId = :variantId " +
+              "AND r.returnStatus IN ('pending', 'approved') " +
+              "ORDER BY r.requestDate DESC")
+       List<ReturnRequest> findActiveReturnRequestsByVariantId(@Param("variantId") Long variantId);
 }

@@ -89,6 +89,18 @@ public class OrderService {
             return null;
         }
     }
+    
+    /**
+     * Lấy variantId từ OrderItem khi không thể truy cập qua relationship
+     */
+    private Long getVariantIdFromOrderItem(Long orderItemId) {
+        try {
+            return orderItemRepository.findVariantIdByOrderItemId(orderItemId);
+        } catch (Exception e) {
+            System.err.println("Error getting variantId from OrderItem: " + orderItemId + " - " + e.getMessage());
+            return null;
+        }
+    }
 
 
     public Page<Order> getAllOrders(Pageable pageable) {
@@ -387,7 +399,7 @@ public class OrderService {
                 System.out.println("Quantity: " + itemDTO.getQuantity());
                 System.out.println("Price: " + itemDTO.getPrice());
                 
-                ProductVariant variant = productVariantRepository.findById(itemDTO.getProductVariantId())
+                ProductVariant variant = productVariantRepository.findByIdIncludingDeleted(itemDTO.getProductVariantId())
                         .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy biến thể sản phẩm: " + itemDTO.getProductVariantId()));
 
                 System.out.println("Found Variant ID: " + variant.getVariantId());
@@ -936,8 +948,14 @@ public class OrderService {
                         
                         // Lấy variant bao gồm cả soft-deleted
                         Long variantId = null;
-                        if (item.getVariant() != null) {
-                            variantId = item.getVariant().getVariantId();
+                        try {
+                            if (item.getVariant() != null) {
+                                variantId = item.getVariant().getVariantId();
+                            }
+                        } catch (Exception e) {
+                            // Nếu có lỗi khi truy cập variant (soft-deleted), thử lấy từ database
+                            System.err.println("Error accessing variant from OrderItem: " + item.getOrderItemId() + " - " + e.getMessage());
+                            variantId = getVariantIdFromOrderItem(item.getOrderItemId());
                         }
                         
                         ProductVariant variant = null;
@@ -1001,8 +1019,14 @@ public class OrderService {
                         
                         // Lấy variant bao gồm cả soft-deleted
                         Long variantId = null;
-                        if (item.getVariant() != null) {
-                            variantId = item.getVariant().getVariantId();
+                        try {
+                            if (item.getVariant() != null) {
+                                variantId = item.getVariant().getVariantId();
+                            }
+                        } catch (Exception e) {
+                            // Nếu có lỗi khi truy cập variant (soft-deleted), thử lấy từ database
+                            System.err.println("Error accessing variant from OrderItem: " + item.getOrderItemId() + " - " + e.getMessage());
+                            variantId = getVariantIdFromOrderItem(item.getOrderItemId());
                         }
                         
                         ProductVariant variant = null;
