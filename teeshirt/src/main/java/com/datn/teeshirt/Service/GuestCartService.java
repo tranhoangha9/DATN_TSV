@@ -32,8 +32,16 @@ public class GuestCartService {
                 variant.getPrice().doubleValue();
         
         String imageUrl = null;
+        String productImageUrl = null;
+        
+        // Lấy hình ảnh variant nếu có
         if (variant.getImages() != null && !variant.getImages().isEmpty()) {
             imageUrl = variant.getImages().get(0).getImageUrl();
+        }
+        
+        // Lấy hình ảnh product nếu variant không có ảnh
+        if (variant.getProduct() != null && variant.getProduct().getImages() != null && !variant.getProduct().getImages().isEmpty()) {
+            productImageUrl = variant.getProduct().getImages().get(0).getImageUrl();
         }
         
         return CartItemDTO.builder()
@@ -44,6 +52,7 @@ public class GuestCartService {
                 .quantity(request.getQuantity())
                 .price(price)
                 .imageUrl(imageUrl)
+                .productImageUrl(productImageUrl)
                 .sku(variant.getSku())
                 .build();
     }

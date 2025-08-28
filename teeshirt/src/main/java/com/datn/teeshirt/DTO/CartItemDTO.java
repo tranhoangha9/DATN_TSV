@@ -18,5 +18,6 @@ public class CartItemDTO {
     private Integer quantity;
     private Double price;
     private String imageUrl;
+    private String productImageUrl;
     private String sku; 
 } 

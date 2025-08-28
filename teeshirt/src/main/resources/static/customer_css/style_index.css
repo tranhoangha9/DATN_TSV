@@ -270,3 +270,29 @@
 .btn-addwish-b2:hover .icon-heart2 {
     opacity: 1;
 }
+
+/* Badge Sale */
+.badge-container {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    z-index: 2;
+}
+
+.badge-sale {
+    display: inline-block;
+    background-color: #e74c3c;
+    color: white;
+    font-size: 12px;
+    font-weight: bold;
+    padding: 4px 8px;
+    border-radius: 4px;
+    text-transform: uppercase;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+}
+
+.badge-sale:hover {
+    background-color: #c0392b;
+    transform: scale(1.05);
+    transition: all 0.3s ease;
+}

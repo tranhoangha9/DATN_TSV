@@ -141,6 +141,38 @@
     letter-spacing: 0.5px;
 }
 
+/* Style cho badge không có background (chỉ có text) */
+.badge.bg-transparent {
+    background-color: transparent !important;
+    border: none !important;
+    font-weight: 600;
+}
+
+/* Đảm bảo text color rõ ràng cho các badge */
+.badge.text-warning {
+    color: #ffc107 !important;
+}
+
+.badge.text-info {
+    color: #17a2b8 !important;
+}
+
+.badge.text-primary {
+    color: #0d6efd !important;
+}
+
+.badge.text-success {
+    color: #198754 !important;
+}
+
+.badge.text-danger {
+    color: #dc3545 !important;
+}
+
+.badge.text-secondary {
+    color: #6c757d !important;
+}
+
 /* Order Management Styles */
 
 /* Payment Info Card */

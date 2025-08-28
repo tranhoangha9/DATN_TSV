@@ -10,13 +10,7 @@ document.addEventListener('DOMContentLoaded', function() {
         basePrice = window.productData.basePrice || 299000;
         productId = window.productData.productId || 0;
     }
-    
-    
-    
-    
-    
-    
-    
+
     if (variants.length > 0) {
         console.log('First variant details:', {
             price: variants[0].price,

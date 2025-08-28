@@ -1001,33 +1001,93 @@ public class PromotionService {
      */
     @Transactional
     public void delete(Long id) {
-        Promotion promotion = promotionRepository.findById(id)
-            .orElseThrow(() -> new BusinessException("PROMOTION_NOT_FOUND", "Không tìm thấy chương trình khuyến mãi với ID: " + id));
-        
-        // Check if promotion is currently active and has orders
-        if (Boolean.TRUE.equals(promotion.getIsActive())) {
-            LocalDateTime now = LocalDateTime.now();
-            if (now.isAfter(promotion.getStartDate()) && now.isBefore(promotion.getEndDate())) {
-                // Check if there are orders using this promotion
-                boolean hasActiveOrders = checkPromotionHasActiveOrders(id);
-                if (hasActiveOrders) {
-                    throw new BusinessException("PROMOTION_HAS_ACTIVE_ORDERS", 
-                        "Không thể xóa chương trình khuyến mãi đang có đơn hàng sử dụng!");
+        try {
+            System.out.println("=== Bắt đầu xóa promotion ID: " + id + " ===");
+            
+            // 1. Kiểm tra promotion có tồn tại không
+            Promotion promotion = promotionRepository.findById(id)
+                .orElseThrow(() -> new BusinessException("PROMOTION_NOT_FOUND", "Không tìm thấy chương trình khuyến mãi với ID: " + id));
+            
+            System.out.println("=== Tìm thấy promotion: " + promotion.getName() + " ===");
+            
+            // 2. Check if promotion is currently active and has orders
+            if (Boolean.TRUE.equals(promotion.getIsActive())) {
+                LocalDateTime now = LocalDateTime.now();
+                if (now.isAfter(promotion.getStartDate()) && now.isBefore(promotion.getEndDate())) {
+                    // Check if there are orders using this promotion
+                    boolean hasActiveOrders = checkPromotionHasActiveOrders(id);
+                    if (hasActiveOrders) {
+                        throw new BusinessException("PROMOTION_HAS_ACTIVE_ORDERS", 
+                            "Không thể xóa chương trình khuyến mãi đang có đơn hàng sử dụng!");
+                    }
                 }
             }
+            
+            // 3. Reset discount prices cho tất cả variant bị ảnh hưởng
+            java.util.List<PromotionProduct> promotionProducts = promotionProductRepository.findByPromotion_PromotionId(id);
+            System.out.println("=== Tìm thấy " + promotionProducts.size() + " promotion_product cần xóa ===");
+            
+            if (!promotionProducts.isEmpty()) {
+                for (PromotionProduct pp : promotionProducts) {
+                    // Reset discount price cho variant
+                    resetDiscountPriceForVariant(pp.getVariant());
+                    System.out.println("=== Đã reset giá khuyến mãi cho variant ID: " + pp.getVariant().getVariantId() + " ===");
+                }
+            }
+            
+            // 4. Sử dụng native query để xóa trực tiếp - đơn giản và hiệu quả
+            deleteWithNativeQuery(id);
+            
+            System.out.println("=== Xóa promotion ID " + id + " thành công với native query ===");
+            
+        } catch (Exception e) {
+            System.err.println("=== LỖI khi xóa promotion ID " + id + ": " + e.getMessage() + " ===");
+            e.printStackTrace();
+            throw e;
         }
+    }
+    
+
+    
+    /**
+     * Alternative delete method sử dụng native query để tránh vấn đề Hibernate
+     */
+    @Transactional
+    public void deleteWithNativeQuery(Long id) {
+        System.out.println("=== Bắt đầu delete với native query cho promotion ID: " + id + " ===");
         
-        // Reset discount prices for affected variants
-        java.util.List<PromotionProduct> promotionProducts = promotionProductRepository.findByPromotion_PromotionId(id);
-        for (PromotionProduct pp : promotionProducts) {
-            resetDiscountPriceForVariant(pp.getVariant());
+        try {
+            // 1. Reset discount prices cho tất cả variant bị ảnh hưởng
+            java.util.List<PromotionProduct> promotionProducts = promotionProductRepository.findByPromotion_PromotionId(id);
+            for (PromotionProduct pp : promotionProducts) {
+                resetDiscountPriceForVariant(pp.getVariant());
+            }
+            
+            // 2. Sử dụng native query để xóa trực tiếp từ database
+            // Xóa promotion_product trước
+            promotionProductRepository.deleteByPromotionId(id);
+            System.out.println("=== Đã xóa promotion_product với native query ===");
+            
+            // Xóa promotion_category
+            promotionCategoryRepository.deleteByPromotionId(id);
+            System.out.println("=== Đã xóa promotion_category với native query ===");
+            
+            // Xóa promotion bằng native query thực sự
+            promotionRepository.deletePromotionById(id);
+            System.out.println("=== Đã xóa promotion với native query ===");
+            
+            // 3. Verify
+            boolean promotionStillExists = promotionRepository.existsById(id);
+            if (promotionStillExists) {
+                throw new RuntimeException("Promotion vẫn còn tồn tại sau native query delete!");
+            }
+            
+            System.out.println("=== Native query delete hoàn tất thành công ===");
+            
+        } catch (Exception e) {
+            System.err.println("=== Lỗi trong native query delete: " + e.getMessage() + " ===");
+            throw e;
         }
-        
-        // Delete promotion products first (foreign key constraint)
-        promotionProductRepository.deleteByPromotionId(id);
-        
-        // Delete promotion
-        promotionRepository.deleteById(id);
     }
     
     /**
@@ -1037,6 +1097,27 @@ public class PromotionService {
         // This would require checking order items for products with this promotion
         // For now, return false - implement based on your order structure
         return false;
+    }
+    
+    /**
+     * Kiểm tra tất cả các liên kết của promotion trước khi xóa
+     */
+    private void checkPromotionLinks(Long promotionId) {
+        // Kiểm tra promotion_product
+        java.util.List<PromotionProduct> promotionProducts = promotionProductRepository.findByPromotion_PromotionId(promotionId);
+        long productCount = promotionProducts.size();
+        if (productCount > 0) {
+            System.out.println("=== Promotion ID " + promotionId + " có " + productCount + " liên kết với sản phẩm ===");
+        }
+        
+        // Kiểm tra promotion_category
+        java.util.List<PromotionCategory> promotionCategories = promotionCategoryRepository.findByPromotion_PromotionId(promotionId);
+        long categoryCount = promotionCategories.size();
+        if (categoryCount > 0) {
+            System.out.println("=== Promotion ID " + promotionId + " có " + categoryCount + " liên kết với danh mục ===");
+        }
+        
+        System.out.println("=== Tổng cộng: " + (productCount + categoryCount) + " liên kết cần xóa ===");
     }
     
     /**

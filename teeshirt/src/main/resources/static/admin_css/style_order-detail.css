@@ -164,6 +164,54 @@
   box-shadow: 0 2px 6px rgba(40, 167, 69, 0.3); /* Shadow xanh lá */
 }
 
+/* Trạng thái dimmed - làm mờ các trạng thái chưa có (đã bỏ) */
+/* .timeline-item.dimmed .marker-icon {
+  background: #f8f9fa;
+  border-color: #dee2e6;
+  color: #adb5bd;
+  box-shadow: none;
+  opacity: 0.5;
+}
+
+.timeline-item.dimmed .status-title {
+  color: #adb5bd;
+  opacity: 0.7;
+}
+
+.timeline-item.dimmed .status-time {
+  color: #adb5bd;
+  opacity: 0.7;
+}
+
+.timeline-item.dimmed .marker-line {
+  background: #dee2e6;
+  opacity: 0.3;
+} */
+
+/* Trạng thái yêu cầu hoàn trả */
+.timeline-item.return_requested .marker-icon {
+  background: #ffffff;
+  border-color: #fd7e14;
+  color: #fd7e14;
+  box-shadow: 0 2px 6px rgba(253, 126, 20, 0.3);
+}
+
+.timeline-item.return_requested .marker-line {
+  background: #fd7e14;
+}
+
+/* Trạng thái đã hoàn trả */
+.timeline-item.returned .marker-icon {
+  background: #ffffff;
+  border-color: #6f42c1;
+  color: #6f42c1;
+  box-shadow: 0 2px 6px rgba(111, 66, 193, 0.3);
+}
+
+.timeline-item.returned .marker-line {
+  background: #6f42c1;
+}
+
 /* Line colors - Cải thiện màu sắc */
 .timeline-item.completed .marker-line {
   background: #28a745;
@@ -242,6 +290,23 @@
 .timeline-item.delivered:hover .marker-icon {
   box-shadow: 0 4px 12px rgba(40, 167, 69, 0.4);
 }
+
+.timeline-item.return_requested:hover .marker-icon {
+  transform: scale(1.05);
+  box-shadow: 0 4px 12px rgba(253, 126, 20, 0.4);
+  border-width: 4px;
+}
+
+.timeline-item.returned:hover .marker-icon {
+  transform: scale(1.05);
+  box-shadow: 0 4px 12px rgba(111, 66, 193, 0.4);
+  border-width: 4px;
+}
+
+/* .timeline-item.dimmed:hover .marker-icon {
+  transform: scale(1.02);
+  opacity: 0.7;
+} */
 
 /* Responsive timeline */
 @media (max-width: 768px) {

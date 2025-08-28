@@ -9,7 +9,6 @@ const ORDER_STATUSES = [
     { key: 'shipping', label: 'Đang giao hàng', nextLabel: 'Chuyển sang đã giao hàng' },
     { key: 'delivered', label: 'Đã giao hàng', nextLabel: null },
     { key: 'delivery_failed', label: 'Giao hàng thất bại', nextLabel: null },
-    { key: 'return_requested', label: 'Yêu cầu hoàn trả', nextLabel: 'Xác nhận hoàn trả' },
     { key: 'returned', label: 'Đã hoàn trả', nextLabel: null }
 ];
 
@@ -21,7 +20,6 @@ const STATUS_MAPPING = {
     'shipping': 'shipping',
     'delivered': 'delivered',
     'delivery_failed': 'delivery_failed',
-    'return_requested': 'return_requested',
     'returned': 'returned',
     'cancelled': 'cancelled',
     
@@ -42,8 +40,7 @@ const STATUS_TRANSITIONS = {
     'preparing': ['shipping', 'cancelled'],
     'shipping': ['delivered', 'delivery_failed', 'cancelled'],
     'delivered': [], 
-    'delivery_failed': ['shipping', 'return_requested'], 
-    'return_requested': ['returned'],
+    'delivery_failed': ['shipping', 'returned'], 
     'returned': [], 
     'cancelled': [] 
 };
@@ -109,23 +106,13 @@ function updateNextStepButton(currentStatus) {
         };
     } else if (currentStatus === 'delivery_failed') {
         
-        nextStepBtn.style.display = 'none'; 
-        
-        
-        let returnRequestBtn = document.getElementById('returnRequestBtn');
-        if (!returnRequestBtn) {
-            returnRequestBtn = document.createElement('button');
-            returnRequestBtn.id = 'returnRequestBtn';
-            returnRequestBtn.className = 'btn btn-warning ms-2';
-            returnRequestBtn.innerHTML = '<i class="fas fa-undo me-1"></i>Yêu cầu hoàn trả';
-            returnRequestBtn.onclick = function() {
-                openReturnRequestModal();
-            };
-            
-            const buttonContainer = document.querySelector('.btn-group') || nextStepBtn.parentNode;
-            buttonContainer.appendChild(returnRequestBtn);
-        }
-        returnRequestBtn.style.display = 'inline-block';
+        nextStepBtn.style.display = 'inline-block';
+        nextStepText.textContent = 'Chuyển sang đã hoàn trả';
+        nextStepBtn.onclick = function() {
+            if (confirm('Bạn có chắc muốn chuyển trạng thái sang "Đã hoàn trả"?')) {
+                updateOrderStatusTo('returned');
+            }
+        };
         
         
         checkAndShowRefundButton();
@@ -183,10 +170,7 @@ function updateNextStepButton(currentStatus) {
         }
         
         
-        let returnRequestBtnToHide3 = document.getElementById('returnRequestBtn');
-        if (returnRequestBtnToHide3) {
-            returnRequestBtnToHide3.style.display = 'none';
-        }
+
     }
 
     
@@ -887,7 +871,8 @@ function renderOrderTimeline(timelineData) {
         { status: 'preparing', text: 'Đang chuẩn bị hàng', icon: 'fas fa-box', color: '#17a2b8' },
         { status: 'shipping', text: 'Đang giao hàng', icon: 'fas fa-truck', color: '#ffc107' },
         { status: 'delivered', text: 'Đã giao hàng', icon: 'fas fa-home', color: '#28a745' },
-        { status: 'delivery_failed', text: 'Giao hàng thất bại', icon: 'fas fa-exclamation-triangle', color: '#dc3545' }
+        { status: 'delivery_failed', text: 'Giao hàng thất bại', icon: 'fas fa-exclamation-triangle', color: '#dc3545' },
+        { status: 'returned', text: 'Đã hoàn trả', icon: 'fas fa-undo-alt', color: '#6f42c1' }
     ];
     
     const currentOrderStatus = window.currentOrderStatus;
@@ -903,6 +888,12 @@ function renderOrderTimeline(timelineData) {
         let isCurrent = status === currentOrderStatus;
         let isCompleted = isStatusCompleted(status, currentOrderStatus);
         
+        // Kiểm tra xem trạng thái giao hàng thất bại hoặc hoàn trả có trong timeline data không
+        const hasStatusInTimeline = timelineData && timelineData.some(item => 
+            (item.status || item.statusName) === status
+        );
+        
+        // Không làm mờ các trạng thái giao hàng thất bại và hoàn trả
         if (isCurrent) {
             itemClass += ' current';
         } else if (isCompleted) {
@@ -911,8 +902,12 @@ function renderOrderTimeline(timelineData) {
             itemClass += ' upcoming';
         }
         
-        if (status === 'delivery_failed') {
+        if (status === 'delivery_failed' && hasStatusInTimeline) {
             itemClass += ' failed';
+        }
+        
+        if (status === 'returned' && hasStatusInTimeline) {
+            itemClass += ' returned';
         }
         
         const statusTime = getStatusTime(status, timelineData);
@@ -927,7 +922,7 @@ function renderOrderTimeline(timelineData) {
                 </div>
                 <div class="timeline-content">
                     <div class="status-title">${statusText}</div>
-                    <div class="status-time">${statusTime || 'Chưa đến'}</div>
+                    <div class="status-time">${statusTime || '---'}</div>
                 </div>
             </div>
         `;
@@ -982,7 +977,7 @@ function getStatusIcon(statusName) {
         'shipping': 'fas fa-truck',
         'delivered': 'fas fa-home',
         'delivery_failed': 'fas fa-exclamation-triangle',
-        'return_requested': 'fas fa-undo',
+
         'returned': 'fas fa-undo-alt',
         'cancelled': 'fas fa-times-circle',
         
@@ -1708,8 +1703,8 @@ async function confirmReturnRequest() {
         }
         
         
-        const returnNote = `YÊU CẦU HOÀN TRẢ - Lý do: ${reason}`;
-        await updateOrderStatusTo('return_requested', returnNote);
+        const returnNote = `ĐÃ HOÀN TRẢ - Lý do: ${reason}`;
+        await updateOrderStatusTo('returned', returnNote);
         
         
         const modal = bootstrap.Modal.getInstance(document.getElementById('returnRequestModal'));
@@ -1717,7 +1712,7 @@ async function confirmReturnRequest() {
             modal.hide();
         }
         
-        showToast('Đã chuyển đơn hàng sang trạng thái "Yêu cầu hoàn trả"!', 'success');
+        showToast('Đã chuyển đơn hàng sang trạng thái "Đã hoàn trả"!', 'success');
         
     } catch (error) {
         console.error('Error updating to return requested:', error);
@@ -1806,22 +1801,11 @@ async function checkAndShowRefundButton() {
         
         if (data.status === 'ok' && data.data) {
             const paymentInfo = data.data;
-            
-            
-            
-            
-            
-            
-            
+
             const isDeliveryFailed = window.currentOrderStatus === 'delivery_failed';
             const isVNPayCompleted = paymentInfo.paymentType === 'VNPAY' && paymentInfo.paymentStatus === 'completed';
             const isNotCOD = paymentInfo.paymentType !== 'COD';
-            
-            
-            
-            
-            
-            
+
             if (isDeliveryFailed && isVNPayCompleted && isNotCOD) {
                 
                 showRefundButton();
@@ -1999,8 +1983,7 @@ function getStatusBadgeClass(status) {
             return 'bg-danger';
         case 'delivery_failed':
             return 'bg-danger';
-        case 'return_requested':
-            return 'bg-warning';
+
         case 'returned':
             return 'bg-secondary';
         default:
@@ -2053,18 +2036,5 @@ function createToastContainer() {
 }
 
 
-function getStatusBadgeClass(status) {
-    switch (status) {
-        case 'pending': return 'bg-warning';
-        case 'confirmed': return 'bg-info';
-        case 'preparing': return 'bg-primary';
-        case 'shipping': return 'bg-primary';
-        case 'delivered': return 'bg-success';
-        case 'delivery_failed': return 'bg-danger';
-        case 'return_requested': return 'bg-warning';
-        case 'returned': return 'bg-secondary';
-        case 'cancelled': return 'bg-danger';
-        default: return 'bg-secondary';
-    }
-}
+
 

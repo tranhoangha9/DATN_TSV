@@ -327,32 +327,90 @@
 }
 
 .product-price {
+  margin: 8px 0;
+}
+
+.price-container {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.price-main {
   display: flex;
   align-items: center;
   gap: 8px;
+}
+
+.price-original {
+  display: flex;
+  align-items: center;
+  gap: 4px;
 }
 
 .original-price {
   text-decoration: line-through;
   color: #888;
   font-size: 13px;
+  font-weight: 400;
 }
 
 .discount-price {
   color: #d32f2f;
-  font-weight: bold;
-  font-size: 14px;
+  font-weight: 700;
+  font-size: 16px;
 }
 
 .regular-price {
   color: #333;
-  font-weight: bold;
+  font-weight: 700;
+  font-size: 16px;
+}
+
+.price-range {
+  color: #333;
+  font-weight: 600;
   font-size: 14px;
+}
+
+.discount-badge {
+  background: linear-gradient(135deg, #ff6b6b 0%, #ee5a52 100%);
+  color: white;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 6px;
+  border-radius: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  box-shadow: 0 2px 4px rgba(238, 90, 82, 0.3);
 }
 
 .product-stock {
   font-size: 12px;
   color: #666;
+}
+
+.stock-info {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 2px;
+}
+
+.stock-quantity {
+  font-weight: 500;
+}
+
+.variant-count {
+  color: #007bff;
+  font-size: 11px;
+  font-style: italic;
+}
+
+.out-of-stock-text {
+  color: #dc3545;
+  font-weight: 600;
+  font-size: 11px;
 }
 
 .product-actions {

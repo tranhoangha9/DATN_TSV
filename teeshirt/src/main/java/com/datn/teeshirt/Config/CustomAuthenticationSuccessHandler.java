@@ -18,7 +18,7 @@ public class CustomAuthenticationSuccessHandler implements AuthenticationSuccess
     public void onAuthenticationSuccess(HttpServletRequest request, HttpServletResponse response,
             Authentication authentication) throws IOException {
         Collection<? extends GrantedAuthority> authorities = authentication.getAuthorities();
-        String redirectUrl = "error/error";
+        String redirectUrl = "/admin"; // Default redirect
 
         for (GrantedAuthority authority : authorities) {
             String role = authority.getAuthority();
@@ -33,6 +33,12 @@ public class CustomAuthenticationSuccessHandler implements AuthenticationSuccess
                 break;
             }
         }
+        
+        // Log để debug
+        System.out.println("Authentication successful for user: " + authentication.getName());
+        System.out.println("User roles: " + authorities);
+        System.out.println("Redirecting to: " + redirectUrl);
+        
         response.sendRedirect(redirectUrl);
     }
 }

@@ -10,15 +10,24 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.datn.teeshirt.DTO.CategoryDTO;
 import com.datn.teeshirt.Entity.Category;
 import com.datn.teeshirt.Repository.CategoryRepository;
+import com.datn.teeshirt.Repository.ProductCategoryRepository;
+import com.datn.teeshirt.Repository.PromotionCategoryRepository;
 
 @Service
 public class CategoryService {
     @Autowired
     private CategoryRepository categoryRepository;
+    
+    @Autowired
+    private ProductCategoryRepository productCategoryRepository;
+    
+    @Autowired
+    private PromotionCategoryRepository promotionCategoryRepository;
 
     public List<CategoryDTO> getAllCategories() {
         List<Category> categories = categoryRepository.findAll();
@@ -79,15 +88,31 @@ public class CategoryService {
         categoryRepository.save(cat);
     }
 
+    @Transactional
     public boolean deleteCategory(Long id) {
         Optional<Category> category = categoryRepository.findById(id);
         if (category.isEmpty()) {
-            return false;
+            throw new RuntimeException("Không tìm thấy danh mục với ID: " + id);
         }
 
+        Category cat = category.get();
         
+        // Kiểm tra xem danh mục có sản phẩm nào không
+        if (productCategoryRepository.findByCategory_CategoryId(id).size() > 0) {
+            throw new RuntimeException("Không thể xóa danh mục '" + cat.getName() + "' vì có sản phẩm đang sử dụng!");
+        }
         
+        // Kiểm tra xem danh mục có promotion nào đang áp dụng không
+        if (promotionCategoryRepository.findByCategory_CategoryId(id).size() > 0) {
+            throw new RuntimeException("Không thể xóa danh mục '" + cat.getName() + "' vì có chương trình khuyến mãi đang áp dụng!");
+        }
         
+        // Kiểm tra xem danh mục có con nào không
+        if (cat.getChildren() != null && !cat.getChildren().isEmpty()) {
+            throw new RuntimeException("Không thể xóa danh mục '" + cat.getName() + "' vì có danh mục con!");
+        }
+        
+        // Xóa danh mục
         categoryRepository.deleteById(id);
         return true;
     }

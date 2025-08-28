@@ -234,6 +234,30 @@ function updateStatistics(data) {
 }
 
 
+function openAdminImageModal(imagePath) {
+    const modal = document.createElement('div');
+    modal.className = 'modal fade';
+    modal.innerHTML = `
+        <div class="modal-dialog modal-lg modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Xem hình ảnh sản phẩm lỗi</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body text-center">
+                    <img src="${imagePath}" alt="Hình ảnh sản phẩm lỗi" class="img-fluid" style="max-height: 70vh;">
+                </div>
+            </div>
+        </div>
+    `;
+    document.body.appendChild(modal);
+    const bsModal = new bootstrap.Modal(modal);
+    bsModal.show();
+    modal.addEventListener('hidden.bs.modal', function() {
+        document.body.removeChild(modal);
+    });
+}
+
 async function viewReturnRequestDetail(returnId) {
     try {
         currentReturnRequestId = returnId;
@@ -385,6 +409,27 @@ function generateReturnRequestDetailHTML(request) {
                 </table>
             </div>
         </div>
+        
+        <!-- Return Images -->
+        ${request.returnImages ? `
+        <div class="mt-4">
+            <h6><i class="fas fa-images me-2"></i>Hình ảnh sản phẩm lỗi</h6>
+            <div class="return-images-container">
+                <div class="d-flex gap-2 flex-wrap">
+                    ${request.returnImages.split(',').map(imagePath => `
+                        <div class="return-image-container">
+                            <img src="${imagePath.trim()}" 
+                                 alt="Hình ảnh sản phẩm lỗi" 
+                                 class="return-image rounded border" 
+                                 style="width: 120px; height: 120px; object-fit: cover; cursor: pointer;"
+                                 onclick="openAdminImageModal('${imagePath.trim()}')"
+                                 title="Click để xem ảnh lớn">
+                        </div>
+                    `).join('')}
+                </div>
+            </div>
+        </div>
+        ` : ''}
         
         <!-- Admin Notes -->
         ${request.adminNote ? `

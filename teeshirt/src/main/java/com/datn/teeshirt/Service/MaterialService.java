@@ -10,16 +10,22 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.datn.teeshirt.DTO.MaterialDTO;
 import com.datn.teeshirt.Entity.Material;
+import com.datn.teeshirt.Entity.Product;
 import com.datn.teeshirt.Repository.MaterialRepository;
+import com.datn.teeshirt.Repository.ProductRepository;
 
 @Service
 public class MaterialService {
 
     @Autowired
     private MaterialRepository materialRepository;
+    
+    @Autowired
+    private ProductRepository productRepository;
 
     
     public List<MaterialDTO> getAllMaterials() {
@@ -82,15 +88,28 @@ public class MaterialService {
     }
 
     
+    @Transactional
     public boolean deleteMaterial(Long id) {
         Optional<Material> material = materialRepository.findById(id);
         if (material.isEmpty()) {
-            return false;
+            throw new RuntimeException("Không tìm thấy chất liệu với ID: " + id);
         }
 
+        Material materialEntity = material.get();
         
-        
-        
+        // Kiểm tra xem chất liệu có được sử dụng trong sản phẩm nào không
+        List<Product> productsUsingMaterial = productRepository.findByMaterial_MaterialId(id);
+        if (!productsUsingMaterial.isEmpty()) {
+            int productCount = productsUsingMaterial.size();
+            
+            throw new RuntimeException(
+                String.format("Không thể xóa chất liệu '%s' vì đang được sử dụng trong %d sản phẩm. " +
+                            "Vui lòng xóa hoặc thay đổi chất liệu của các sản phẩm trước khi xóa chất liệu này.", 
+                            materialEntity.getName(), productCount)
+            );
+        }
+
+        // Xóa chất liệu
         materialRepository.deleteById(id);
         return true;
     }

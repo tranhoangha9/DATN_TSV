@@ -499,7 +499,6 @@ function checkSkuBarcodeChanges(originalVariants, createdVariants) {
 
 
 function validateVariantField(index, field, value) {
-    const variant = generatedVariants[index];
     const errorElement = document.getElementById(`variant-error-${index}-${field}`);
     let errorMessage = '';
     
@@ -507,40 +506,24 @@ function validateVariantField(index, field, value) {
         case 'sku':
             if (!value || value.trim() === '') {
                 errorMessage = 'SKU không được để trống';
-            } else if (value.length < 3) {
-                errorMessage = 'SKU phải có ít nhất 3 ký tự';
-            } else if (!/^[A-Z0-9\-]+$/.test(value)) {
-                errorMessage = 'SKU chỉ được chứa chữ hoa, số và dấu gạch ngang';
-            } else if (isDuplicateSKU(value, index)) {
-                errorMessage = 'SKU đã tồn tại trong danh sách (sẽ được tự động thay đổi khi lưu)';
             }
             break;
             
         case 'barcode':
-            if (value && value.trim() !== '') {
-                if (value.length < 10) {
-                    errorMessage = 'Barcode phải có ít nhất 10 ký tự';
-                } else if (!/^[A-Z0-9]+$/.test(value)) {
-                    errorMessage = 'Barcode chỉ được chứa chữ hoa và số';
-                } else if (isDuplicateBarcode(value, index)) {
-                    errorMessage = 'Barcode đã tồn tại trong danh sách (sẽ được tự động thay đổi khi lưu)';
-                }
+            if (!value || value.trim() === '') {
+                errorMessage = 'Barcode không được để trống';
             }
             break;
             
         case 'price':
             if (!value || value <= 0) {
-                errorMessage = 'Giá phải lớn hơn 0';
-            } else if (value > 10000000) {
-                errorMessage = 'Giá không được vượt quá 10,000,000';
+                errorMessage = 'Giá gốc không được để trống và phải lớn hơn 0';
             }
             break;
             
         case 'stock':
             if (!value || value < 0) {
-                errorMessage = 'Số lượng tồn kho không được âm';
-            } else if (value > 10000) {
-                errorMessage = 'Số lượng tồn kho không được vượt quá 10,000';
+                errorMessage = 'Tồn kho không được để trống và không được âm';
             }
             break;
     }
@@ -556,56 +539,41 @@ function validateVariantField(index, field, value) {
 }
 
 
-function isDuplicateSKU(sku, currentIndex) {
-    return generatedVariants.some((variant, index) => 
-        index !== currentIndex && variant.sku === sku
-    );
-}
-
-
-function isDuplicateBarcode(barcode, currentIndex) {
-    return generatedVariants.some((variant, index) => 
-        index !== currentIndex && variant.barcode === barcode
-    );
-}
+// Các hàm kiểm tra trùng lặp đã được loại bỏ vì chỉ validate trống
 
 
 function validateAllVariants() {
     let hasErrors = false;
     let errorMessages = [];
     
-    
+    // Validate từng biến thể - chỉ kiểm tra trống các trường bắt buộc
     generatedVariants.forEach((variant, index) => {
-        
+        // Validate SKU - chỉ kiểm tra trống
         if (!variant.sku || variant.sku.trim() === '') {
             hasErrors = true;
             errorMessages.push(`Biến thể ${index + 1}: SKU không được để trống`);
-        } else if (isDuplicateSKU(variant.sku, index)) {
-            hasErrors = true;
-            errorMessages.push(`Biến thể ${index + 1}: SKU đã trùng lặp`);
         }
         
+        // Validate Barcode - chỉ kiểm tra trống
+        if (!variant.barcode || variant.barcode.trim() === '') {
+            hasErrors = true;
+            errorMessages.push(`Biến thể ${index + 1}: Barcode không được để trống`);
+        }
         
+        // Validate giá gốc - chỉ kiểm tra trống và > 0
         if (!variant.price || variant.price <= 0) {
             hasErrors = true;
-            errorMessages.push(`Biến thể ${index + 1}: Giá không hợp lệ`);
+            errorMessages.push(`Biến thể ${index + 1}: Giá gốc không được để trống và phải lớn hơn 0`);
         }
         
-        
-        if (variant.stock < 0) {
+        // Validate tồn kho - chỉ kiểm tra trống và >= 0
+        if (variant.stock === undefined || variant.stock === null || variant.stock < 0) {
             hasErrors = true;
-            errorMessages.push(`Biến thể ${index + 1}: Số lượng không hợp lệ`);
+            errorMessages.push(`Biến thể ${index + 1}: Tồn kho không được để trống và không được âm`);
         }
     });
     
-    
-    const advancedErrors = validateBusinessRules(generatedVariants);
-    if (advancedErrors.length > 0) {
-        hasErrors = true;
-        errorMessages.push(...advancedErrors);
-    }
-    
-    
+    // Hiển thị lỗi
     const modalErrorElement = document.getElementById('modal-variant-error');
     if (modalErrorElement) {
         if (hasErrors) {
@@ -620,43 +588,7 @@ function validateAllVariants() {
 }
 
 
-function validateBusinessRules(variants) {
-    const errors = [];
-    
-    if (variants.length === 0) return errors;
-    
-    // Debug logging
-    console.log('Variants for validation:', variants);
-    
-    const prices = variants.map(v => v.price);
-    console.log('Prices array:', prices);
-    
-    const avgPrice = prices.reduce((a, b) => a + b, 0) / prices.length;
-    console.log('Average price:', avgPrice);
-    
-    variants.forEach((variant, index) => {
-        console.log(`Variant ${index + 1}:`, variant);
-        console.log(`Variant price:`, variant.price, 'Type:', typeof variant.price);
-        console.log(`Average price:`, avgPrice, 'Type:', typeof avgPrice);
-        
-        if (variant.price > avgPrice * 1.5) {
-            errors.push(`Biến thể ${index + 1}: Giá cao hơn 50% so với trung bình (${formatCurrency(variant.price)} vs ${formatCurrency(avgPrice)})`);
-        }
-        
-        if (variant.price < avgPrice * 0.5) {
-            errors.push(`Biến thể ${index + 1}: Giá thấp hơn 50% so với trung bình (${formatCurrency(variant.price)} vs ${formatCurrency(avgPrice)})`);
-        }
-    });
-    
-    // Debug logging
-    console.log('Validation errors:', errors);
-    
-    if (variants.length > 50) {
-        errors.push('Cảnh báo: Số lượng biến thể quá lớn (>50) có thể ảnh hưởng đến hiệu suất');
-    }
-    
-    return errors;
-}
+// Hàm validateBusinessRules đã được loại bỏ vì chỉ validate trống các trường bắt buộc
 
 
 function formatCurrency(amount) {

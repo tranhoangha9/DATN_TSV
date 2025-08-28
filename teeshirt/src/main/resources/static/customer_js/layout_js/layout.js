@@ -132,7 +132,7 @@ function renderCartOffcanvas(cart) {
     cart.forEach(item => {
         html += `
         <li class="list-group-item d-flex align-items-center">
-            <img src="${item.img || '/images/product-03.jpg'}" style="width:50px;height:50px;object-fit:cover;" class="me-2 rounded">
+            <img src="${item.imageUrl || item.productImageUrl || '/images/product-03.jpg'}" style="width:50px;height:50px;object-fit:cover;" class="me-2 rounded">
             <div class="flex-grow-1">
                 <div><strong>${item.name || ''}</strong></div>
                 <div class="small text-muted">

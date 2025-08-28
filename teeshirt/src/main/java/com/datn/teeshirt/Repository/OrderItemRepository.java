@@ -20,13 +20,13 @@ public interface OrderItemRepository extends JpaRepository<OrderItem, Long> {
     
     @Query("SELECT COALESCE(SUM(oi.quantity), 0) FROM OrderItem oi " +
            "WHERE oi.order.createdAt BETWEEN :startDate AND :endDate " +
-           "AND oi.order.status IN ('confirmed', 'preparing', 'shipping', 'delivered') " +
+           "AND oi.order.status = 'delivered' " +
            "AND oi.order.status NOT IN ('cancelled', 'returned')")
     Long countProductsSold(@Param("startDate") LocalDateTime startDate, @Param("endDate") LocalDateTime endDate);
     
     @Query("SELECT COALESCE(SUM(oi.quantity), 0) FROM OrderItem oi " +
            "WHERE oi.order.createdAt BETWEEN :startDate AND :endDate " +
-           "AND oi.order.status IN ('confirmed', 'preparing', 'shipping', 'delivered') " +
+           "AND oi.order.status = 'delivered' " +
            "AND oi.order.status NOT IN ('cancelled', 'returned')")
     Long countProductsSoldByDateRange(@Param("startDate") LocalDateTime startDate, @Param("endDate") LocalDateTime endDate);
     
@@ -35,7 +35,7 @@ public interface OrderItemRepository extends JpaRepository<OrderItem, Long> {
            "JOIN oi.variant v " +
            "JOIN v.product p " +
            "WHERE oi.order.createdAt BETWEEN :startDate AND :endDate " +
-           "AND oi.order.status IN ('confirmed', 'preparing', 'shipping', 'delivered') " +
+           "AND oi.order.status = 'delivered' " +
            "AND oi.order.status NOT IN ('cancelled', 'returned') " +
            "GROUP BY p.productId, p.name " +
            "ORDER BY totalSold DESC " +

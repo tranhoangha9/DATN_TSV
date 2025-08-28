@@ -706,7 +706,7 @@ function showInvoice(order) {
 <div class="invoice-info">
   <p>HÓA ĐƠN BÁN HÀNG</p>
   <p>Mã hóa đơn: ${
-    order.orderCode || "HD" + (order.orderId || Date.now().toString().slice(-6))
+    order.orderCode || (order.orderId || Date.now().toString().slice(-6))
   }</p>
   <p>Ngày: ${dateStr}</p>
   <p>Nhân viên: ${
@@ -847,7 +847,7 @@ async function exportToPDFSafe() {
             employeeSelect.options[employeeSelect.selectedIndex]?.text || "---";
 
           const orderData = {
-          orderCode: "HD" + Date.now().toString().slice(-6), 
+          orderCode: Date.now().toString().slice(-6), 
             employeeName: employeeName,
             customer: null,
             items: [],
@@ -970,7 +970,7 @@ function exportToPDFWithFont(fontName = "times") {
     doc.text("HOA DON BAN HANG", 15, y);
     y += 7;
     
-    let orderCode = "HD" + Date.now().toString().slice(-6);
+    let orderCode = Date.now().toString().slice(-6);
     const modalContent = document.getElementById("invoiceModalContent");
     if (modalContent) {
       const generalInfo = modalContent.querySelector(".invoice-info");
@@ -1272,7 +1272,7 @@ function exportToPDFFromDataWithFont(orderData, fontName = "times") {
     doc.text("HOA DON BAN HANG", 14, y);
     y += 7;
     const finalOrderCode =
-      orderData.orderCode || "HD" + Date.now().toString().slice(-6);
+      orderData.orderCode || Date.now().toString().slice(-6);
     console.log(
       "Using order code in exportToPDFFromDataWithFont:",
       finalOrderCode
@@ -1617,7 +1617,7 @@ function renderCart() {
               <td>
                   <div class="d-flex align-items-center">
                   <img src="${
-                    item.imageUrl || "https://via.placeholder.com/40"
+                    item.imageUrl || item.productImageUrl || "https://via.placeholder.com/40"
                   }" alt="img" style="width:40px;height:40px;object-fit:cover;border-radius:6px;margin-right:8px;">
                       <div>
                           <div class="fw-semibold">${item.name}</div>
@@ -1876,7 +1876,8 @@ function addVariantToCart(variant) {
       color: variant.colorName,
       size: variant.sizeName,
       quantityInStock: variant.quantityInStock,
-      imageUrl: "https://via.placeholder.com/40", 
+      imageUrl: variant.images && variant.images.length > 0 ? variant.images[0].imageUrl : 
+                (variant.productImages && variant.productImages.length > 0 ? variant.productImages[0].imageUrl : "https://via.placeholder.com/40"),
       type: "variant",
     });
   }
@@ -1959,10 +1960,21 @@ function renderProductList(products) {
     let minDiscountPrice = null;
     let hasDiscount = false;
     let minPrice = product.basePrice;
+    let maxPrice = product.basePrice;
 
     if (product.variants && Array.isArray(product.variants)) {
       product.variants.forEach((variant) => {
         productQuantity += variant.quantityInStock;
+        
+        // Tìm giá thấp nhất và cao nhất
+        if (variant.price < minPrice) {
+          minPrice = variant.price;
+        }
+        if (variant.price > maxPrice) {
+          maxPrice = variant.price;
+        }
+        
+        // Kiểm tra giá khuyến mãi
         if (variant.discountPrice && variant.discountPrice < variant.price) {
           hasDiscount = true;
           if (
@@ -1971,9 +1983,6 @@ function renderProductList(products) {
           ) {
             minDiscountPrice = variant.discountPrice;
           }
-        }
-        if (variant.price < minPrice) {
-          minPrice = variant.price;
         }
       });
     }
@@ -2003,17 +2012,38 @@ function renderProductList(products) {
           <div class="product-price">
             ${
               hasDiscount
-                ? `<span class="original-price">${minPrice.toLocaleString()}đ</span>
-                 <span class="discount-price">${minDiscountPrice.toLocaleString()}đ</span>`
-                : `<span class="regular-price">${minPrice.toLocaleString()}đ</span>`
+                ? `<div class="price-container">
+                     <div class="price-main">
+                       <span class="discount-price">Từ ${formatCurrency(minDiscountPrice)}</span>
+                       <span class="discount-badge">Giảm giá</span>
+                     </div>
+                     <div class="price-original">
+                       <span class="original-price">Giá gốc: ${formatCurrency(minPrice)} - ${formatCurrency(maxPrice)}</span>
+                     </div>
+                   </div>`
+                : minPrice !== maxPrice
+                ? `<div class="price-container">
+                     <span class="price-range">${formatCurrency(minPrice)} - ${formatCurrency(maxPrice)}</span>
+                   </div>`
+                : `<div class="price-container">
+                     <span class="regular-price">${formatCurrency(minPrice)}</span>
+                   </div>`
             }
-    </div>
+          </div>
           <div class="product-stock ${
             isOutOfStock ? "text-danger fw-bold" : ""
           }">
-            Tổng tồn kho: ${productQuantity || 0} ${
-      isOutOfStock ? "(Hết hàng)" : ""
-    }
+            <div class="stock-info">
+              <span class="stock-quantity">Tổng tồn kho: ${productQuantity || 0}</span>
+              ${
+                product.variants && product.variants.length > 1
+                  ? `<span class="variant-count">(${product.variants.length} biến thể)</span>`
+                  : ""
+              }
+            </div>
+            ${
+              isOutOfStock ? "<span class='out-of-stock-text'>(Hết hàng)</span>" : ""
+            }
           </div>
         </div>
         <div class="product-actions">
@@ -2439,10 +2469,12 @@ async function showVietQRModal() {
     return;
   }
 
-  const totalAmount = currentCart.items.reduce(
+  // Tính tổng tiền cuối cùng sau khi áp dụng mã giảm giá
+  const subtotal = currentCart.items.reduce(
     (sum, item) => sum + item.price * item.quantity,
     0
   );
+  const finalAmount = Math.max(0, subtotal - discountAmount);
   const orderInfo = `Thanh toan don hang #${activeOrder}`;
 
   try {
@@ -2453,7 +2485,7 @@ async function showVietQRModal() {
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        amount: totalAmount,
+        amount: finalAmount, // Sử dụng tổng tiền cuối cùng thay vì tạm tính
         orderInfo: orderInfo,
       }),
     });
@@ -2474,8 +2506,10 @@ async function showVietQRModal() {
       document.getElementById("accountName").textContent = data.accountName;
       document.getElementById("bankName").textContent =
         data.bankName || "MB Bank";
+      // Hiển thị số tiền cuối cùng sau khi áp dụng mã giảm giá
       document.getElementById("qrAmount").textContent =
-        data.amount.toLocaleString() + " VNĐ";
+        finalAmount.toLocaleString() + " VNĐ";
+
 
       
       window.currentVietQRData = data;

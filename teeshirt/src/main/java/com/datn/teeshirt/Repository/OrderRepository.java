@@ -71,21 +71,25 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
     
     @Query("SELECT COALESCE(SUM(o.finalAmount), 0) FROM Order o " +
            "WHERE o.createdAt BETWEEN :startDate AND :endDate " +
-           "AND o.status IN ('pending', 'confirmed', 'processing', 'shipping', 'completed', 'delivered') " +
-           "AND o.status NOT IN ('cancelled', 'refunded')")
+           "AND o.status = 'delivered' " +
+           "AND o.status NOT IN ('cancelled', 'returned')")
     BigDecimal calculateTotalRevenue(@Param("startDate") LocalDateTime startDate, @Param("endDate") LocalDateTime endDate);
     
     @Query("SELECT COALESCE(SUM(o.finalAmount), 0) FROM Order o " +
            "WHERE o.orderType = :orderType " +
            "AND o.createdAt BETWEEN :startDate AND :endDate " +
-           "AND o.status IN ('pending', 'confirmed', 'processing', 'shipping', 'completed', 'delivered') " +
-           "AND o.status NOT IN ('cancelled', 'refunded')")
+           "AND o.status = 'delivered' " +
+           "AND o.status NOT IN ('cancelled', 'returned')")
     BigDecimal calculateRevenueByType(@Param("orderType") String orderType, @Param("startDate") LocalDateTime startDate, @Param("endDate") LocalDateTime endDate);
     
-    @Query("SELECT COUNT(o) FROM Order o WHERE o.createdAt BETWEEN :startDate AND :endDate")
+    @Query("SELECT COUNT(o) FROM Order o WHERE o.createdAt BETWEEN :startDate AND :endDate " +
+           "AND o.status = 'delivered' " +
+           "AND o.status NOT IN ('cancelled', 'returned')")
     Long countByDateRange(@Param("startDate") LocalDateTime startDate, @Param("endDate") LocalDateTime endDate);
     
-    @Query("SELECT COUNT(o) FROM Order o WHERE o.orderType = :orderType AND o.createdAt BETWEEN :startDate AND :endDate")
+    @Query("SELECT COUNT(o) FROM Order o WHERE o.orderType = :orderType AND o.createdAt BETWEEN :startDate AND :endDate " +
+           "AND o.status = 'delivered' " +
+           "AND o.status NOT IN ('cancelled', 'returned')")
     Long countByTypeAndDateRange(@Param("orderType") String orderType, @Param("startDate") LocalDateTime startDate, @Param("endDate") LocalDateTime endDate);
     
     @Query("SELECT COUNT(o) FROM Order o WHERE o.status = :status AND o.createdAt BETWEEN :startDate AND :endDate")
@@ -103,7 +107,8 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
     
     @Query("SELECT o.status as status, COALESCE(SUM(o.finalAmount), 0) as revenue FROM Order o " +
            "WHERE o.createdAt BETWEEN :startDate AND :endDate " +
-           "AND o.status IN ('confirmed', 'processing', 'shipping', 'completed') " +
+           "AND o.status = 'delivered' " +
+           "AND o.status NOT IN ('cancelled', 'returned') " +
            "GROUP BY o.status")
     List<Object[]> getRevenueByStatus(@Param("startDate") LocalDateTime startDate, @Param("endDate") LocalDateTime endDate);
     

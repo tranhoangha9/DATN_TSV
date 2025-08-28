@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chatbot Widget</title>
+</head>
+<body>
+    <!-- Chatbot Widget -->
+    <div id="chatbot-widget" class="chatbot-widget">
+        <!-- Chat Button -->
+        <div id="chatbot-button" class="chatbot-button" onclick="toggleChatbot()">
+            <div class="chatbot-icon">
+                <i class="fas fa-comments"></i>
+            </div>
+            <div class="chatbot-label">Trợ lý AI</div>
+            <div id="chatbot-notification" class="chatbot-notification" style="display: none;">
+                <span class="notification-dot"></span>
+            </div>
+        </div>
+        
+        <!-- Chat Window -->
+        <div id="chatbot-window" class="chatbot-window" style="display: none;">
+            <!-- Header -->
+            <div class="chatbot-header">
+                <div class="chatbot-header-info">
+                    <div class="chatbot-avatar">
+                        <i class="fas fa-robot"></i>
+                    </div>
+                    <div class="chatbot-title">
+                        <h4>TeeShirt Vibe AI</h4>
+                        <small>Trợ lý thông minh</small>
+                    </div>
+                </div>
+                <div class="chatbot-header-actions">
+                    <button class="btn-help" onclick="showHelp()" title="Trợ giúp">
+                        <i class="fas fa-question-circle"></i>
+                    </button>
+                    <button class="btn-close" onclick="toggleChatbot()" title="Đóng">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+            </div>
+            
+            <!-- Messages Container -->
+            <div id="chatbot-messages" class="chatbot-messages">
+                <!-- Welcome message will be loaded here -->
+            </div>
+            
+            <!-- Input Area -->
+            <div class="chatbot-input-area">
+                <div class="chatbot-input-wrapper">
+                    <input type="text" id="chatbot-input" class="chatbot-input" 
+                           placeholder="Nhập câu hỏi của bạn..." 
+                           onkeypress="handleChatbotKeyPress(event)">
+                    <button id="chatbot-send" class="chatbot-send-btn" onclick="sendMessage()">
+                        <i class="fas fa-paper-plane"></i>
+                    </button>
+                </div>
+                
+                <!-- Quick Actions -->
+                <div id="chatbot-quick-actions" class="chatbot-quick-actions">
+                    <!-- Quick action buttons will be loaded here -->
+                </div>
+            </div>
+            
+            <!-- Footer -->
+            <div class="chatbot-footer">
+                <small>Powered by TeeShirt Vibe AI</small>
+                <button class="btn-human-support" onclick="requestHumanSupport()">
+                    <i class="fas fa-user"></i> Nhân viên
+                </button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Loading Overlay -->
+    <div id="chatbot-loading" class="chatbot-loading" style="display: none;">
+        <div class="loading-spinner">
+            <div class="spinner"></div>
+            <p>Đang xử lý...</p>
+        </div>
+    </div>
+    
+    <!-- Error Modal -->
+    <div id="chatbot-error-modal" class="chatbot-error-modal" style="display: none;">
+        <div class="error-modal-content">
+            <div class="error-modal-header">
+                <h5>❌ Có lỗi xảy ra</h5>
+                <button class="btn-close" onclick="closeErrorModal()">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="error-modal-body">
+                <p id="error-message">Đã xảy ra lỗi không mong muốn.</p>
+            </div>
+            <div class="error-modal-footer">
+                <button class="btn-retry" onclick="retryLastAction()">Thử lại</button>
+                <button class="btn-close" onclick="closeErrorModal()">Đóng</button>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

@@ -485,7 +485,7 @@
             html += `<tr>
             <td><input type="checkbox" class="item-checkbox" data-index="${idx}" onchange="updateSelectedItems()"></td>
             <td><img src="${
-              item.imageUrl || "/images/product-03.jpg"
+              item.imageUrl || item.productImageUrl || "/images/product-03.jpg"
             }" style="width:70px;"></td>
             <td><span class="badge bg-secondary">${
               item.sku || "N/A"

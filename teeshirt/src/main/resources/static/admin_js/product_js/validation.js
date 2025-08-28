@@ -29,6 +29,9 @@ class Validator {
         if (!basePrice || parseFloat(basePrice) <= 0) {
             this.addError('product-price', 'Giá sản phẩm phải lớn hơn 0');
             isValid = false;
+        } else if (parseFloat(basePrice) > 999999999) {
+            this.addError('product-price', 'Giá sản phẩm không được vượt quá 999,999,999 VNĐ');
+            isValid = false;
         }
 
         
@@ -59,30 +62,25 @@ class Validator {
         
         let isValid = true;
 
+        // Chỉ kiểm tra trống các trường bắt buộc
         
-        if (!name || name.length < 3) {
-            this.addError('variantName', 'Tên biến thể phải có ít nhất 3 ký tự');
+        if (!name || name.trim() === '') {
+            this.addError('variantName', 'Tên biến thể không được để trống');
             isValid = false;
         }
 
-        
-        if (!sku || sku.length < 3) {
-            this.addError('variantSku', 'SKU phải có ít nhất 3 ký tự');
-            isValid = false;
-        } else if (!this.isValidSKU(sku)) {
-            this.addError('variantSku', 'SKU chỉ được chứa chữ cái, số và dấu gạch ngang');
+        if (!sku || sku.trim() === '') {
+            this.addError('variantSku', 'SKU không được để trống');
             isValid = false;
         }
 
-        
         if (!price || parseFloat(price) <= 0) {
-            this.addError('variantPrice', 'Giá biến thể phải lớn hơn 0');
+            this.addError('variantPrice', 'Giá gốc không được để trống và phải lớn hơn 0');
             isValid = false;
         }
 
-        
-        if (!quantity || parseInt(quantity) < 0) {
-            this.addError('variantQuantity', 'Số lượng tồn kho không được âm');
+        if (quantity === undefined || quantity === null || parseInt(quantity) < 0) {
+            this.addError('variantQuantity', 'Tồn kho không được để trống và không được âm');
             isValid = false;
         }
 
@@ -100,46 +98,27 @@ class Validator {
         }
 
         let isValid = true;
-        const skuSet = new Set();
-        const barcodeSet = new Set();
 
         variants.forEach((variant, index) => {
+            // Chỉ kiểm tra trống các trường bắt buộc
             
             if (!variant.sku || variant.sku.trim() === '') {
                 this.addVariantError(index, 'sku', 'SKU không được để trống');
                 isValid = false;
-            } else if (!this.isValidSKU(variant.sku)) {
-                this.addVariantError(index, 'sku', 'SKU chỉ được chứa chữ cái, số và dấu gạch ngang');
-                isValid = false;
-            } else if (skuSet.has(variant.sku)) {
-                this.addVariantError(index, 'sku', 'SKU bị trùng lặp');
-                isValid = false;
-            } else {
-                skuSet.add(variant.sku);
             }
 
-            
-            if (variant.barcode && variant.barcode.trim() !== '') {
-                if (!this.isValidBarcode(variant.barcode)) {
-                    this.addVariantError(index, 'barcode', 'Barcode chỉ được chứa chữ cái và số');
-                    isValid = false;
-                } else if (barcodeSet.has(variant.barcode)) {
-                    this.addVariantError(index, 'barcode', 'Barcode bị trùng lặp');
-                    isValid = false;
-                } else {
-                    barcodeSet.add(variant.barcode);
-                }
+            if (!variant.barcode || variant.barcode.trim() === '') {
+                this.addVariantError(index, 'barcode', 'Barcode không được để trống');
+                isValid = false;
             }
 
-            
             if (!variant.price || parseFloat(variant.price) <= 0) {
-                this.addVariantError(index, 'price', 'Giá phải lớn hơn 0');
+                this.addVariantError(index, 'price', 'Giá gốc không được để trống và phải lớn hơn 0');
                 isValid = false;
             }
 
-            
-            if (!variant.stock || parseInt(variant.stock) < 0) {
-                this.addVariantError(index, 'stock', 'Số lượng không được âm');
+            if (variant.stock === undefined || variant.stock === null || parseInt(variant.stock) < 0) {
+                this.addVariantError(index, 'stock', 'Tồn kho không được để trống và không được âm');
                 isValid = false;
             }
 
@@ -360,22 +339,25 @@ class Validator {
 
         const value = field.value?.trim();
         
-        
+        // Xóa lỗi cũ
         field.classList.remove('is-invalid');
         const feedback = field.parentNode.querySelector('.invalid-feedback');
         if (feedback) {
             feedback.style.display = 'none';
         }
 
-        
+        // Validate từng trường
         switch (fieldId) {
             case 'product-name':
                 if (!value || value.length < 3) {
                     this.showFieldError(fieldId, 'Tên sản phẩm phải có ít nhất 3 ký tự');
+                } else if (value.length > 100) {
+                    this.showFieldError(fieldId, 'Tên sản phẩm không được vượt quá 100 ký tự');
                 }
                 break;
                 
             case 'product-price':
+            case 'product-base-price':
                 if (!value || parseFloat(value) <= 0) {
                     this.showFieldError(fieldId, 'Giá sản phẩm phải lớn hơn 0');
                 }
@@ -384,8 +366,10 @@ class Validator {
             case 'variantSku':
                 if (!value || value.length < 3) {
                     this.showFieldError(fieldId, 'SKU phải có ít nhất 3 ký tự');
+                } else if (value.length > 50) {
+                    this.showFieldError(fieldId, 'SKU không được vượt quá 50 ký tự');
                 } else if (!this.isValidSKU(value)) {
-                    this.showFieldError(fieldId, 'SKU chỉ được chứa chữ cái, số và dấu gạch ngang');
+                    this.showFieldError(fieldId, 'SKU chỉ được chứa chữ hoa, số và dấu gạch ngang');
                 }
                 break;
                 
@@ -394,16 +378,40 @@ class Validator {
                     this.showFieldError(fieldId, 'Giá biến thể phải lớn hơn 0');
                 }
                 break;
+                
+            case 'variantStock':
+            case 'variant-quantity':
+                if (!value || parseInt(value) < 0) {
+                    this.showFieldError(fieldId, 'Số lượng tồn kho không được âm');
+                } else if (parseInt(value) > 10000) {
+                    this.showFieldError(fieldId, 'Số lượng tồn kho không được vượt quá 10,000');
+                }
+                break;
+                
+            case 'product-description':
+                if (value && value.length > 2000) {
+                    this.showFieldError(fieldId, 'Mô tả sản phẩm không được vượt quá 2000 ký tự');
+                }
+                break;
+                
+            case 'product-short-description':
+                if (value && value.length > 500) {
+                    this.showFieldError(fieldId, 'Mô tả ngắn không được vượt quá 500 ký tự');
+                }
+                break;
         }
     }
 
     
     formatPrice(input) {
         let value = input.value.replace(/[^\d]/g, '');
-        if (value) {
-            value = parseInt(value).toLocaleString('vi-VN');
-            input.value = value;
+        
+        // Ngăn chặn giá âm
+        if (parseFloat(value) < 0) {
+            value = '0';
         }
+        
+        input.value = value;
     }
 
     

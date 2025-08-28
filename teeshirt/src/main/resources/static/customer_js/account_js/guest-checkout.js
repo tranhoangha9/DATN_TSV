@@ -38,7 +38,7 @@ function renderCartItems() {
             <div class="cart-item">
                 <div class="row align-items-center">
                     <div class="col-md-2">
-                        <img src="${item.imageUrl || '/images/product-03.jpg'}" alt="${item.productName}" class="product-image">
+                        <img src="${item.imageUrl || item.productImageUrl || '/images/product-03.jpg'}" alt="${item.productName}" class="product-image">
                     </div>
                     <div class="col-md-4">
                         <h6 class="mb-1">${item.productName}</h6>

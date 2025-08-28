@@ -131,7 +131,7 @@ async function renderCartOffcanvas() {
             <div class="cart-item p-3 border-bottom" data-variant-id="${item.variantId}">
                 <div class="d-flex align-items-start">
                     <div class="cart-item-image me-3">
-                        <img src="${item.img || '/images/product-03.jpg'}" 
+                        <img src="${item.imageUrl || item.productImageUrl || '/images/product-03.jpg'}" 
                              alt="${item.productName || 'Product'}" 
                              class="rounded shadow-sm" 
                              style="width: 70px; height: 70px; object-fit: cover;">

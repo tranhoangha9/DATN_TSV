@@ -35,4 +35,7 @@ public interface PromotionCategoryRepository extends JpaRepository<PromotionCate
     
     // Kiểm tra xem có promotion nào đang áp dụng cho category này không
     boolean existsByCategory_CategoryId(Long categoryId);
+    
+    // Tìm tất cả promotion categories theo danh sách category IDs
+    List<PromotionCategory> findByCategory_CategoryIdIn(List<Long> categoryIds);
 }

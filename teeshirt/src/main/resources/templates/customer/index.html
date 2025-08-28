@@ -71,19 +71,22 @@
                                     <a th:href="@{|/product/detail/${product.productId}|}"
                                         class="stext-104 cl4 hov-cl1 trans-04 js-name-b2 p-b-6"
                                         th:text="${product.name}"></a>
+                                    <!-- Kiểm tra có promotion không -->
                                     <span class="stext-105 cl3"
-                                        th:if="${product.finalPrice != null and product.finalPrice < product.basePrice}"
+                                        th:if="${product.variants != null and #lists.size(product.variants) > 0 and product.variants[0].discountPrice != null and product.variants[0].discountPrice < product.variants[0].price}"
                                         style="color: red; font-weight: bold;"
-                                        th:text="${#numbers.formatDecimal(product.finalPrice, 0, 'COMMA', 0, 'POINT') + ' VNĐ'}">Giá
+                                        th:text="${#numbers.formatDecimal(product.variants[0].discountPrice, 0, 'COMMA', 0, 'POINT') + ' VNĐ'}">Giá
                                         sau giảm</span>
+                                    <!-- Nếu không có promotion, hiển thị giá gốc -->
                                     <span class="stext-105 cl3"
-                                        th:if="${product.finalPrice == null or product.finalPrice >= product.basePrice}"
+                                        th:if="${product.variants == null or #lists.size(product.variants) == 0 or product.variants[0].discountPrice == null or product.variants[0].discountPrice >= product.variants[0].price}"
                                         th:text="${#numbers.formatDecimal(product.basePrice, 0, 'COMMA', 0, 'POINT') + ' VNĐ'}">Giá
                                         sản phẩm</span>
+                                    <!-- Hiển thị giá gốc khi có giảm giá -->
                                     <span class="stext-105 cl3 text-decoration-line-through ms-2"
-                                        th:if="${product.finalPrice != null and product.finalPrice < product.basePrice}"
+                                        th:if="${product.variants != null and #lists.size(product.variants) > 0 and product.variants[0].discountPrice != null and product.variants[0].discountPrice < product.variants[0].price}"
                                         style="color: #888;"
-                                        th:text="${#numbers.formatDecimal(product.basePrice, 0, 'COMMA', 0, 'POINT') + ' VNĐ'}">Giá
+                                        th:text="${#numbers.formatDecimal(product.variants[0].price, 0, 'COMMA', 0, 'POINT') + ' VNĐ'}">Giá
                                         gốc</span>
                                     <span class="stext-105 cl3"
                                         th:if="${product.variants == null or #lists.size(product.variants) == 0}">
@@ -148,7 +151,8 @@
                 </div>
             </section>
             <section class="discount-product">
-                <h2 class="text-left discount-product-header">Sản phẩm khuyến mãi</h2>
+                <h2 th:if="${listDiscountProducts != null and #lists.size(listDiscountProducts) > 0}"
+                    class="text-left discount-product-header">Sản phẩm khuyến mãi</h2>
                 <div class="row row-cols-4 g-5">
                     <th:block th:each="product : ${listDiscountProducts}">
                         <!-- Sản phẩm -->
@@ -163,19 +167,22 @@
                                     <a th:href="@{|/product/detail/${product.productId}|}"
                                         class="stext-104 cl4 hov-cl1 trans-04 js-name-b2 p-b-6"
                                         th:text="${product.name}"></a>
+                                    <!-- Kiểm tra có promotion không -->
                                     <span class="stext-105 cl3"
-                                        th:if="${product.finalPrice != null and product.finalPrice < product.basePrice}"
+                                        th:if="${product.variants != null and #lists.size(product.variants) > 0 and product.variants[0].discountPrice != null and product.variants[0].discountPrice < product.variants[0].price}"
                                         style="color: red; font-weight: bold;"
-                                        th:text="${#numbers.formatDecimal(product.finalPrice, 0, 'COMMA', 0, 'POINT') + ' VNĐ'}">Giá
+                                        th:text="${#numbers.formatDecimal(product.variants[0].discountPrice, 0, 'COMMA', 0, 'POINT') + ' VNĐ'}">Giá
                                         sau giảm</span>
+                                    <!-- Nếu không có promotion, hiển thị giá gốc -->
                                     <span class="stext-105 cl3"
-                                        th:if="${product.finalPrice == null or product.finalPrice >= product.basePrice}"
+                                        th:if="${product.variants == null or #lists.size(product.variants) == 0 or product.variants[0].discountPrice == null or product.variants[0].discountPrice >= product.variants[0].price}"
                                         th:text="${#numbers.formatDecimal(product.basePrice, 0, 'COMMA', 0, 'POINT') + ' VNĐ'}">Giá
                                         sản phẩm</span>
+                                    <!-- Hiển thị giá gốc khi có giảm giá -->
                                     <span class="stext-105 cl3 text-decoration-line-through ms-2"
-                                        th:if="${product.finalPrice != null and product.finalPrice < product.basePrice}"
+                                        th:if="${product.variants != null and #lists.size(product.variants) > 0 and product.variants[0].discountPrice != null and product.variants[0].discountPrice < product.variants[0].price}"
                                         style="color: #888;"
-                                        th:text="${#numbers.formatDecimal(product.basePrice, 0, 'COMMA', 0, 'POINT') + ' VNĐ'}">Giá
+                                        th:text="${#numbers.formatDecimal(product.variants[0].price, 0, 'COMMA', 0, 'POINT') + ' VNĐ'}">Giá
                                         gốc</span>
                                     <span class="stext-105 cl3"
                                         th:if="${product.variants == null or #lists.size(product.variants) == 0}">

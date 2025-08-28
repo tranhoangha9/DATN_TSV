@@ -5,6 +5,10 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.ArrayList;
+import java.io.IOException;
+import java.util.UUID;
+import com.cloudinary.Cloudinary;
+import com.cloudinary.utils.ObjectUtils;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -59,6 +63,12 @@ public class ReturnRequestService {
     private OrderItemRepository orderItemRepository;
     @Autowired
     private ProductVariantRepository productVariantRepository;
+    
+    @Autowired
+    private OrderService orderService;
+    
+    @Autowired
+    private Cloudinary cloudinary;
 
 
 
@@ -196,16 +206,28 @@ public class ReturnRequestService {
             dto.setReturnType(returnType);
             
             if (images != null && !images.isEmpty()) {
-
-                StringBuilder sb = new StringBuilder();
-                for (MultipartFile file : images) {
-                    String fileName = file.getOriginalFilename();
-
-                    sb.append("/images/return/").append(fileName).append(",");
+                try {
+                    StringBuilder sb = new StringBuilder();
+                    for (MultipartFile file : images) {
+                        if (!file.isEmpty()) {
+                            // Upload lên Cloudinary
+                            String publicId = "return_requests/" + UUID.randomUUID().toString();
+                            var uploadResult = cloudinary.uploader().upload(file.getBytes(), 
+                                ObjectUtils.asMap("public_id", publicId, "folder", "return_requests"));
+                            
+                            // Lấy URL từ Cloudinary
+                            String imageUrl = (String) uploadResult.get("secure_url");
+                            sb.append(imageUrl).append(",");
+                        }
+                    }
+                    if (sb.length() > 0) {
+                        sb.setLength(sb.length() - 1);
+                        dto.setReturnImages(sb.toString());
+                    }
+                } catch (IOException e) {
+                    e.printStackTrace();
+                    return "Lỗi khi upload hình ảnh: " + e.getMessage();
                 }
-                if (sb.length() > 0)
-                    sb.setLength(sb.length() - 1);
-                dto.setReturnImages(sb.toString());
             }
             
             
@@ -657,8 +679,15 @@ public class ReturnRequestService {
             
             
             Order order = returnRequest.getOrder();
-            order.setStatus("returned");
-            orderRepository.save(order);
+            
+            // Cập nhật trạng thái đơn hàng thành "returned" và thêm vào order-status
+            orderService.updateOrderStatus(
+                order.getOrderId(), 
+                "returned", 
+                "Hoàn tất yêu cầu hoàn trả: " + (adminNote != null ? adminNote : ""), 
+                "admin", 
+                false
+            );
             
             
             for (ReturnRequestItem item : returnRequest.getReturnRequestItems()) {

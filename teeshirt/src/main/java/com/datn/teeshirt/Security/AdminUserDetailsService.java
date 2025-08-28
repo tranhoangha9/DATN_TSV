@@ -27,12 +27,18 @@ public class AdminUserDetailsService implements UserDetailsService {
             if (employeeOpt.isPresent()) {
                 Employee employee = employeeOpt.get();
                 String role = employee.getRole() ? "ROLE_ADMIN" : "ROLE_STAFF";
+                
+                // Tạo UserDetails với enabled = true để đảm bảo tài khoản có thể đăng nhập
                 return new User(
                         employee.getEmail(),
                         employee.getPassword(),
+                        true, // enabled
+                        true, // accountNonExpired
+                        true, // credentialsNonExpired
+                        true, // accountNonLocked
                         Collections.singletonList(new org.springframework.security.core.authority.SimpleGrantedAuthority(role)));
             }
-            throw new UsernameNotFoundException("Tài khoản không tồn tại: " + email);
+            throw new UsernameNotFoundException("Tài khoản không tồn tại hoặc đã bị khóa: " + email);
         } catch (Exception e) {
             if (e instanceof UsernameNotFoundException) {
                 throw e;

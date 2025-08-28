@@ -142,6 +142,8 @@ public class DashboardService {
 
 
     public Map<String, Object> getTopProducts(int limit) {
+        // Chỉ tính sản phẩm bán chạy từ đơn hàng đã giao thành công (delivered)
+        // Không tính sản phẩm từ đơn hàng đã hoàn trả (returned)
         LocalDateTime startDate = LocalDateTime.now().minusDays(30); 
         LocalDateTime endDate = LocalDateTime.now();
         List<Map<String, Object>> topProducts = orderItemRepository.findTopProducts(startDate, endDate, limit);

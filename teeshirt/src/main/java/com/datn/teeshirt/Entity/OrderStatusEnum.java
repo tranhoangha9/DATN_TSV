@@ -73,7 +73,7 @@ public enum OrderStatusEnum {
                 return newStatus == RETURNED;
                 
             case DELIVERED:
-                return newStatus == RETURN_REQUESTED;
+                return newStatus == RETURN_REQUESTED || newStatus == RETURNED;
                 
             case RETURN_REQUESTED:
                 return newStatus == RETURNED || newStatus == DELIVERED; 

@@ -19,17 +19,12 @@ public class AdminAuthService {
     // Không cần EmployeeService nữa để tránh circular dependency
 
     public EmployeeDTO login(AuthRequestDTO authRequestDTO) {
-        Employee employee = employeeRepository.findByEmail(authRequestDTO.getEmail())
-                .orElseThrow(() -> new UsernameNotFoundException("Tài khoản không tồn tại"));
+        Employee employee = employeeRepository.findByEmailAndStatusActive(authRequestDTO.getEmail())
+                .orElseThrow(() -> new UsernameNotFoundException("Tài khoản không tồn tại hoặc đã bị khóa"));
         
         // Kiểm tra mật khẩu
         if (!employee.getPassword().equals(authRequestDTO.getPassword())) {
             throw new BadCredentialsException("Email hoặc mật khẩu không đúng");
-        }
-        
-        // Kiểm tra trạng thái tài khoản trực tiếp từ entity
-        if (!"active".equals(employee.getStatus())) {
-            throw new RuntimeException("Tài khoản đã bị khóa hoặc không hoạt động. Vui lòng liên hệ quản trị viên.");
         }
         
         return EmployeeDTO.builder()

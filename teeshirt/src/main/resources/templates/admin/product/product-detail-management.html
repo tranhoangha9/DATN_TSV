@@ -407,9 +407,10 @@
                                                     <div class="form-group d-flex align-items-center">
                                                         <label for="product-description" class="form-label w-25">Giá cơ
                                                             bản</label>
-                                                        <input type="text" class="form-control" id="product-price"
+                                                        <input type="number" class="form-control" id="product-price"
                                                             name="basePrice" th:value="${product.basePrice}"
-                                                            placeholder="Nhập giá sản phẩm"></input>
+                                                            placeholder="Nhập giá sản phẩm" min="1" 
+                                                            step="1000">
                                                     </div>
                                                     <div class="form-group d-flex align-items-center mt-3">
                                                         <label for="product-status" class="form-label w-25">Trạng
@@ -737,7 +738,7 @@
                             <div class="row">
                                 <div class="col-md-6 mb-3">
                                     <div class="form-input">
-                                        <label for="variantName" class="form-label fw-medium">Họ và tên:</label>
+                                        <label for="variantName" class="form-label fw-medium">Tên biến thể:</label>
                                         <input type="text" class="form-control" id="variantName" />
                                     </div>
                                     <div class="form-input">
@@ -767,9 +768,10 @@
                                         <label for="variantPrice" class="form-label fw-medium">
                                             Giá gốc <span class="text-danger">*</span>
                                         </label>
-                                        <input type="number" class="form-control" id="variantPrice" required min="0"
-                                            step="1000" />
-                                        <div class="invalid-feedback">Vui lòng nhập giá gốc hợp lệ.</div>
+                                        <input type="number" class="form-control" id="variantPrice" required min="1"
+                                            step="100" 
+                                            placeholder="Nhập giá sản phẩm" />
+                                        <div class="invalid-feedback">Vui lòng nhập giá gốc hợp lệ (phải lớn hơn 0).</div>
                                     </div>
                                     <div class="form-input">
                                         <label for="variantDiscountPrice" class="form-label fw-medium">Giá khuyến
@@ -910,7 +912,7 @@
                             <div class="row">
                                 <div class="col-md-6 mb-3">
                                     <div class="form-input">
-                                        <label for="variantName2" class="form-label fw-medium">Họ và tên:</label>
+                                        <label for="variantName2" class="form-label fw-medium">Tên biến thể:</label>
                                         <input type="text" class="form-control" id="variantName2" />
                                     </div>
                                     <div class="form-input">
@@ -944,9 +946,10 @@
                                         <label for="variantPrice2" class="form-label fw-medium">
                                             Giá gốc <span class="text-danger">*</span>
                                         </label>
-                                        <input type="number" class="form-control" id="variantPrice2" required min="0"
-                                            step="1000" />
-                                        <div class="invalid-feedback">Vui lòng nhập giá gốc hợp lệ.</div>
+                                        <input type="number" class="form-control" id="variantPrice2" required min="1"
+                                            step="100" 
+                                            placeholder="Nhập giá sản phẩm" />
+                                        <div class="invalid-feedback">Vui lòng nhập giá gốc hợp lệ (phải lớn hơn 0).</div>
                                     </div>
                                     <div class="form-input">
                                         <label for="variantDiscountPrice2" class="form-label fw-medium">Giá khuyến

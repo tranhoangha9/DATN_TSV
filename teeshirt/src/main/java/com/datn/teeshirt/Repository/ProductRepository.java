@@ -42,7 +42,15 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
         List<Product> findLatestProducts(Pageable pageable);
 
         
-        @Query("SELECT p FROM Product p JOIN p.variants v WHERE v.discountPrice IS NOT NULL AND v.discountPrice < v.price AND p.status = true")
+        @Query("SELECT DISTINCT p FROM Product p " +
+               "JOIN p.variants v " +
+               "LEFT JOIN PromotionProduct pp ON pp.variant = v " +
+               "WHERE (pp.promotion IS NOT NULL AND pp.promotion.isActive = true " +
+               "       AND CURRENT_TIMESTAMP BETWEEN pp.promotion.startDate AND pp.promotion.endDate) " +
+               "   OR (v.discountPrice IS NOT NULL AND v.discountPrice < v.price " +
+               "       AND v.discountPriceStartAt IS NOT NULL AND v.discountPriceEndAt IS NOT NULL " +
+               "       AND CURRENT_TIMESTAMP BETWEEN v.discountPriceStartAt AND v.discountPriceEndAt) " +
+               "AND p.status = true")
         List<Product> findDiscountedProducts(Pageable pageable);
 
         @Query("SELECT DISTINCT p FROM Product p " +
@@ -118,4 +126,7 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
                "WHERE pc.category.categoryId = :categoryId " +
                "AND p.status = true")
         long countByCategoryId(@Param("categoryId") Long categoryId);
+        
+        // Tìm tất cả sản phẩm sử dụng một chất liệu cụ thể
+        List<Product> findByMaterial_MaterialId(Long materialId);
 }

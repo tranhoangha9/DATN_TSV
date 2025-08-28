@@ -5,20 +5,133 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Trang lỗi</title>
     <style>
-        body { font-family: Arial, sans-serif; background: #f8d7da; color: #721c24; text-align: center; padding: 50px; }
-        .error-container { background: #fff; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); display: inline-block; padding: 40px 60px; }
-        h1 { font-size: 48px; margin-bottom: 10px; }
-        h2 { font-size: 32px; margin-bottom: 10px; }
-        p { font-size: 20px; }
-        a { color: #721c24; text-decoration: underline; }
+        body { 
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #333; 
+            text-align: center; 
+            padding: 50px; 
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .error-container { 
+            background: #fff; 
+            border-radius: 16px; 
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2); 
+            display: inline-block; 
+            padding: 50px 70px; 
+            max-width: 500px;
+            position: relative;
+            overflow: hidden;
+        }
+        .error-container::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, #ff6b6b, #ee5a24, #ff9ff3);
+        }
+        .error-code { 
+            font-size: 72px; 
+            margin-bottom: 20px; 
+            font-weight: 900;
+            color: #ff6b6b;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.1);
+        }
+        .error-title { 
+            font-size: 28px; 
+            margin-bottom: 20px; 
+            color: #2c3e50;
+            font-weight: 600;
+        }
+        .error-message { 
+            font-size: 18px; 
+            color: #7f8c8d;
+            line-height: 1.6;
+            margin-bottom: 30px;
+        }
+        .error-actions {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            text-decoration: none;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: inline-block;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+        }
+        .btn-secondary {
+            background: #ecf0f1;
+            color: #2c3e50;
+        }
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+        .icon {
+            font-size: 24px;
+            margin-right: 8px;
+        }
+        @media (max-width: 600px) {
+            .error-container {
+                padding: 30px 20px;
+                margin: 20px;
+            }
+            .error-code {
+                font-size: 48px;
+            }
+            .error-title {
+                font-size: 24px;
+            }
+            .error-actions {
+                flex-direction: column;
+            }
+        }
     </style>
 </head>
 <body>
     <div class="error-container">
-        <h1 th:text="${errorCode}">Mã lỗi</h1>
-        <h2 th:text="${errorTitle}">Tiêu đề lỗi</h2>
-        <p th:text="${errorMessage}">Thông báo lỗi</p>
-        <p><a href="/">Quay về trang chủ</a></p>
+        <div class="error-code" th:text="${errorCode}">500</div>
+        <div class="error-title" th:text="${errorTitle}">Tiêu đề lỗi</div>
+        <div class="error-message" th:text="${errorMessage}">Thông báo lỗi</div>
+        
+        <div class="error-actions">
+            <!-- Nếu là lỗi admin, hiển thị nút quay về admin -->
+            <a th:if="${isAdminError}" href="/admin" class="btn btn-primary">
+                <span class="icon">🏠</span>Quay về Admin
+            </a>
+            
+            <!-- Nếu là lỗi 401 (chưa đăng nhập), hiển thị nút đăng nhập -->
+            <a th:if="${errorCode == 401 and isAdminError}" href="/admin/login" class="btn btn-primary">
+                <span class="icon">🔐</span>Đăng nhập
+            </a>
+            
+            <!-- Nếu là lỗi 403 (không có quyền), hiển thị nút quay về -->
+            <a th:if="${errorCode == 403 and isAdminError}" href="/admin/order/counter-sale" class="btn btn-primary">
+                <span class="icon">⬅️</span>Quay về Counter Sale
+            </a>
+            
+            <!-- Nút quay về trang chủ cho tất cả -->
+            <a href="/" class="btn btn-secondary">
+                <span class="icon">🏠</span>Trang chủ
+            </a>
+        </div>
     </div>
 </body>
 </html> 

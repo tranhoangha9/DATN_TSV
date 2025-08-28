@@ -172,6 +172,8 @@ async function loadRevenueChart(days) {
 
 async function loadTopProducts() {
     try {
+        // Lấy sản phẩm bán chạy từ đơn hàng đã giao thành công (delivered)
+        // Không tính sản phẩm từ đơn hàng đã hoàn trả (returned)
         const response = await fetch('/admin/api/dashboard/top-products?limit=5');
         const data = await response.json();
         

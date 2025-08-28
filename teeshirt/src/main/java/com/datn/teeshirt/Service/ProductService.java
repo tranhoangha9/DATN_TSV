@@ -34,6 +34,7 @@ import com.datn.teeshirt.Entity.OrderItem;
 import com.datn.teeshirt.Entity.ProductVariant;
 import com.datn.teeshirt.Entity.Promotion;
 import com.datn.teeshirt.Entity.PromotionProduct;
+import com.datn.teeshirt.Entity.PromotionCategory;
 import com.datn.teeshirt.Entity.ReturnRequest;
 import com.datn.teeshirt.Repository.CategoryRepository;
 import com.datn.teeshirt.Repository.ColorRepository;
@@ -45,8 +46,10 @@ import com.datn.teeshirt.Repository.ProductImageRepository;
 import com.datn.teeshirt.Repository.ProductRepository;
 import com.datn.teeshirt.Repository.ProductVariantRepository;
 import com.datn.teeshirt.Repository.PromotionProductRepository;
+import com.datn.teeshirt.Repository.PromotionCategoryRepository;
 import com.datn.teeshirt.Repository.SizeRepository;
 import com.datn.teeshirt.DTO.FrontendProductDTO;
+import com.datn.teeshirt.Utils.ValidationUtils;
 
 @Service
 public class ProductService {
@@ -70,6 +73,10 @@ public class ProductService {
     private CloudinaryService cloudinaryService;
     @Autowired
     private PromotionProductRepository promotionProductRepository;
+    @Autowired
+    private PromotionCategoryRepository promotionCategoryRepository;
+    @Autowired
+    private PromotionAutoApplyService promotionAutoApplyService;
     @Autowired
     private OrderItemRepository orderItemRepository;
     @Autowired
@@ -213,6 +220,9 @@ public class ProductService {
     
     @Transactional
     public ProductDTO createProduct(ProductDTO productDTO) {
+        // Validate dữ liệu trước khi tạo
+        validateProductData(productDTO);
+        
         Product product = new Product();
         product.setName(productDTO.getName());
         product.setDescription(productDTO.getDescription());
@@ -232,12 +242,23 @@ public class ProductService {
             productCategoryRepository.save(productCategory);
         }
 
+        // Tự động áp dụng promotion cho sản phẩm mới
+        try {
+            promotionAutoApplyService.autoApplyPromotionForNewProduct(saved);
+        } catch (Exception e) {
+            // Log lỗi nhưng không làm gián đoạn việc tạo sản phẩm
+            System.err.println("Lỗi khi tự động áp dụng promotion cho sản phẩm mới: " + e.getMessage());
+        }
+
         return toProductDTO(saved);
     }
 
     
     @Transactional
     public ProductDTO updateProduct(Long productId, ProductDTO productDTO) {
+        // Validate dữ liệu trước khi cập nhật
+        validateProductData(productDTO);
+        
         Product product = productRepository.findById(productId).orElseThrow();
         product.setName(productDTO.getName());
         product.setDescription(productDTO.getDescription());
@@ -265,6 +286,9 @@ public class ProductService {
     
     @Transactional
     public ProductVariantDTO addVariantToProduct(Long productId, ProductVariantDTO variantDTO) {
+        // Validate dữ liệu biến thể trước khi thêm
+        validateVariantData(variantDTO);
+        
         if (variantDTO.getColorId() != null && variantDTO.getSizeId() != null) {
             boolean exists = productVariantRepository
                     .existsByProduct_ProductIdAndColor_ColorIdAndSize_SizeIdAndDeletedAtIsNull(
@@ -303,40 +327,33 @@ public class ProductService {
             variant.setSize(sizeRepository.findById(variantDTO.getSizeId()).orElse(null));
         }
         ProductVariant saved = productVariantRepository.save(variant);
+        
+        // Tự động áp dụng promotion cho biến thể mới
+        try {
+            promotionAutoApplyService.autoApplyPromotionForNewVariant(saved);
+        } catch (Exception e) {
+            // Log lỗi nhưng không làm gián đoạn việc tạo biến thể
+            System.err.println("Lỗi khi tự động áp dụng promotion cho biến thể mới: " + e.getMessage());
+        }
+        
         return toProductVariantDTO(saved);
     }
 
     
     @Transactional
     public ProductVariantDTO updateVariant(Long variantId, ProductVariantDTO variantDTO) {
+        // Validate dữ liệu biến thể trước khi cập nhật
+        validateVariantData(variantDTO);
+        
         ProductVariant variant = productVariantRepository.findById(variantId).orElseThrow();
         variant.setName(variantDTO.getName());
         variant.setSku(variantDTO.getSku());
-        if (variantDTO.getBarcode() == null || variantDTO.getBarcode().isEmpty()) {
-            String barcode;
-            do {
-                barcode = generateBarcode();
-            } while (productVariantRepository.existsByBarcodeAndDeletedAtIsNull(barcode));
-            variant.setBarcode(barcode);
-        } else {
-            if (!variantDTO.getBarcode().equals(variant.getBarcode())
-                    && productVariantRepository.existsByBarcodeAndDeletedAtIsNull(variantDTO.getBarcode())) {
-                throw new RuntimeException("Barcode đã tồn tại!");
-            }
-            variant.setBarcode(variantDTO.getBarcode());
-        }
+        variant.setBarcode(variantDTO.getBarcode());
         variant.setPrice(variantDTO.getPrice());
-        variant.setDiscountPrice(variantDTO.getDiscountPrice());
-        variant.setDiscountPriceStartAt(variantDTO.getDiscountPriceStartAt());
-        variant.setDiscountPriceEndAt(variantDTO.getDiscountPriceEndAt());
         variant.setQuantityInStock(variantDTO.getQuantityInStock());
         variant.setIsActive(variantDTO.getIsActive());
-        if (variantDTO.getColorId() != null) {
-            variant.setColor(colorRepository.findById(variantDTO.getColorId()).orElse(null));
-        }
-        if (variantDTO.getSizeId() != null) {
-            variant.setSize(sizeRepository.findById(variantDTO.getSizeId()).orElse(null));
-        }
+        variant.setColor(colorRepository.findById(variantDTO.getColorId()).orElseThrow());
+        variant.setSize(sizeRepository.findById(variantDTO.getSizeId()).orElseThrow());
         ProductVariant saved = productVariantRepository.save(variant);
         return toProductVariantDTO(saved);
     }
@@ -573,6 +590,14 @@ public class ProductService {
                 }
             }
         }
+        
+        // Tự động áp dụng promotion cho sản phẩm sau khi cập nhật danh mục
+        try {
+            promotionAutoApplyService.autoApplyPromotionForUpdatedProductCategories(product, categoryIds);
+        } catch (Exception e) {
+            // Log lỗi nhưng không làm gián đoạn việc cập nhật danh mục
+            System.err.println("Lỗi khi tự động áp dụng promotion sau khi cập nhật danh mục: " + e.getMessage());
+        }
     }
 
     
@@ -647,24 +672,76 @@ public class ProductService {
     
     private BigDecimal getVariantEffectivePrice(ProductVariant variant) {
         
+        // Ưu tiên 1: Kiểm tra chương trình giảm giá (promotion) trước
         BigDecimal promoPrice = getDynamicDiscountPrice(variant);
-        if (promoPrice != null) {
+        if (promoPrice != null && promoPrice.compareTo(BigDecimal.ZERO) > 0 && promoPrice.compareTo(variant.getPrice()) < 0) {
             return promoPrice;
         }
         
+        // Ưu tiên 2: Nếu không có promotion, mới kiểm tra discountPrice trong variant
         LocalDateTime now = LocalDateTime.now();
         if (variant.getDiscountPrice() != null
                 && variant.getDiscountPriceStartAt() != null
                 && variant.getDiscountPriceEndAt() != null
                 && !now.isBefore(variant.getDiscountPriceStartAt())
-                && !now.isAfter(variant.getDiscountPriceEndAt())) {
+                && !now.isAfter(variant.getDiscountPriceEndAt())
+                && variant.getDiscountPrice().compareTo(BigDecimal.ZERO) > 0
+                && variant.getDiscountPrice().compareTo(variant.getPrice()) < 0) {
             return variant.getDiscountPrice();
         }
         
         return variant.getPrice();
     }
+    
+    /**
+     * Kiểm tra xem variant có đang trong chương trình giảm giá không
+     */
+    private boolean hasActivePromotion(ProductVariant variant) {
+        BigDecimal promoPrice = getDynamicDiscountPrice(variant);
+        return promoPrice != null && promoPrice.compareTo(BigDecimal.ZERO) > 0 && promoPrice.compareTo(variant.getPrice()) < 0;
+    }
 
     private ProductVariantDTO toProductVariantDTO(ProductVariant variant) {
+        // Lấy giá hiệu quả (có thể từ promotion hoặc variant discount)
+        BigDecimal effectivePrice = getVariantEffectivePrice(variant);
+        BigDecimal originalPrice = variant.getPrice();
+        
+        // Xác định thời gian discount
+        LocalDateTime discountStartAt = variant.getDiscountPriceStartAt();
+        LocalDateTime discountEndAt = variant.getDiscountPriceEndAt();
+        
+        // Nếu có promotion, cập nhật thời gian từ promotion
+        if (hasActivePromotion(variant)) {
+            List<PromotionProduct> activePromotions = promotionProductRepository
+                    .findByVariant_VariantId(variant.getVariantId())
+                    .stream()
+                    .filter(pp -> {
+                        Promotion promo = pp.getPromotion();
+                        LocalDateTime now = LocalDateTime.now();
+                        return promo.getIsActive() != null && promo.getIsActive()
+                                && !now.isBefore(promo.getStartDate())
+                                && !now.isAfter(promo.getEndDate());
+                    })
+                    .collect(Collectors.toList());
+            
+            if (!activePromotions.isEmpty()) {
+                Promotion bestPromo = activePromotions.stream()
+                        .map(PromotionProduct::getPromotion)
+                        .max(Comparator.comparing(promo -> promo.getDiscountValue() != null ? promo.getDiscountValue() : BigDecimal.ZERO))
+                        .orElse(null);
+                
+                if (bestPromo != null) {
+                    discountStartAt = bestPromo.getStartDate();
+                    discountEndAt = bestPromo.getEndDate();
+                }
+            }
+        }
+        // Nếu không có promotion, sử dụng thời gian từ variant discount
+        else if (variant.getDiscountPrice() != null && variant.getDiscountPrice().compareTo(BigDecimal.ZERO) > 0) {
+            discountStartAt = variant.getDiscountPriceStartAt();
+            discountEndAt = variant.getDiscountPriceEndAt();
+        }
+        
         ProductVariantDTO dto = ProductVariantDTO.builder()
                 .variantId(variant.getVariantId())
                 .productId(variant.getProduct() != null ? variant.getProduct().getProductId() : null)
@@ -675,10 +752,10 @@ public class ProductService {
                 .colorName(variant.getColor() != null ? variant.getColor().getName() : null)
                 .sizeId(variant.getSize() != null ? variant.getSize().getSizeId() : null)
                 .sizeName(variant.getSize() != null ? variant.getSize().getName() : null)
-                .price(variant.getPrice())
-                .discountPrice(getVariantEffectivePrice(variant))
-                .discountPriceStartAt(variant.getDiscountPriceStartAt())
-                .discountPriceEndAt(variant.getDiscountPriceEndAt())
+                .price(originalPrice)
+                .discountPrice(effectivePrice.compareTo(originalPrice) < 0 ? effectivePrice : null)
+                .discountPriceStartAt(discountStartAt)
+                .discountPriceEndAt(discountEndAt)
                 .quantityInStock(variant.getQuantityInStock())
                 .isActive(variant.getIsActive())
                 .images(getImagesByVariantId(variant.getVariantId()))
@@ -689,6 +766,7 @@ public class ProductService {
     }
 
     private BigDecimal getDynamicDiscountPrice(ProductVariant variant) {
+        // Ưu tiên 1: Kiểm tra promotion trực tiếp cho variant
         List<PromotionProduct> activePromotions = promotionProductRepository
                 .findByVariant_VariantId(variant.getVariantId())
                 .stream()
@@ -700,24 +778,74 @@ public class ProductService {
                             && !now.isAfter(promo.getEndDate());
                 })
                 .collect(Collectors.toList());
-        if (activePromotions.isEmpty())
-            return null;
         
-        Promotion bestPromo = activePromotions.stream()
+        // Ưu tiên 2: Kiểm tra promotion theo danh mục của sản phẩm
+        List<PromotionCategory> categoryPromotions = new ArrayList<>();
+        if (variant.getProduct() != null && variant.getProduct().getProductCategories() != null) {
+            List<Long> categoryIds = variant.getProduct().getProductCategories().stream()
+                    .filter(pc -> pc != null && pc.getCategory() != null)
+                    .map(pc -> pc.getCategory().getCategoryId())
+                    .collect(Collectors.toList());
+            
+            if (!categoryIds.isEmpty()) {
+                // Sử dụng method mới để tìm tất cả promotion categories theo danh sách category IDs
+                categoryPromotions = promotionCategoryRepository.findByCategory_CategoryIdIn(categoryIds)
+                        .stream()
+                        .filter(pc -> {
+                            Promotion promo = pc.getPromotion();
+                            LocalDateTime now = LocalDateTime.now();
+                            return promo.getIsActive() != null && promo.getIsActive()
+                                    && !now.isBefore(promo.getStartDate())
+                                    && !now.isAfter(promo.getEndDate());
+                        })
+                        .collect(Collectors.toList());
+            }
+        }
+        
+        // Gộp tất cả promotion và tìm promotion tốt nhất
+        List<Promotion> allPromotions = new ArrayList<>();
+        
+        // Thêm promotion trực tiếp cho variant
+        allPromotions.addAll(activePromotions.stream()
                 .map(PromotionProduct::getPromotion)
-                .max(Comparator
-                        .comparing(pp -> pp.getDiscountValue() != null ? pp.getDiscountValue() : BigDecimal.ZERO))
-                .orElse(null);
-        if (bestPromo == null)
+                .collect(Collectors.toList()));
+        
+        // Thêm promotion theo danh mục
+        allPromotions.addAll(categoryPromotions.stream()
+                .map(PromotionCategory::getPromotion)
+                .collect(Collectors.toList()));
+        
+        if (allPromotions.isEmpty()) {
             return null;
+        }
+        
+        // Tìm promotion có giá trị giảm giá cao nhất
+        Promotion bestPromo = allPromotions.stream()
+                .max(Comparator.comparing(promo -> {
+                    if (promo.getType() == Promotion.PromotionType.PERCENTAGE) {
+                        // Tính giá trị giảm giá thực tế cho promotion phần trăm
+                        BigDecimal discountAmount = variant.getPrice().multiply(promo.getDiscountValue())
+                                .divide(BigDecimal.valueOf(100), 2, BigDecimal.ROUND_HALF_UP);
+                        return discountAmount;
+                    } else {
+                        // Promotion cố định, trả về giá trị giảm giá
+                        return promo.getDiscountValue();
+                    }
+                }))
+                .orElse(null);
+        
+        if (bestPromo == null) {
+            return null;
+        }
+        
+        // Tính giá sau giảm
         if (bestPromo.getType() == Promotion.PromotionType.PERCENTAGE) {
             BigDecimal percent = bestPromo.getDiscountValue();
-            BigDecimal discount = variant.getPrice().multiply(percent).divide(BigDecimal.valueOf(100));
+            BigDecimal discount = variant.getPrice().multiply(percent).divide(BigDecimal.valueOf(100), 2, BigDecimal.ROUND_HALF_UP);
             BigDecimal discountedPrice = variant.getPrice().subtract(discount);
             return discountedPrice.max(BigDecimal.ZERO).setScale(2, BigDecimal.ROUND_HALF_UP);
         } else {
-            return variant.getPrice().subtract(bestPromo.getDiscountValue()).max(BigDecimal.ZERO).setScale(2,
-                    BigDecimal.ROUND_HALF_UP);
+            return variant.getPrice().subtract(bestPromo.getDiscountValue()).max(BigDecimal.ZERO).setScale(2, BigDecimal.ROUND_HALF_UP);
         }
     }
 
@@ -1440,9 +1568,22 @@ public class ProductService {
         BigDecimal originalPrice = firstVariant.getPrice();
         BigDecimal finalPrice = firstVariant.getPrice();
         
-        if (firstVariant.getDiscountPrice() != null && firstVariant.getDiscountPrice().compareTo(BigDecimal.ZERO) > 0) {
-            finalPrice = firstVariant.getDiscountPrice();
+        // Ưu tiên 1: Kiểm tra chương trình giảm giá (promotion) trước
+        BigDecimal promotionPrice = getDynamicDiscountPrice(firstVariant);
+        if (promotionPrice != null && promotionPrice.compareTo(BigDecimal.ZERO) > 0 && promotionPrice.compareTo(originalPrice) < 0) {
+            finalPrice = promotionPrice;
             badges.add("sale");
+            badges.add("promotion"); // Thêm badge để phân biệt với discount thường
+        }
+        // Ưu tiên 2: Nếu không có promotion, mới kiểm tra discountPrice trong variant
+        else if (firstVariant.getDiscountPrice() != null && firstVariant.getDiscountPrice().compareTo(BigDecimal.ZERO) > 0 && firstVariant.getDiscountPrice().compareTo(originalPrice) < 0) {
+            // Kiểm tra thời gian discount của variant
+            LocalDateTime now = LocalDateTime.now();
+            if (firstVariant.getDiscountPriceStartAt() != null && firstVariant.getDiscountPriceEndAt() != null &&
+                !now.isBefore(firstVariant.getDiscountPriceStartAt()) && !now.isAfter(firstVariant.getDiscountPriceEndAt())) {
+                finalPrice = firstVariant.getDiscountPrice();
+                badges.add("sale");
+            }
         }
         
         FrontendProductDTO dto = FrontendProductDTO.builder()
@@ -1474,5 +1615,85 @@ public class ProductService {
         
         product.setStatus(status);
         productRepository.save(product);
+    }
+
+    /**
+     * Validate dữ liệu sản phẩm trước khi lưu
+     */
+    private void validateProductData(ProductDTO productDTO) {
+        Map<String, String> errors = new HashMap<>();
+        
+        // Validate tên sản phẩm
+        ValidationUtils.validateProductName(productDTO.getName(), "name", errors);
+        
+        // Validate mô tả
+        ValidationUtils.validateDescription(productDTO.getDescription(), "description", 2000, errors);
+        
+        // Validate mô tả ngắn
+        ValidationUtils.validateDescription(productDTO.getShortDescription(), "shortDescription", 500, errors);
+        
+        // Validate giá cơ bản
+        ValidationUtils.validatePrice(productDTO.getBasePrice(), "basePrice", errors);
+        
+        // Validate material
+        if (productDTO.getMaterialId() == null) {
+            errors.put("materialId", "Vui lòng chọn chất liệu");
+        } else if (!materialRepository.existsById(productDTO.getMaterialId())) {
+            errors.put("materialId", "Chất liệu không tồn tại");
+        }
+        
+        // Nếu có lỗi, throw exception
+        if (ValidationUtils.hasErrors(errors)) {
+            String errorMessage = ValidationUtils.createErrorMessage(errors);
+            throw new RuntimeException("Dữ liệu sản phẩm không hợp lệ: " + errorMessage);
+        }
+    }
+    
+    /**
+     * Validate dữ liệu biến thể sản phẩm trước khi lưu
+     */
+    private void validateVariantData(ProductVariantDTO variantDTO) {
+        Map<String, String> errors = new HashMap<>();
+        
+        // Validate tên biến thể
+        if (variantDTO.getName() == null || variantDTO.getName().trim().isEmpty()) {
+            errors.put("name", "Tên biến thể không được để trống");
+        } else if (variantDTO.getName().trim().length() < 2) {
+            errors.put("name", "Tên biến thể phải có ít nhất 2 ký tự");
+        } else if (variantDTO.getName().trim().length() > 100) {
+            errors.put("name", "Tên biến thể không được vượt quá 100 ký tự");
+        }
+        
+        // Validate SKU
+        ValidationUtils.validateSKU(variantDTO.getSku(), "sku", errors);
+        
+        // Validate barcode
+        ValidationUtils.validateBarcode(variantDTO.getBarcode(), "barcode", errors);
+        
+        // Validate giá
+        ValidationUtils.validatePrice(variantDTO.getPrice(), "price", errors);
+        
+        // Validate số lượng tồn kho
+        ValidationUtils.validateStock(variantDTO.getQuantityInStock(), "quantityInStock", errors);
+        
+        // Validate color
+        if (variantDTO.getColorId() == null) {
+            errors.put("colorId", "Vui lòng chọn màu sắc");
+        } else if (!colorRepository.existsById(variantDTO.getColorId())) {
+            errors.put("colorId", "Màu sắc không tồn tại");
+        }
+        
+        // Validate size
+        if (variantDTO.getSizeId() == null) {
+            errors.put("sizeId", "Vui lòng chọn kích cỡ");
+        } else if (!sizeRepository.existsById(variantDTO.getSizeId())) {
+            errors.put("sizeId", "Kích cỡ không tồn tại");
+        }
+        
+        // Nếu có lỗi, throw exception
+        if (ValidationUtils.hasErrors(errors)) {
+            String errorMessage = ValidationUtils.createErrorMessage(errors);
+            throw new RuntimeException("Dữ liệu biến thể không hợp lệ: " + errorMessage);
+        }
     }
 }

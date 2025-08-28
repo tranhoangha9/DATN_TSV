@@ -19,13 +19,6 @@ public class HomeController {
         model.addAttribute("listFeaturedProducts", productService.getLatestProducts(8)); 
         return "customer/index";
     }
-    @GetMapping("/2")
-    public String home2(Model model) {
-        model.addAttribute("listLatestProducts", productService.getLatestProducts(8));
-        model.addAttribute("listDiscountProducts", productService.getDiscountedProducts(8));
-        model.addAttribute("listFeaturedProducts", productService.getLatestProducts(8)); 
-        return "customer/index2";
-    }
 
     @GetMapping("/about")
     public String about() {

@@ -244,7 +244,7 @@ function renderOrders(orders) {
                     ${getPaymentTypeVN(order.paymentType)}
                 </small>
                 <br>
-                <span class="badge bg-${getPaymentStatusColor(order.paymentStatus || 'pending')}">
+                <span class="badge text-${getPaymentStatusColor(order.paymentStatus || 'pending')} bg-transparent">
                     ${getPaymentStatusVN(order.paymentStatus || 'pending')}
                 </span>
             </div>
@@ -259,11 +259,11 @@ function renderOrders(orders) {
                     ${customerPhone ? `<small class="text-muted">${customerPhone}</small>` : ''}
                 </td>
                 <td>
-                    <span class="badge bg-${getStatusColor(order.status)}">${statusVN}</span>
+                    <span class="badge text-${getStatusColor(order.status)} bg-transparent">${statusVN}</span>
                 </td>
                 <td>${createdAt}</td>
                 <td>
-                    <span class="badge bg-${order.orderType === 'online' ? 'info' : 'secondary'}">${orderTypeVN}</span>
+                    <span class="badge text-${order.orderType === 'online' ? 'info' : 'secondary'} bg-transparent">${orderTypeVN}</span>
                     ${paymentInfo}
                 </td>
                 <td><strong>${total}</strong></td>

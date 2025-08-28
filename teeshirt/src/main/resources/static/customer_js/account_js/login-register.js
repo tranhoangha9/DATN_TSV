@@ -2,28 +2,340 @@ document.addEventListener("DOMContentLoaded", function () {
     const registerForm = document.getElementById("registerForm");
     const registerError = document.getElementById("registerError");
     const registerSuccess = document.getElementById("registerSuccess");
+    const registerBtn = document.getElementById("registerBtn");
+    const btnText = registerBtn.querySelector(".btn-text");
+    const spinner = registerBtn.querySelector(".spinner-border");
+
+    // Thêm hiệu ứng focus cho các input
+    const inputs = document.querySelectorAll('input[type="text"], input[type="email"], input[type="password"], input[type="tel"]');
+    inputs.forEach(input => {
+        input.addEventListener('focus', function() {
+            this.parentElement.classList.add('focused');
+            clearFieldError(this);
+        });
+        
+        input.addEventListener('blur', function() {
+            if (!this.value) {
+                this.parentElement.classList.remove('focused');
+            }
+            validateField(this);
+        });
+    });
+
+    // Thêm hiệu ứng ripple cho button
+    function createRipple(event) {
+        const button = event.currentTarget;
+        const circle = document.createElement("span");
+        const diameter = Math.max(button.clientWidth, button.clientHeight);
+        const radius = diameter / 2;
+
+        circle.style.width = circle.style.height = `${diameter}px`;
+        circle.style.left = `${event.clientX - button.offsetLeft - radius}px`;
+        circle.style.top = `${event.clientY - button.offsetTop - radius}px`;
+        circle.classList.add("ripple");
+
+        const ripple = button.getElementsByClassName("ripple")[0];
+        if (ripple) {
+            ripple.remove();
+        }
+
+        button.appendChild(circle);
+    }
+
+    // Thêm ripple effect cho tất cả button
+    const buttons = document.querySelectorAll('button');
+    buttons.forEach(button => {
+        button.addEventListener("click", createRipple);
+    });
+
+    // Hàm hiển thị loading
+    function showLoading() {
+        registerBtn.disabled = true;
+        btnText.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Đang đăng ký...';
+        spinner.classList.remove("d-none");
+        registerBtn.classList.add('loading');
+        
+        // Thêm hiệu ứng mượt mà
+        registerBtn.style.transition = 'all 0.3s ease';
+        registerBtn.style.transform = 'scale(0.98)';
+    }
+
+    // Hàm ẩn loading
+    function hideLoading() {
+        registerBtn.disabled = false;
+        btnText.innerHTML = '<i class="fas fa-user-plus me-2"></i>Đăng Ký';
+        spinner.classList.add("d-none");
+        registerBtn.classList.remove('loading');
+        
+        // Khôi phục trạng thái ban đầu
+        registerBtn.style.transform = 'scale(1)';
+    }
+
+    // Hàm validation số điện thoại
+    function validatePhone(phone) {
+        if (!phone || phone.trim() === "") return { isValid: true, message: "" }; // Không bắt buộc
+        
+        // Loại bỏ khoảng trắng và ký tự đặc biệt
+        const cleanPhone = phone.replace(/\s+/g, '');
+        
+        const phoneRegex = /^0[0-9]{9,10}$/;
+        if (!phoneRegex.test(cleanPhone)) {
+            return { isValid: false, message: "Số điện thoại phải có 10-11 số và bắt đầu bằng số 0" };
+        }
+        
+        return { isValid: true, message: "" };
+    }
+
+    // Hàm validation tên
+    function validateName(name) {
+        if (!name || name.trim() === "") {
+            return { isValid: false, message: "Họ tên không được để trống" };
+        }
+        if (name.trim().length < 2) {
+            return { isValid: false, message: "Họ tên phải có ít nhất 2 ký tự" };
+        }
+        if (name.trim().length > 50) {
+            return { isValid: false, message: "Họ tên không được vượt quá 50 ký tự" };
+        }
+        if (!/^[a-zA-ZÀ-ỹ\s]+$/.test(name.trim())) {
+            return { isValid: false, message: "Họ tên chỉ được chứa chữ cái và khoảng trắng" };
+        }
+        return { isValid: true, message: "" };
+    }
+
+    // Hàm validation email
+    function validateEmail(email) {
+        if (!email || email.trim() === "") {
+            return { isValid: false, message: "Email không được để trống" };
+        }
+        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        if (!emailRegex.test(email)) {
+            return { isValid: false, message: "Email không đúng định dạng" };
+        }
+        if (email.length > 100) {
+            return { isValid: false, message: "Email không được vượt quá 100 ký tự" };
+        }
+        return { isValid: true, message: "" };
+    }
+
+    // Hàm validation mật khẩu
+    function validatePassword(password) {
+        if (!password || password === "") {
+            return { isValid: false, message: "Mật khẩu không được để trống" };
+        }
+        if (password.length < 6) {
+            return { isValid: false, message: "Mật khẩu phải có ít nhất 6 ký tự" };
+        }
+        if (password.length > 50) {
+            return { isValid: false, message: "Mật khẩu không được vượt quá 50 ký tự" };
+        }
+        if (!/(?=.*[a-z])/.test(password)) {
+            return { isValid: false, message: "Mật khẩu phải chứa ít nhất 1 chữ thường" };
+        }
+        if (!/(?=.*[A-Z])/.test(password)) {
+            return { isValid: false, message: "Mật khẩu phải chứa ít nhất 1 chữ hoa" };
+        }
+        if (!/(?=.*\d)/.test(password)) {
+            return { isValid: false, message: "Mật khẩu phải chứa ít nhất 1 số" };
+        }
+        return { isValid: true, message: "" };
+    }
+
+    // Hàm validation xác nhận mật khẩu
+    function validateConfirmPassword(password, confirmPassword) {
+        if (!confirmPassword || confirmPassword === "") {
+            return { isValid: false, message: "Vui lòng xác nhận mật khẩu" };
+        }
+        if (password !== confirmPassword) {
+            return { isValid: false, message: "Mật khẩu xác nhận không khớp" };
+        }
+        return { isValid: true, message: "" };
+    }
+
+    // Hàm hiển thị lỗi cho field
+    function showFieldError(field, message) {
+        clearFieldError(field);
+        field.classList.add('is-invalid');
+        
+        // Tạo hoặc cập nhật error message
+        let errorDiv = field.parentElement.querySelector('.field-error');
+        if (!errorDiv) {
+            errorDiv = document.createElement('div');
+            errorDiv.className = 'field-error invalid-feedback';
+            field.parentElement.appendChild(errorDiv);
+        }
+        errorDiv.textContent = message;
+        errorDiv.style.display = 'block';
+    }
+
+    // Hàm xóa lỗi cho field
+    function clearFieldError(field) {
+        field.classList.remove('is-invalid');
+        const errorDiv = field.parentElement.querySelector('.field-error');
+        if (errorDiv) {
+            errorDiv.style.display = 'none';
+        }
+    }
+
+    // Hàm validation field
+    function validateField(field) {
+        const value = field.value.trim();
+        let validationResult = { isValid: true, message: "" };
+
+        switch (field.id) {
+            case 'registerName':
+                validationResult = validateName(value);
+                break;
+            case 'registerEmail':
+                validationResult = validateEmail(value);
+                break;
+            case 'registerPhone':
+                validationResult = validatePhone(value);
+                break;
+            case 'registerPassword':
+                validationResult = validatePassword(value);
+                break;
+            case 'registerConfirmPassword':
+                const password = document.getElementById('registerPassword').value;
+                validationResult = validateConfirmPassword(password, value);
+                break;
+        }
+
+        if (!validationResult.isValid) {
+            showFieldError(field, validationResult.message);
+        } else {
+            clearFieldError(field);
+        }
+
+        return validationResult.isValid;
+    }
+
+    // Hàm validation tất cả fields
+    function validateAllFields() {
+        const fields = [
+            'registerName',
+            'registerEmail', 
+            'registerPhone',
+            'registerPassword',
+            'registerConfirmPassword'
+        ];
+        
+        let allValid = true;
+        fields.forEach(fieldId => {
+            const field = document.getElementById(fieldId);
+            if (field && !validateField(field)) {
+                allValid = false;
+            }
+        });
+        
+        return allValid;
+    }
+
+    // Hàm hiển thị thông báo với animation
+    function showMessage(element, message, type) {
+        element.textContent = message;
+        element.style.display = "block";
+        element.classList.add('show');
+        
+        // Tự động ẩn sau 5 giây
+        setTimeout(() => {
+            element.classList.remove('show');
+            setTimeout(() => {
+                element.style.display = "none";
+            }, 300);
+        }, 5000);
+    }
+
+    // Hàm validation real-time
+    function setupRealTimeValidation() {
+        const phoneInput = document.getElementById('registerPhone');
+        const nameInput = document.getElementById('registerName');
+        const emailInput = document.getElementById('registerEmail');
+        const passwordInput = document.getElementById('registerPassword');
+        const confirmPasswordInput = document.getElementById('registerConfirmPassword');
+
+        // Validation cho số điện thoại
+        phoneInput.addEventListener('input', function() {
+            if (this.value.trim()) {
+                validateField(this);
+            } else {
+                clearFieldError(this);
+            }
+        });
+
+        // Validation cho tên
+        nameInput.addEventListener('input', function() {
+            if (this.value.trim()) {
+                validateField(this);
+            } else {
+                clearFieldError(this);
+            }
+        });
+
+        // Validation cho email
+        emailInput.addEventListener('input', function() {
+            if (this.value.trim()) {
+                validateField(this);
+            } else {
+                clearFieldError(this);
+            }
+        });
+
+        // Validation cho mật khẩu
+        passwordInput.addEventListener('input', function() {
+            if (this.value) {
+                validateField(this);
+                // Validate lại confirm password nếu có
+                if (confirmPasswordInput.value) {
+                    validateField(confirmPasswordInput);
+                }
+            } else {
+                clearFieldError(this);
+            }
+        });
+
+        // Validation cho xác nhận mật khẩu
+        confirmPasswordInput.addEventListener('input', function() {
+            if (this.value) {
+                validateField(this);
+            } else {
+                clearFieldError(this);
+            }
+        });
+    }
+
+    // Khởi tạo real-time validation
+    setupRealTimeValidation();
 
     registerForm.addEventListener("submit", async function (e) {
         e.preventDefault(); 
 
-        
-        const name = document.getElementById("registerName").value.trim();
-        const email = document.getElementById("registerEmail").value.trim();
-        const password = document.getElementById("registerPassword").value;
-        const confirmPassword = document.getElementById("registerConfirmPassword").value;
-
-        
+        // Ẩn thông báo lỗi và thành công
         registerError.style.display = "none";
         registerSuccess.style.display = "none";
 
-        
-        if (password !== confirmPassword) {
-            registerError.textContent = "Mật khẩu xác nhận không khớp.";
-            registerError.style.display = "block";
+        // Validation tất cả fields
+        if (!validateAllFields()) {
+            showMessage(registerError, "Vui lòng kiểm tra và sửa các lỗi bên trên.", "error");
+            // Scroll đến field lỗi đầu tiên
+            const firstError = document.querySelector('.is-invalid');
+            if (firstError) {
+                firstError.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
             return;
         }
 
+        // Lấy dữ liệu từ form
+        const name = document.getElementById("registerName").value.trim();
+        const email = document.getElementById("registerEmail").value.trim();
+        const phoneNumber = document.getElementById("registerPhone").value.trim();
+        const password = document.getElementById("registerPassword").value;
+        const confirmPassword = document.getElementById("registerConfirmPassword").value;
+
         try {
+            // Hiển thị loading
+            showLoading();
+
             const res = await fetch("/api/auth/register", {
                 method: "POST",
                 headers: {
@@ -32,26 +344,68 @@ document.addEventListener("DOMContentLoaded", function () {
                 body: JSON.stringify({
                     name,
                     email,
-                    password
+                    password,
+                    phoneNumber
                 })
             });
 
             const data = await res.json();
             
+            // Ẩn loading
+            hideLoading();
             
+            // Xử lý kết quả
             if (data.status === "ok") {
-                registerSuccess.textContent = data.message || "Đăng ký thành công!";
-                registerSuccess.style.display = "block";
+                showMessage(registerSuccess, data.message || "Đăng ký thành công!", "success");
                 registerForm.reset();
+                
+                // Xóa tất cả error states
+                document.querySelectorAll('.is-invalid').forEach(field => {
+                    clearFieldError(field);
+                });
+                
+                // Chuyển về tab đăng nhập sau 2 giây
+                setTimeout(() => {
+                    const loginTab = document.getElementById('login-tab');
+                    const loginTabInstance = new bootstrap.Tab(loginTab);
+                    loginTabInstance.show();
+                }, 2000);
             } else {
-                registerError.textContent = data.message || "Đăng ký thất bại.";
-                registerError.style.display = "block";
+                showMessage(registerError, data.message || "Đăng ký thất bại.", "error");
             }
 
         } catch (error) {
             console.error("Lỗi khi đăng ký:", error);
-            registerError.textContent = "Đã xảy ra lỗi, vui lòng thử lại sau.";
-            registerError.style.display = "block";
+            hideLoading();
+            showMessage(registerError, "Đã xảy ra lỗi, vui lòng thử lại sau.", "error");
+        }
+    });
+
+    // Thêm hiệu ứng cho tabs
+    const tabButtons = document.querySelectorAll('.nav-link');
+    tabButtons.forEach(button => {
+        button.addEventListener('click', function() {
+            // Thêm hiệu ứng click
+            this.style.transform = 'scale(0.95)';
+            setTimeout(() => {
+                this.style.transform = '';
+            }, 150);
+        });
+    });
+
+    // Thêm hiệu ứng cho form khi chuyển tab
+    const authTab = document.getElementById('authTab');
+    authTab.addEventListener('shown.bs.tab', function (event) {
+        const targetForm = document.querySelector(event.target.getAttribute('data-bs-target') + ' form');
+        if (targetForm) {
+            targetForm.style.opacity = '0';
+            targetForm.style.transform = 'translateY(20px)';
+            
+            setTimeout(() => {
+                targetForm.style.transition = 'all 0.3s ease';
+                targetForm.style.opacity = '1';
+                targetForm.style.transform = 'translateY(0)';
+            }, 50);
         }
     });
 });

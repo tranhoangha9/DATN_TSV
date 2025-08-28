@@ -109,7 +109,9 @@ public class SecurityConfig {
                 .securityMatcher("/admin/**")
                 .authorizeHttpRequests(authz -> authz
                         .requestMatchers("/admin/login").permitAll()
-                        .anyRequest().hasAnyRole("ADMIN", "STAFF"))
+                        .requestMatchers("/admin/order/counter-sale", "/admin/order/order-management").hasAnyRole("ADMIN", "STAFF")
+                        .requestMatchers("/admin/**").hasRole("ADMIN")
+                        .anyRequest().authenticated())
                 .authenticationManager(adminAuthenticationManager())
                 .formLogin(form -> form
                         .loginPage("/admin/login")
@@ -134,6 +136,10 @@ public class SecurityConfig {
                                 // Nếu đã ở trang login, chỉ set status 401
                                 response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
                             }
+                        })
+                        .accessDeniedHandler((request, response, accessDeniedException) -> {
+                            // Xử lý khi user không có quyền truy cập
+                            response.sendRedirect("/error?code=403&message=Không có quyền truy cập");
                         }));
 
         return http.build();

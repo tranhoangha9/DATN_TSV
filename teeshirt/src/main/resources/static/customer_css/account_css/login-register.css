@@ -84,6 +84,56 @@
     border-color: #717fe0;
 }
 
+/* Phone number input styling */
+input[type="tel"] {
+    font-family: 'Courier New', monospace;
+    letter-spacing: 1px;
+    font-size: 16px;
+}
+
+input[type="tel"]:focus {
+    border-color: #717fe0;
+    box-shadow: 0 0 8px rgba(113, 127, 224, 0.4);
+}
+
+/* Loading state styling */
+.btn.loading {
+    background: #6c757d !important;
+    cursor: not-allowed;
+    opacity: 0.8;
+}
+
+.btn.loading:hover {
+    background: #6c757d !important;
+    transform: none !important;
+}
+
+.btn:disabled {
+    cursor: not-allowed;
+    opacity: 0.8;
+}
+
+.spinner-border {
+    margin-right: 8px;
+}
+
+/* Button with loading state */
+#registerBtn {
+    position: relative;
+    overflow: hidden;
+    transition: all 0.3s ease;
+}
+
+#registerBtn:not(:disabled):hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(113, 127, 224, 0.4);
+}
+
+#registerBtn:disabled {
+    transform: none;
+    box-shadow: none;
+}
+
 /* Checkbox and Forgot Password */
 .contact100-form-checkbox {
     display: flex;
@@ -224,6 +274,55 @@
     font-weight: 500;
 }
 
+/* Success message styling */
+.success-message {
+    color: #28a745;
+    background: #d4edda;
+    border: 1px solid #c3e6cb;
+    border-radius: 5px;
+    padding: 8px 12px;
+    margin-bottom: 15px;
+    text-align: center;
+    font-size: 15px;
+    font-weight: 500;
+    position: relative;
+    padding-left: 35px;
+}
+
+.success-message::before {
+    content: '✓';
+    position: absolute;
+    left: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #28a745;
+    font-weight: bold;
+    font-size: 16px;
+}
+
+/* Field error styling */
+.field-error {
+    color: #dc3545;
+    font-size: 12px;
+    margin-top: 5px;
+    display: none;
+}
+
+.field-error.show {
+    display: block;
+}
+
+/* Invalid field styling */
+.is-invalid {
+    border-color: #dc3545 !important;
+    box-shadow: 0 0 5px rgba(220, 53, 69, 0.3) !important;
+}
+
+.is-invalid:focus {
+    border-color: #dc3545 !important;
+    box-shadow: 0 0 8px rgba(220, 53, 69, 0.4) !important;
+}
+
 /* Login button custom style */
 .login-btn {
     background: #717fe0;
@@ -239,4 +338,42 @@
 
 .login-btn:hover {
     background: #555;
+}
+
+/* Ripple effect */
+.ripple {
+    position: absolute;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.6);
+    transform: scale(0);
+    animation: ripple 0.6s linear;
+    pointer-events: none;
+}
+
+@keyframes ripple {
+    to {
+        transform: scale(4);
+        opacity: 0;
+    }
+}
+
+/* Responsive enhancements */
+@media (max-width: 767px) {
+    .ripple {
+        animation-duration: 0.4s;
+    }
+    
+    .btn:hover {
+        transform: none;
+        box-shadow: 0 4px 15px rgba(113, 127, 224, 0.3);
+    }
+    
+    .field-error {
+        font-size: 11px;
+    }
+    
+    input[type="tel"] {
+        font-size: 14px;
+        letter-spacing: 0.5px;
+    }
 }

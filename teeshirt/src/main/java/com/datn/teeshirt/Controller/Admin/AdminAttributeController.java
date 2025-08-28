@@ -135,6 +135,8 @@ public class AdminAttributeController {
         } catch (Exception e) {
             response.put("success", false);
             response.put("message", e.getMessage());
+            response.put("errorType", "constraint_violation");
+            response.put("details", "Kích cỡ này đang được sử dụng trong sản phẩm");
         }
 
         return response;
@@ -230,6 +232,8 @@ public class AdminAttributeController {
         } catch (Exception e) {
             response.put("success", false);
             response.put("message", e.getMessage());
+            response.put("errorType", "constraint_violation");
+            response.put("details", "Màu sắc này đang được sử dụng trong sản phẩm");
         }
 
         return response;
@@ -326,6 +330,8 @@ public class AdminAttributeController {
         } catch (Exception e) {
             response.put("success", false);
             response.put("message", e.getMessage());
+            response.put("errorType", "constraint_violation");
+            response.put("details", "Chất liệu này đang được sử dụng trong sản phẩm");
         }
 
         return response;

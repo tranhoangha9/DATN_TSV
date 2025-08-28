@@ -891,7 +891,8 @@ document.addEventListener('DOMContentLoaded', function () {
       itemsHtml += processedItems.map(item => {
           const variant = item.variant || {};
           const images = variant.images || [];
-          const imageUrl = images.length > 0 ? images[0].imageUrl : '/images/no-image.png';
+          const imageUrl = images.length > 0 ? images[0].imageUrl : 
+                          (item.productImages && item.productImages.length > 0 ? item.productImages[0].imageUrl : '/images/no-image.png');
           const productName = variant.name || 'Sản phẩm';
           const colorName = variant.colorName || '';
           const sizeName = variant.sizeName || '';
@@ -1385,7 +1386,8 @@ document.addEventListener('DOMContentLoaded', function () {
       itemsHtml += processedItems.map((item, index) => {
           const variant = item.variant || {};
           const images = variant.images || [];
-          const imageUrl = images.length > 0 ? images[0].imageUrl : '/images/no-image.png';
+          const imageUrl = images.length > 0 ? images[0].imageUrl : 
+                          (item.productImages && item.productImages.length > 0 ? item.productImages[0].imageUrl : '/images/no-image.png');
           const productName = variant.name || item.productName || 'Sản phẩm';
           const colorName = variant.colorName || '';
           const sizeName = variant.sizeName || '';
@@ -2415,6 +2417,30 @@ function showReturnRequestDetailModal(content, cancelButton = '') {
 }
 
 
+window.openImageModal = function(imagePath) {
+    const modal = document.createElement('div');
+    modal.className = 'modal fade';
+    modal.innerHTML = `
+        <div class="modal-dialog modal-lg modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Xem hình ảnh</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body text-center">
+                    <img src="${imagePath}" alt="Hình ảnh sản phẩm lỗi" class="img-fluid" style="max-height: 70vh;">
+                </div>
+            </div>
+        </div>
+    `;
+    document.body.appendChild(modal);
+    const bsModal = new bootstrap.Modal(modal);
+    bsModal.show();
+    modal.addEventListener('hidden.bs.modal', function() {
+        document.body.removeChild(modal);
+    });
+};
+
 window.viewReturnRequest = function(orderId) {
     
     
@@ -2472,12 +2498,12 @@ window.viewReturnRequest = function(orderId) {
                             ${returnRequest.returnItems.map((item, index) => `
                                 <div class="return-product-item border rounded p-3 mb-2 bg-light">
                                     <div class="d-flex align-items-center gap-3">
-                                        <img src="${item.images && item.images.length > 0 ? item.images[0] : '/images/no-image.png'}" 
+                                        <img src="${item.images && item.images.length > 0 ? item.images[0] : (item.productImages && item.productImages.length > 0 ? item.productImages[0] : '/images/no-image.png')}" 
                                              alt="${item.productName}" class="product-image rounded" width="80" height="80" style="object-fit: cover; border-radius: 8px; border: 1px solid #dee2e6; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
                                         <div class="flex-grow-1">
                                             <div class="fw-bold text-primary mb-1">${item.productName}</div>
                                             <div class="small text-muted mb-2">
-                                                <span class="sku-badge badge bg-dark">SKU: ${item.sku || 'N/A'}</span>
+                                                <span class="sku-badge badge bg-dark">Mã sản phẩm: ${item.sku || 'N/A'}</span>
                                                 ${item.color ? `<span class="badge bg-light text-dark ms-1">Màu: ${item.color}</span>` : ''}
                                                 ${item.size ? `<span class="badge bg-light text-dark ms-1">Size: ${item.size}</span>` : ''}
                                             </div>
@@ -2535,6 +2561,25 @@ window.viewReturnRequest = function(orderId) {
                         <div class="mb-2">
                             <strong><i class="fas fa-comment-dots me-1"></i>Ghi chú từ admin:</strong>
                             <div class="ms-3 text-info">${returnRequest.adminNote}</div>
+                        </div>
+                        ` : ''}
+                        ${returnRequest.returnImages ? `
+                        <div class="mb-3">
+                            <strong><i class="fas fa-images me-1"></i>Hình ảnh sản phẩm lỗi:</strong>
+                            <div class="ms-3 mt-2">
+                                <div class="d-flex gap-2 flex-wrap">
+                                    ${returnRequest.returnImages.split(',').map(imagePath => `
+                                        <div class="return-image-container">
+                                            <img src="${imagePath.trim()}" 
+                                                 alt="Hình ảnh sản phẩm lỗi" 
+                                                 class="return-image rounded border" 
+                                                 style="width: 100px; height: 100px; object-fit: cover; cursor: pointer;"
+                                                 onclick="openImageModal('${imagePath.trim()}')"
+                                                 title="Click để xem ảnh lớn">
+                                        </div>
+                                    `).join('')}
+                                </div>
+                            </div>
                         </div>
                         ` : ''}
                         ${productsList}

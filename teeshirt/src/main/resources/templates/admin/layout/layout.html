@@ -7,6 +7,50 @@
     <title th:replace="${title}">Tee Shirt Vibe - Dashboard</title>
     <link rel="stylesheet" href="/admin_css/style_layout.css" />
     <link rel="stylesheet" href="/admin_css/notification.css" />
+    <style>
+        /* Toast notification cho tính năng đang phát triển */
+        .under-development-toast {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 9999;
+            min-width: 350px;
+            background: white;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            transform: translateX(400px);
+            transition: transform 0.3s ease;
+        }
+        
+        .under-development-toast.show {
+            transform: translateX(0);
+        }
+        
+        .under-development-toast .toast-header {
+            background: #fff3cd;
+            border-bottom: 1px solid #ffeaa7;
+            padding: 12px 16px;
+            border-radius: 8px 8px 0 0;
+        }
+        
+        .under-development-toast .toast-body {
+            padding: 16px;
+            color: #856404;
+        }
+        
+        .under-development-toast .btn-close {
+            background: none;
+            border: none;
+            font-size: 18px;
+            cursor: pointer;
+            color: #856404;
+        }
+        
+        .under-development-toast .btn-close:hover {
+            color: #533f03;
+        }
+    </style>
     
     <!-- Boxiocns CDN Link -->
     <link href="https://unpkg.com/boxicons@2.0.7/css/boxicons.min.css" rel="stylesheet" />
@@ -79,8 +123,7 @@
             </li>
             <!-- Menu chỉ hiển thị cho ADMIN -->
             <li th:if="${isAdmin}">
-                <a href="/admin/comment-manegement">
-                <a href="/admin/comment-manegement">
+                <a href="#" onclick="showUnderDevelopmentMessage()" style="cursor: not-allowed; opacity: 0.6;">
                     <i class="fa-solid fa-comments"></i>
                     <span class="link_name">Đánh giá</span>
                 </a>
@@ -166,6 +209,41 @@
         sidebarBtn.addEventListener("click", () => {
             sidebar.classList.toggle("close");
         });
+        
+        // Hàm hiển thị thông báo tính năng đang phát triển
+        function showUnderDevelopmentMessage() {
+            // Tạo toast notification
+            const toast = document.createElement('div');
+            toast.className = 'toast-notification under-development-toast';
+            toast.innerHTML = `
+                <div class="toast-header">
+                    <i class="fas fa-tools text-warning me-2"></i>
+                    <strong class="me-auto">Tính năng đang phát triển</strong>
+                    <button type="button" class="btn-close" onclick="this.parentElement.parentElement.remove()"></button>
+                </div>
+                <div class="toast-body">
+                    Chức năng quản lý đánh giá đang được phát triển. Vui lòng quay lại sau!
+                </div>
+            `;
+            
+            // Thêm vào body
+            document.body.appendChild(toast);
+            
+            // Hiển thị toast
+            setTimeout(() => {
+                toast.classList.add('show');
+            }, 100);
+            
+            // Tự động ẩn sau 5 giây
+            setTimeout(() => {
+                toast.classList.remove('show');
+                setTimeout(() => {
+                    if (toast.parentElement) {
+                        toast.remove();
+                    }
+                }, 300);
+            }, 5000);
+        }
         
         
     </script>

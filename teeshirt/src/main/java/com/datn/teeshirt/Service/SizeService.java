@@ -10,6 +10,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.datn.teeshirt.DTO.SizeDTO;
 import com.datn.teeshirt.Entity.ProductVariant;
@@ -97,15 +98,32 @@ public class SizeService {
     }
 
     
+    @Transactional
     public boolean deleteSize(Long id) {
         Optional<Size> size = sizeRepository.findById(id);
         if (size.isEmpty()) {
-            return false;
+            throw new RuntimeException("Không tìm thấy kích cỡ với ID: " + id);
         }
 
+        Size sizeEntity = size.get();
         
-        
+        // Kiểm tra xem kích cỡ có được sử dụng trong sản phẩm nào không
+        List<ProductVariant> variantsUsingSize = productVariantRepository.findBySizeId(id);
+        if (!variantsUsingSize.isEmpty()) {
+            int productCount = variantsUsingSize.stream()
+                    .map(variant -> variant.getProduct().getProductId())
+                    .distinct()
+                    .collect(Collectors.toList())
+                    .size();
+            
+            throw new RuntimeException(
+                String.format("Không thể xóa kích cỡ '%s' vì đang được sử dụng trong %d sản phẩm. " +
+                            "Vui lòng xóa hoặc thay đổi kích cỡ của các sản phẩm trước khi xóa kích cỡ này.", 
+                            sizeEntity.getName(), productCount)
+            );
+        }
 
+        // Xóa kích cỡ
         sizeRepository.deleteById(id);
         return true;
     }

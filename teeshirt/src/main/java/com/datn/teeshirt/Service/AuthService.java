@@ -28,10 +28,21 @@ public class AuthService {
                 if (customerRepository.existsByEmail(dto.getEmail())) {
                         throw new RuntimeException("Email đã tồn tại");
                 }
+                
+                // Kiểm tra số điện thoại nếu có
+                if (dto.getPhoneNumber() != null && !dto.getPhoneNumber().trim().isEmpty()) {
+                        // Kiểm tra định dạng số điện thoại Việt Nam (10-11 số, bắt đầu bằng 0)
+                        String phoneRegex = "^0[0-9]{9,10}$";
+                        if (!dto.getPhoneNumber().matches(phoneRegex)) {
+                                throw new RuntimeException("Số điện thoại không hợp lệ (phải có 10-11 số và bắt đầu bằng số 0)");
+                        }
+                }
+                
                 Customer customer = Customer.builder()
                                 .name(dto.getName())
                                 .email(dto.getEmail())
                                 .password(dto.getPassword())
+                                .phone(dto.getPhoneNumber())
                                 .avatarUrl(null)
                                 .build();
                 Customer savedCustomer = customerRepository.save(customer);
@@ -56,6 +67,7 @@ public class AuthService {
                                 .customerId(savedCustomer.getCustomerId())
                                 .name(savedCustomer.getName())
                                 .email(savedCustomer.getEmail())
+                                .phone(savedCustomer.getPhone())
                                 .avatarUrl(savedCustomer.getAvatarUrl())
                                 .createdAt(savedCustomer.getCreatedAt())
                                 .updatedAt(savedCustomer.getUpdatedAt())

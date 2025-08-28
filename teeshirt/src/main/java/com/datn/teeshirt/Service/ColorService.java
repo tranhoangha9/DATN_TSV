@@ -10,6 +10,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.datn.teeshirt.DTO.ColorDTO;
 import com.datn.teeshirt.Entity.Color;
@@ -110,15 +111,32 @@ public class ColorService {
     }
 
     
+    @Transactional
     public boolean deleteColor(Long id) {
         Optional<Color> color = colorRepository.findById(id);
         if (color.isEmpty()) {
-            return false;
+            throw new RuntimeException("Không tìm thấy màu sắc với ID: " + id);
         }
 
+        Color colorEntity = color.get();
         
-        
+        // Kiểm tra xem màu sắc có được sử dụng trong sản phẩm nào không
+        List<ProductVariant> variantsUsingColor = productVariantRepository.findByColorId(id);
+        if (!variantsUsingColor.isEmpty()) {
+            int productCount = variantsUsingColor.stream()
+                    .map(variant -> variant.getProduct().getProductId())
+                    .distinct()
+                    .collect(Collectors.toList())
+                    .size();
+            
+            throw new RuntimeException(
+                String.format("Không thể xóa màu sắc '%s' vì đang được sử dụng trong %d sản phẩm. " +
+                            "Vui lòng xóa hoặc thay đổi màu sắc của các sản phẩm trước khi xóa màu sắc này.", 
+                            colorEntity.getName(), productCount)
+            );
+        }
 
+        // Xóa màu sắc
         colorRepository.deleteById(id);
         return true;
     }

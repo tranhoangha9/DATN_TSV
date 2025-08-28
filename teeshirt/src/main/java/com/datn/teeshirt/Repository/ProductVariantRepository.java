@@ -105,4 +105,12 @@ public interface ProductVariantRepository extends JpaRepository<ProductVariant, 
         @Param("productId") Long productId, 
         @Param("colorId") Long colorId, 
         @Param("sizeId") Long sizeId);
+    
+    // Tìm tất cả variants sử dụng một màu sắc cụ thể
+    @Query("SELECT pv FROM ProductVariant pv WHERE pv.color.colorId = :colorId AND pv.deletedAt IS NULL")
+    List<ProductVariant> findByColorId(@Param("colorId") Long colorId);
+    
+    // Tìm tất cả variants sử dụng một kích cỡ cụ thể
+    @Query("SELECT pv FROM ProductVariant pv WHERE pv.size.sizeId = :sizeId AND pv.deletedAt IS NULL")
+    List<ProductVariant> findBySizeId(@Param("sizeId") Long sizeId);
 }

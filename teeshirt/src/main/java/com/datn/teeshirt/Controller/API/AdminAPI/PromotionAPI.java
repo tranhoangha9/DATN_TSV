@@ -14,6 +14,7 @@ import com.datn.teeshirt.DTO.CategoryDTO;
 import com.datn.teeshirt.DTO.ProductDTO;
 import com.datn.teeshirt.DTO.ProductVariantDTO;
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/admin")
@@ -61,8 +62,13 @@ public class PromotionAPI {
     }
     
     @DeleteMapping("/promotion/{id}")
-    public void deletePromotion(@PathVariable Long id) {
-        promotionService.delete(id);
+    public Object deletePromotion(@PathVariable Long id) {
+        try {
+            promotionService.delete(id);
+            return Map.of("status", "success", "message", "Đã xóa chương trình giảm giá thành công");
+        } catch (Exception e) {
+            return Map.of("status", "error", "message", e.getMessage());
+        }
     }
 
     

@@ -202,7 +202,11 @@ function deleteSize(button) {
                 window.location.reload();
             }, 1000);
         } else {
-            showAlert('error', data.message);
+            if (data.errorType === 'constraint_violation') {
+                showDetailedError('error', data.message, data.details);
+            } else {
+                showAlert('error', data.message);
+            }
         }
     })
     .catch(error => {
@@ -401,7 +405,11 @@ function deleteColor(button) {
                 window.location.reload();
             }, 1000);
         } else {
-            showAlert('error', data.message);
+            if (data.errorType === 'constraint_violation') {
+                showDetailedError('error', data.message, data.details);
+            } else {
+                showAlert('error', data.message);
+            }
         }
     })
     .catch(error => {
@@ -550,7 +558,7 @@ function updateMaterial() {
 }
 
 function deleteMaterial(button) {
-    if (!confirm('Bạn có chắc chắn muốn xóa chất liệu này?')) {
+    if (!confirm('Bạn có chắn chắn muốn xóa chất liệu này?')) {
         return;
     }
     
@@ -570,7 +578,11 @@ function deleteMaterial(button) {
                 window.location.reload();
             }, 1000);
         } else {
-            showAlert('error', data.message);
+            if (data.errorType === 'constraint_violation') {
+                showDetailedError('error', data.message, data.details);
+            } else {
+                showAlert('error', data.message);
+            }
         }
     })
     .catch(error => {
@@ -619,4 +631,44 @@ function showAlert(type, message) {
             alertDiv.remove();
         }
     }, 5000);
+}
+
+function showDetailedError(type, message, details) {
+    
+    const existingAlerts = document.querySelectorAll('.alert');
+    existingAlerts.forEach(alert => alert.remove());
+    
+    
+    const alertDiv = document.createElement('div');
+    alertDiv.className = `alert alert-${type} alert-dismissible fade show`;
+    alertDiv.innerHTML = `
+        <div class="d-flex align-items-start">
+            <div class="flex-grow-1">
+                <strong>${message}</strong>
+                <br>
+                <small class="text-muted">${details}</small>
+                <br>
+                <small class="text-info">
+                    <i class="fas fa-info-circle me-1"></i>
+                    Để xóa được, bạn cần:
+                    <ul class="mb-0 mt-1">
+                        <li>Xóa hoặc thay đổi thuộc tính của các sản phẩm đang sử dụng</li>
+                        <li>Hoặc xóa các sản phẩm đó trước</li>
+                    </ul>
+                </small>
+            </div>
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    `;
+    
+    
+    const mainContent = document.querySelector('main');
+    mainContent.insertBefore(alertDiv, mainContent.firstChild);
+    
+    
+    setTimeout(() => {
+        if (alertDiv.parentNode) {
+            alertDiv.remove();
+        }
+    }, 8000);
 } 

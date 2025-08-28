@@ -80,18 +80,25 @@
             <div class="mb-3">
                 <label for="product-description" class="form-label">Mô tả</label>
                 <textarea class="form-control" id="product-description" name="description" rows="4"
-                    placeholder="Nhập mô tả chi tiết sản phẩm"></textarea>
+                    placeholder="Nhập mô tả chi tiết sản phẩm" maxlength="2000"></textarea>
+                <div class="form-text">Tối đa 2000 ký tự</div>
+                <div class="invalid-feedback">Mô tả quá dài</div>
             </div>
             <div class="mb-3">
                 <label for="product-short-description" class="form-label">Mô tả ngắn</label>
                 <textarea class="form-control" id="product-short-description" name="shortDescription"
                     rows="2" placeholder="Nhập mô tả ngắn gọn" maxlength="500"></textarea>
                 <div class="form-text">Tối đa 500 ký tự</div>
+                <div class="invalid-feedback">Mô tả ngắn quá dài</div>
             </div>
             <div class="mb-3">
                 <label for="product-base-price" class="form-label">Giá gốc <span class="text-danger">*</span></label>
-                <input type="number" class="form-control" id="product-base-price" name="basePrice" min="0" step="1000" required>
+                <input type="number" class="form-control" id="product-base-price" name="basePrice" 
+                       min="1" required 
+                       
+                       placeholder="Nhập giá sản phẩm">
                 <div class="form-text">Giá phải lớn hơn 0</div>
+                <div class="invalid-feedback">Giá sản phẩm không hợp lệ</div>
             </div>
             <div class="mb-3">
                 <label for="product-status" class="form-label">Trạng thái</label>

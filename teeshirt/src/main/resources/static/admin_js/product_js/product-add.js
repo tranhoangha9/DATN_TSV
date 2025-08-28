@@ -93,25 +93,28 @@ document.addEventListener('DOMContentLoaded', function () {
             let isValid = true;
             let errorMessage = '';
 
-            
+            // Validate tên sản phẩm
             if (name.length < 3) {
                 errorMessage += '- Tên sản phẩm phải có ít nhất 3 ký tự\n';
                 isValid = false;
+            } else if (name.length > 100) {
+                errorMessage += '- Tên sản phẩm không được vượt quá 100 ký tự\n';
+                isValid = false;
             }
 
-            
+            // Validate giá cơ bản
             if (!basePrice || parseFloat(basePrice) <= 0) {
                 errorMessage += '- Giá sản phẩm phải lớn hơn 0\n';
                 isValid = false;
             }
 
-            
+            // Validate material
             if (!materialId) {
                 errorMessage += '- Vui lòng chọn chất liệu\n';
                 isValid = false;
             }
 
-            
+            // Validate thumbnail
             if (!thumbnail) {
                 errorMessage += '- Vui lòng chọn ảnh thumbnail\n';
                 isValid = false;

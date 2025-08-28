@@ -49,9 +49,18 @@ public class CartService {
                 Double price = variant.getDiscountPrice() != null ? variant.getDiscountPrice().doubleValue()
                         : variant.getPrice().doubleValue();
                 String imageUrl = null;
+                String productImageUrl = null;
+                
+                // Lấy hình ảnh variant nếu có
                 if (variant.getImages() != null && !variant.getImages().isEmpty()) {
                     imageUrl = variant.getImages().get(0).getImageUrl();
                 }
+                
+                // Lấy hình ảnh product nếu variant không có ảnh
+                if (variant.getProduct() != null && variant.getProduct().getImages() != null && !variant.getProduct().getImages().isEmpty()) {
+                    productImageUrl = variant.getProduct().getImages().get(0).getImageUrl();
+                }
+                
                 result.add(CartItemDTO.builder()
                         .cartItemId(item.getCartItemId())
                         .variantId(variant.getVariantId())
@@ -61,6 +70,7 @@ public class CartService {
                         .quantity(item.getQuantity())
                         .price(price)
                         .imageUrl(imageUrl)
+                        .productImageUrl(productImageUrl)
                         .sku(variant.getSku()) 
                         .build());
             }

@@ -136,8 +136,21 @@ document.addEventListener('DOMContentLoaded', function() {
         
         if (!form.startDate.value) {
             errors.push({ field: 'startDate', message: 'Ngày bắt đầu không được để trống' });
-        } else if (startDate < today) {
-            errors.push({ field: 'startDate', message: 'Ngày bắt đầu phải từ hôm nay trở đi' });
+        } else {
+            // Kiểm tra xem có phải đang edit promotion không
+            const isEditing = form.dataset.edit === 'true';
+            const originalStartDate = form.dataset.originalStartDate;
+            
+            if (isEditing && originalStartDate) {
+                // Nếu đang edit và có ngày bắt đầu gốc, cho phép giữ nguyên hoặc thay đổi thành ngày trong tương lai
+                const originalDate = new Date(originalStartDate);
+                if (startDate < today && startDate.getTime() !== originalDate.getTime()) {
+                    errors.push({ field: 'startDate', message: 'Ngày bắt đầu mới phải từ hôm nay trở đi' });
+                }
+            } else if (!isEditing && startDate < today) {
+                // Nếu tạo mới, ngày bắt đầu phải từ hôm nay trở đi
+                errors.push({ field: 'startDate', message: 'Ngày bắt đầu phải từ hôm nay trở đi' });
+            }
         }
         
         if (!form.endDate.value) {
@@ -379,15 +392,57 @@ document.addEventListener('DOMContentLoaded', function() {
         document.querySelectorAll('#programs .btn-danger').forEach(btn => {
             btn.onclick = function() {
                 const idx = btn.getAttribute('data-idx');
-                if (confirm('Bạn có chắc muốn xóa?')) {
-                    apiCall(`/api/admin/promotion/${data[idx].promotionId}`, { method: 'DELETE' })
-                        .then(() => { 
-                            if (data !== null) {
-                                showSuccess('Đã xóa!'); 
-                                loadPromotions(currentPromotionKeyword, currentPromotionPage); 
+                const promotionId = data[idx].promotionId;
+                const promotionName = data[idx].name;
+                
+                if (confirm(`Bạn có chắc muốn xóa chương trình "${promotionName}"?\n\nLưu ý: Hành động này sẽ:\n- Xóa tất cả liên kết với sản phẩm\n- Xóa tất cả liên kết với danh mục\n- Reset giá khuyến mãi về giá gốc\n- Không thể hoàn tác!`)) {
+                    // Hiển thị loading
+                    btn.disabled = true;
+                    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Đang xóa...';
+                    
+                    // Hàm xóa promotion với retry logic
+                    const deletePromotion = async (retryCount = 0) => {
+                        try {
+                            const response = await apiCall(`/api/admin/promotion/${promotionId}`, { method: 'DELETE' });
+                            
+                            if (response && response.status === 'success') {
+                                showSuccess(response.message || 'Đã xóa chương trình giảm giá thành công!'); 
+                                
+                                // Reload danh sách sau khi xóa thành công
+                                if (data !== null) {
+                                    await loadPromotions(currentPromotionKeyword, currentPromotionPage); 
+                                }
+                                
+                                console.log('=== Xóa promotion thành công ===');
+                            } else {
+                                throw new Error(response?.message || 'Lỗi khi xóa chương trình giảm giá!');
                             }
+                        } catch (error) {
+                            console.error('Lỗi khi xóa promotion (lần thử ' + (retryCount + 1) + '):', error);
+                            
+                            // Nếu lỗi và chưa retry quá 2 lần, thử lại
+                            if (retryCount < 2) {
+                                console.log('=== Thử lại lần ' + (retryCount + 1) + ' ===');
+                                await new Promise(resolve => setTimeout(resolve, 1000)); // Đợi 1 giây
+                                return deletePromotion(retryCount + 1);
+                            } else {
+                                // Đã retry hết, hiển thị lỗi
+                                showError('Không thể xóa chương trình giảm giá sau 3 lần thử. Vui lòng kiểm tra lại hoặc liên hệ admin!');
+                                throw error;
+                            }
+                        }
+                    };
+                    
+                    // Thực hiện xóa
+                    deletePromotion()
+                        .catch((error) => {
+                            console.error('Lỗi cuối cùng khi xóa promotion:', error);
                         })
-                        .catch(() => showError('Lỗi khi xóa!'));
+                        .finally(() => {
+                            // Reset button về trạng thái ban đầu
+                            btn.disabled = false;
+                            btn.innerHTML = '<i class="fas fa-trash"></i>';
+                        });
                 }
             };
         });
@@ -397,6 +452,8 @@ document.addEventListener('DOMContentLoaded', function() {
         const modal = new bootstrap.Modal(modalEl);
         const form = document.getElementById('promotionForm');
 
+        // Clear validation messages khi mở modal
+        clearFieldErrors();
         
         form.reset();
         form.dataset.edit = edit ? 'true' : 'false';
@@ -417,6 +474,9 @@ document.addEventListener('DOMContentLoaded', function() {
             form.startDate.value = data.startDate ? data.startDate.substring(0,10) : '';
             form.endDate.value = data.endDate ? data.endDate.substring(0,10) : '';
             form.description.value = data.description || '';
+            
+            // Lưu ngày bắt đầu gốc để validate
+            form.dataset.originalStartDate = data.startDate ? data.startDate.substring(0,10) : '';
             
             
             const statusInfo = document.createElement('div');
@@ -1900,6 +1960,14 @@ document.addEventListener('DOMContentLoaded', function() {
         }
         
         
+        // Clear validation messages khi đóng modal
+        const addProgramModal = document.getElementById('addProgramModal');
+        if (addProgramModal) {
+            addProgramModal.addEventListener('hidden.bs.modal', function() {
+                clearFieldErrors();
+            });
+        }
+        
         const promotionForm = document.getElementById('promotionForm');
         if (promotionForm) {
             promotionForm.onsubmit = async function(e) {
@@ -2056,10 +2124,9 @@ document.addEventListener('DOMContentLoaded', function() {
                         } else {
                             showSuccess('Lưu chương trình thành công!');
                         }
-                        
-                        setTimeout(() => {
-                            window.location.reload();
-                        }, 5000); // Reload sau 5 giây để user có thể đọc thông báo
+                        bootstrap.Modal.getInstance(document.getElementById('addProgramModal')).hide();
+                        document.querySelectorAll('.modal-backdrop').forEach(el => el.remove());
+                        loadPromotions();
                     }
                 })
                 .catch(err => {

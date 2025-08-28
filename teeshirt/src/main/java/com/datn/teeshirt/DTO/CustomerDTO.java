@@ -21,7 +21,6 @@ public class CustomerDTO {
     private String email;
     private String phone;
     private String avatarUrl;
-    private String phoneNumber;
     List<CustomerAddress> listCustomerAddresses;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
