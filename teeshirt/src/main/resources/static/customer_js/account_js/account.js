@@ -351,6 +351,57 @@ function canReturnOrder(order) {
 
 
 
+// Hàm format số điện thoại
+function formatPhoneNumber(input) {
+    let value = input.value.replace(/\D/g, ''); // Chỉ giữ lại số
+    
+    // Giới hạn độ dài tối đa 11 số
+    if (value.length > 11) {
+        value = value.substring(0, 11);
+    }
+    
+    // Format: 0xx xxx xxxx hoặc 0xx xxxx xxxx
+    if (value.length >= 4) {
+        if (value.length >= 7) {
+            value = value.replace(/(\d{3})(\d{3})(\d{4})/, '$1 $2 $3');
+        } else {
+            value = value.replace(/(\d{3})(\d{3})/, '$1 $2');
+        }
+    }
+    
+    input.value = value;
+}
+
+// Hàm validation số điện thoại
+function validatePhone(phone) {
+    if (!phone || phone.trim() === "") {
+        return { isValid: false, message: "Số điện thoại không được để trống" };
+    }
+    
+    // Loại bỏ khoảng trắng và ký tự đặc biệt
+    const cleanPhone = phone.replace(/\s+/g, '');
+    
+    // Kiểm tra độ dài
+    if (cleanPhone.length < 10 || cleanPhone.length > 11) {
+        return { isValid: false, message: "Số điện thoại phải có 10-11 số và bắt đầu bằng số 0" };
+    }
+    
+    // Kiểm tra định dạng: bắt đầu bằng 0 và chỉ chứa số
+    const phoneRegex = /^0[0-9]{9,10}$/;
+    if (!phoneRegex.test(cleanPhone)) {
+        return { isValid: false, message: "Số điện thoại phải bắt đầu bằng số 0 và chỉ chứa số" };
+    }
+    
+    // Kiểm tra các đầu số phổ biến ở Việt Nam
+    const validPrefixes = ['03', '05', '07', '08', '09'];
+    const prefix = cleanPhone.substring(0, 2);
+    if (!validPrefixes.includes(prefix)) {
+        return { isValid: false, message: "Số điện thoại không hợp lệ. Các đầu số hợp lệ: 03, 05, 07, 08, 09" };
+    }
+    
+    return { isValid: true, message: "" };
+}
+
 function validateAddressData(data) {
     const errors = [];
     
@@ -366,8 +417,11 @@ function validateAddressData(data) {
     
     if (!data.phone || data.phone.trim().length === 0) {
         errors.push('Vui lòng nhập số điện thoại');
-    } else if (!/^0[0-9]{9}$/.test(data.phone.trim())) {
-        errors.push('Số điện thoại phải có 10 số và bắt đầu bằng số 0');
+    } else {
+        const phoneValidation = validatePhone(data.phone);
+        if (!phoneValidation.isValid) {
+            errors.push(phoneValidation.message);
+        }
     }
     
     
@@ -588,6 +642,9 @@ document.addEventListener('DOMContentLoaded', function () {
     });
 
     updateDefaultDisplay();
+    
+    // Setup phone validation và auto-format
+    setupPhoneValidation();
 })
     
     const addAddressModal = document.getElementById('addAddressModal');
@@ -640,6 +697,13 @@ document.addEventListener('DOMContentLoaded', function () {
         addAddressForm.addEventListener('submit', function (e) {
             e.preventDefault();
             const formData = new FormData(this);
+            
+            // Làm sạch số điện thoại trước khi gửi
+            const phoneInput = this.querySelector('input[name="phone"]');
+            if (phoneInput && phoneInput.value) {
+                const cleanPhone = phoneInput.value.replace(/\s+/g, '');
+                formData.set('phone', cleanPhone);
+            }
 
             handleFormSubmission('/account/address/add', 'POST', formData, 'Thêm địa chỉ thành công!')
                 .catch(error => {
@@ -653,6 +717,14 @@ document.addEventListener('DOMContentLoaded', function () {
         editAddressForm.addEventListener('submit', function (e) {
             e.preventDefault();
             const formData = new FormData(this);
+            
+            // Làm sạch số điện thoại trước khi gửi
+            const phoneInput = this.querySelector('input[name="phone"]');
+            if (phoneInput && phoneInput.value) {
+                const cleanPhone = phoneInput.value.replace(/\s+/g, '');
+                formData.set('phone', cleanPhone);
+            }
+            
             const addressId = document.getElementById('editAddressId').value;
             fetch(`/account/address/update-dto/${addressId}`, {
                 method: 'PUT',
@@ -2530,10 +2602,11 @@ document.addEventListener('DOMContentLoaded', function () {
 
       
       if (phone && phone.trim().length > 0) {
-          if (!/^0[0-9]{9}$/.test(phone)) {
+          const phoneValidation = validatePhone(phone);
+          if (!phoneValidation.isValid) {
               return {
                   isValid: false,
-                  message: 'Số điện thoại phải có 10 số và bắt đầu bằng số 0'
+                  message: phoneValidation.message
               };
           }
       }
@@ -2569,7 +2642,7 @@ document.addEventListener('DOMContentLoaded', function () {
           
           const data = {
               name: name,
-              phone: phone
+              phone: phone ? phone.replace(/\s+/g, '') : phone
           };
 
           
@@ -3211,4 +3284,74 @@ function getFilterParams() {
     if (dateFrom) params.append('dateFrom', dateFrom);
     if (dateTo) params.append('dateTo', dateTo);
     return params.toString();
+}
+
+// Hàm setup phone validation và auto-format
+function setupPhoneValidation() {
+    // Setup cho trường số điện thoại trong profile
+    const customerPhoneInput = document.getElementById('customerPhone');
+    if (customerPhoneInput) {
+        customerPhoneInput.addEventListener('input', function() {
+            formatPhoneNumber(this);
+        });
+        
+        customerPhoneInput.addEventListener('blur', function() {
+            if (this.value.trim()) {
+                const validation = validatePhone(this.value);
+                if (!validation.isValid) {
+                    this.classList.add('is-invalid');
+                    // Tạo hoặc cập nhật error message
+                    let errorDiv = this.parentNode.querySelector('.invalid-feedback');
+                    if (!errorDiv) {
+                        errorDiv = document.createElement('div');
+                        errorDiv.className = 'invalid-feedback';
+                        this.parentNode.appendChild(errorDiv);
+                    }
+                    errorDiv.textContent = validation.message;
+                } else {
+                    this.classList.remove('is-invalid');
+                    const errorDiv = this.parentNode.querySelector('.invalid-feedback');
+                    if (errorDiv) errorDiv.remove();
+                }
+            }
+        });
+    }
+    
+    // Setup cho trường số điện thoại trong form thêm địa chỉ
+    const addAddressPhoneInput = document.querySelector('#addAddressModal input[name="phone"]');
+    if (addAddressPhoneInput) {
+        addAddressPhoneInput.addEventListener('input', function() {
+            formatPhoneNumber(this);
+        });
+        
+        addAddressPhoneInput.addEventListener('blur', function() {
+            if (this.value.trim()) {
+                const validation = validatePhone(this.value);
+                if (!validation.isValid) {
+                    this.classList.add('is-invalid');
+                } else {
+                    this.classList.remove('is-invalid');
+                }
+            }
+        });
+    }
+    
+    // Setup cho trường số điện thoại trong form sửa địa chỉ
+    const editAddressPhoneInput = document.getElementById('editInputPhone');
+    if (editAddressPhoneInput) {
+        editAddressPhoneInput.addEventListener('input', function() {
+            formatPhoneNumber(this);
+        });
+        
+        editAddressPhoneInput.addEventListener('blur', function() {
+            if (this.value.trim()) {
+                const validation = validatePhone(this.value);
+                if (!validation.isValid) {
+                    this.classList.add('is-invalid');
+                } else {
+                    this.classList.remove('is-invalid');
+                }
+            }
+        });
+    }
 }

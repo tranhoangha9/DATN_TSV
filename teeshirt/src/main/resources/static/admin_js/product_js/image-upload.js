@@ -189,16 +189,21 @@ class ImageUploader {
         }
 
         try {
-            const response = await fetch(`/api/admin/products/${productId}/images`, {
+            const response = await fetch(`/api/product/${productId}/images`, {
                 method: 'POST',
                 body: formData
             });
 
             if (response.ok) {
                 const result = await response.json();
-                return result.data || [];
+                if (result.status === 'ok') {
+                    return result.data || [];
+                } else {
+                    throw new Error(result.message || 'Upload failed');
+                }
             } else {
-                throw new Error('Upload failed');
+                const errorData = await response.json().catch(() => ({}));
+                throw new Error(errorData.message || 'Upload failed');
             }
         } catch (error) {
             this.showError('Lỗi upload ảnh: ' + error.message);
@@ -227,16 +232,21 @@ class ImageUploader {
         }
 
         try {
-            const response = await fetch(`/api/product/variant/${variantId}/images`, {
+            const response = await fetch(`/api/admin/variants/${variantId}/variant-images`, {
                 method: 'POST',
                 body: formData
             });
 
             if (response.ok) {
                 const result = await response.json();
-                return result.data || [];
+                if (result.status === 'ok') {
+                    return result.data || [];
+                } else {
+                    throw new Error(result.message || 'Upload failed');
+                }
             } else {
-                throw new Error('Upload failed');
+                const errorData = await response.json().catch(() => ({}));
+                throw new Error(errorData.message || 'Upload failed');
             }
         } catch (error) {
             this.showError('Lỗi upload ảnh biến thể: ' + error.message);
@@ -308,38 +318,89 @@ class ImageUploader {
     
     async deleteImage(imageId, type = 'product') {
         try {
-            const response = await fetch(`/api/admin/${type === 'product' ? 'products' : 'variants'}/images/${imageId}`, {
+            // Validate input
+            if (!imageId || imageId === 'undefined' || imageId === 'null') {
+                throw new Error(`Invalid imageId: ${imageId}`);
+            }
+            
+            let endpoint;
+            if (type === 'product') {
+                endpoint = `/api/product/product/image/${imageId}`;
+            } else {
+                endpoint = `/api/admin/variants/delete-variant-image/${imageId}`;
+            }
+            
+            console.log(`Deleting ${type} image with endpoint: ${endpoint}`);
+            console.log(`Image ID: ${imageId}, Type: ${type}`);
+            
+            const response = await fetch(endpoint, {
                 method: 'DELETE'
             });
+            
+            console.log(`Response status: ${response.status}`);
+            console.log(`Response ok: ${response.ok}`);
 
             if (response.ok) {
-                
-                if (type === 'product') {
+                const result = await response.json();
+                console.log(`Response body:`, result);
+                if (result.status === 'ok') {
                     
-                    const productId = getProductIdFromPage();
-                    const images = await this.getProductImages(productId);
-                    this.showCurrentProductImages(images);
+                    if (type === 'product') {
+                        // Refresh ảnh sản phẩm
+                        const productId = getProductIdFromPage();
+                        const images = await this.getProductImages(productId);
+                        this.showCurrentProductImages(images);
+                        
+                        // Cập nhật UI nếu có function updateProductImageCount
+                        if (typeof updateProductImageCount === 'function') {
+                            updateProductImageCount();
+                        }
+                        
+                        // Refresh ảnh sản phẩm nếu có function refreshProductImages
+                        if (typeof refreshProductImages === 'function') {
+                            refreshProductImages();
+                        }
+                    } else {
+                        // Refresh ảnh biến thể - gọi callback nếu có
+                        if (typeof window.onVariantImageDeleted === 'function') {
+                            window.onVariantImageDeleted();
+                        }
+                        
+                        console.log('Variant image deleted successfully - UI will be updated by callback');
+                    }
                 } else {
-                    
-                    const variantId = getCurrentVariantId();
-                    const images = await this.getVariantImages(variantId);
-                    this.showCurrentVariantImages(images, 'variantImageList');
+                    throw new Error(result.message || 'Delete failed');
                 }
             } else {
-                throw new Error('Delete failed');
+                console.log(`Response not ok, trying to parse error body...`);
+                const errorData = await response.json().catch((e) => {
+                    console.log(`Failed to parse error response:`, e);
+                    return {};
+                });
+                console.log(`Error response body:`, errorData);
+                throw new Error(errorData.message || 'Delete failed');
             }
         } catch (error) {
+            console.error('Delete image error:', error);
             this.showError('Lỗi xóa ảnh: ' + error.message);
+            
+            // Không reload trang, chỉ hiển thị lỗi
+            // Có thể thêm retry logic hoặc manual refresh nếu cần
         }
     }
 
     
     async getProductImages(productId) {
         try {
-            const response = await fetch(`/api/admin/products/${productId}/images`);
+            const response = await fetch(`/api/product/${productId}/images`);
             if (response.ok) {
                 const result = await response.json();
-                return result.data || [];
+                if (result.status === 'ok') {
+                    return result.data || [];
+                } else {
+                    console.warn('getProductImages: API returned error:', result.message);
+                    return [];
+                }
             }
         } catch (error) {
             console.error('Lỗi lấy ảnh sản phẩm:', error);
@@ -356,10 +417,15 @@ class ImageUploader {
         }
         
         try {
-            const response = await fetch(`/api/product/variant/${variantId}/images`);
+            const response = await fetch(`/api/admin/variants/${variantId}/variant-images`);
             if (response.ok) {
                 const result = await response.json();
-                return result.data || [];
+                if (result.status === 'ok') {
+                    return result.data || [];
+                } else {
+                    console.warn('getVariantImages: API returned error:', result.message);
+                    return [];
+                }
             }
         } catch (error) {
             console.error('Lỗi lấy ảnh biến thể:', error);
@@ -396,7 +462,10 @@ class ImageUploader {
 
 const imageUploader = new ImageUploader();
 
+// Export imageUploader ra global scope để các file khác có thể sử dụng
+window.imageUploader = imageUploader;
 
+// Global functions để xóa ảnh
 window.deleteProductImage = (imageId) => imageUploader.deleteImage(imageId, 'product');
 window.deleteVariantImage = (imageId) => imageUploader.deleteImage(imageId, 'variant');
 

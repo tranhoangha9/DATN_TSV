@@ -443,87 +443,60 @@ function deleteProductImageItem(imageItem) {
 }
 
 
+// Sử dụng imageUploader.deleteImage từ image-upload.js
 function deleteExistingProductImage(imageId, imageItem) {
-    fetch(`/api/product/product/image/${imageId}`, {
-        method: 'DELETE',
-        headers: {
-            'Content-Type': 'application/json',
+    if (window.imageUploader) {
+        // Xóa element khỏi DOM ngay lập tức để UX tốt hơn
+        imageItem.remove();
+        
+        // Cập nhật UI
+        const productImageList = document.getElementById('productImageList');
+        if (productImageList.children.length === 0) {
+            productImageList.innerHTML = '<p class="text-muted">Chưa có ảnh nào</p>';
         }
-    })
-        .then(response => {
-            console.log('Delete image raw response:', response); // Debug raw response
-            return response.json();
-        })
-        .then(data => {
-            console.log('Delete image response data:', data); // Debug parsed data
-            console.log('Response status:', data.status); // Debug status
-            console.log('Response message:', data.message); // Debug message
-            
-            if (data.status === 'ok' || data.status === 'success') {
-                // Xóa ảnh thành công
-                imageItem.remove();
-                
-                const productImageList = document.getElementById('productImageList');
-                if (productImageList.children.length === 0) {
-                    productImageList.innerHTML = '<p class="text-muted">Chưa có ảnh nào</p>';
-                }
-                updateProductImageCount();
-                
-                // Gọi lại render ảnh sản phẩm để cập nhật giao diện
-                refreshProductImages();
-            } else {
-                // Xóa ảnh thất bại
-                console.error('Delete image failed:', data);
-                showToast('Lỗi khi xóa ảnh: ' + (data.message || 'Không xác định'), 'error');
-                
-                // Không xóa element khỏi DOM nếu xóa thất bại
-                // imageItem.remove(); // Comment out để giữ lại ảnh
-            }
-        })
-        .catch(error => {
+        
+        // Gọi API xóa ảnh
+        window.imageUploader.deleteImage(imageId, 'product').catch(error => {
             console.error('Error deleting product image:', error);
             showToast('Lỗi khi xóa ảnh sản phẩm: ' + error.message, 'error');
             
-            // Không xóa element khỏi DOM nếu có lỗi
-            // imageItem.remove(); // Comment out để giữ lại ảnh
+            // Nếu lỗi, khôi phục lại element
+            productImageList.appendChild(imageItem);
         });
+    } else {
+        console.error('imageUploader not available');
+        showToast('Lỗi: imageUploader không khả dụng', 'error');
+    }
 }
 
-// Thêm function deleteExistingImage cho biến thể
+// Sử dụng imageUploader.deleteImage từ image-upload.js
 function deleteExistingImage(imageId, imageItem) {
-    fetch(`/api/product/variant/image/${imageId}`, {
-        method: 'DELETE',
-        headers: {
-            'Content-Type': 'application/json',
+    if (window.imageUploader) {
+        // Xóa element khỏi DOM ngay lập tức để UX tốt hơn
+        imageItem.remove();
+        
+        // Cập nhật giao diện
+        const newImagesList = document.getElementById('newImagesList');
+        if (newImagesList && newImagesList.children.length === 0) {
+            document.getElementById('newImagesList').style.display = 'none';
         }
-    })
-        .then(response => response.json())
-        .then(data => {
-            console.log('Delete variant image response:', data); // Debug log
-            
-            if (data.status === 'ok' || data.status === 'success') {
-                // Xóa ảnh thành công
-                imageItem.remove();
-                
-                // Cập nhật giao diện
-                const newImagesList = document.getElementById('newImagesList');
-                if (newImagesList && newImagesList.children.length === 0) {
-                    document.getElementById('newImagesContainer').style.display = 'none';
-                }
-                
-                // Cập nhật giao diện - reload trang để đảm bảo đồng bộ
-                setTimeout(() => {
-                    location.reload();
-                }, 500);
-            } else {
-                // Xóa ảnh thất bại
-                showToast('Lỗi khi xóa ảnh: ' + (data.message || 'Không xác định'), 'error');
-            }
-        })
-        .catch(error => {
+        
+        // Gọi API xóa ảnh
+        window.imageUploader.deleteImage(imageId, 'variant').catch(error => {
             console.error('Error deleting variant image:', error);
-            showToast('Lỗi khi xóa ảnh biến thể', 'error');
+            showToast('Lỗi khi xóa ảnh biến thể: ' + error.message, 'error');
+            
+            // Nếu lỗi, khôi phục lại element
+            const newImagesList = document.getElementById('newImagesList');
+            if (newImagesList) {
+                newImagesList.appendChild(imageItem);
+                newImagesList.style.display = 'block';
+            }
         });
+    } else {
+        console.error('imageUploader not available');
+        showToast('Lỗi: imageUploader không khả dụng', 'error');
+    }
 }
 
 

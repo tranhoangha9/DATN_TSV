@@ -15,6 +15,25 @@
       rel="stylesheet"
       href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css"
     />
+    <style>
+      .is-invalid {
+        border-color: #dc3545 !important;
+        box-shadow: 0 0 0 0.2rem rgba(220, 53, 69, 0.25) !important;
+      }
+      
+      .invalid-feedback {
+        display: block;
+        width: 100%;
+        margin-top: 0.25rem;
+        font-size: 0.875em;
+        color: #dc3545;
+      }
+      
+      .form-control.is-invalid:focus {
+        border-color: #dc3545;
+        box-shadow: 0 0 0 0.2rem rgba(220, 53, 69, 0.25);
+      }
+    </style>
   </head>
 
   <body>
@@ -140,8 +159,9 @@
                           id="customerPhone"
                           name="phone"
                           th:value="${customer?.phone}"
-                          pattern="^0[0-9]{9}$"
-                          title="Số điện thoại phải có 10 số và bắt đầu bằng số 0"
+                          pattern="^0[0-9]{1,2}\s[0-9]{3}\s[0-9]{4}$|^0[0-9]{9,10}$"
+                          title="Số điện thoại phải có 10-11 số và bắt đầu bằng số 0. Ví dụ: 096 868 9198 hoặc 0968689198"
+                          maxlength="12"
                         />
                       </div>
                     </div>
@@ -324,12 +344,13 @@
                           type="tel"
                           class="form-control rounded-pill"
                           name="phone"
-                          pattern="^0[0-9]{9}$"
-                          title="Số điện thoại phải có 10 số và bắt đầu bằng số 0"
+                          pattern="^0[0-9]{1,2}\s[0-9]{3}\s[0-9]{4}$|^0[0-9]{9,10}$"
+                          title="Số điện thoại phải có 10-11 số và bắt đầu bằng số 0. Ví dụ: 096 868 9198 hoặc 0968689198"
+                          maxlength="12"
                           required
                         />
                         <div class="invalid-feedback">
-                          Vui lòng nhập số điện thoại hợp lệ (10 số, bắt đầu
+                          Vui lòng nhập số điện thoại hợp lệ (10-11 số, bắt đầu
                           bằng số 0)
                         </div>
                       </div>
@@ -433,12 +454,13 @@
                           class="form-control rounded-pill"
                           name="phone"
                           id="editInputPhone"
-                          pattern="^0[0-9]{9}$"
-                          title="Số điện thoại phải có 10 số và bắt đầu bằng số 0"
+                          pattern="^0[0-9]{1,2}\s[0-9]{3}\s[0-9]{4}$|^0[0-9]{9,10}$"
+                          title="Số điện thoại phải có 10-11 số và bắt đầu bằng số 0. Ví dụ: 096 868 9198 hoặc 0968689198"
+                          maxlength="12"
                           required
                         />
                         <div class="invalid-feedback">
-                          Vui lòng nhập số điện thoại hợp lệ (10 số, bắt đầu
+                          Vui lòng nhập số điện thoại hợp lệ (10-11 số, bắt đầu
                           bằng số 0)
                         </div>
                       </div>

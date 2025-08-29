@@ -67,8 +67,8 @@ public class ValidationUtils {
      */
     public static void validateBarcode(String barcode, String fieldName, Map<String, String> errors) {
         if (barcode != null && !barcode.trim().isEmpty()) {
-            if (barcode.trim().length() < 10) {
-                errors.put(fieldName, "Barcode phải có ít nhất 10 ký tự");
+            if (barcode.trim().length() < 6) {
+                errors.put(fieldName, "Barcode phải có ít nhất 6 ký tự");
             } else if (barcode.trim().length() > 50) {
                 errors.put(fieldName, "Barcode không được vượt quá 50 ký tự");
             } else if (!barcode.trim().matches("^[A-Z0-9]+$")) {

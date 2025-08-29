@@ -117,19 +117,40 @@ class ModalHandlers {
         if (!variantId) return;
 
         try {
-            const response = await fetch(`/api/product/variant/${variantId}`);
+            const response = await fetch(`/api/admin/variants/${variantId}`);
             if (response.ok) {
                 const result = await response.json();
+                console.log('loadVariantData response:', result);
                 if (result.status === 'ok') {
                     // Kiểm tra dữ liệu trước khi xử lý
-                    if (result.data && result.data.variantId) {
-                        this.currentVariantId = result.data.variantId;
-                        this.populateVariantForm(result.data);
+                    if (result.data && result.data.variant && result.data.variant.variantId) {
+                        console.log('Variant data found:', result.data.variant);
+                        console.log('Images data found:', result.data.images);
+                        
+                        this.currentVariantId = result.data.variant.variantId;
+                        this.populateVariantForm(result.data.variant);
+                        
+                        // Load ảnh biến thể
+                        if (result.data.images) {
+                            imageUploader.showCurrentVariantImages(result.data.images, 'variantImageList');
+                        }
                     } else {
                         console.error('loadVariantData: Dữ liệu biến thể không hợp lệ:', result.data);
+                        console.error('Expected structure: result.data.variant.variantId');
+                        console.error('Actual structure:', {
+                            hasData: !!result.data,
+                            hasVariant: !!(result.data && result.data.variant),
+                            hasVariantId: !!(result.data && result.data.variant && result.data.variant.variantId)
+                        });
                         showError('Dữ liệu biến thể không hợp lệ');
                     }
+                } else {
+                    console.warn('loadVariantData: API returned error:', result.message);
+                    showError(result.message || 'Dữ liệu biến thể không hợp lệ');
                 }
+            } else {
+                console.warn('loadVariantData: Response not ok:', response.status);
+                showError('Lỗi tải dữ liệu biến thể');
             }
         } catch (error) {
             console.error('Load variant data error:', error);
@@ -162,12 +183,8 @@ class ModalHandlers {
         });
 
         
-        // Load ảnh biến thể - kiểm tra variantId trước khi gọi
-        if (variant.variantId && variant.variantId !== 'undefined' && variant.variantId !== 'null') {
-            this.loadVariantImages(variant.variantId);
-        } else {
-            console.warn('populateVariantForm: variant.variantId không hợp lệ:', variant.variantId);
-        }
+        // Ảnh biến thể đã được load trực tiếp trong loadVariantData
+        // Không cần gọi loadVariantImages nữa
     }
 
     
@@ -179,12 +196,16 @@ class ModalHandlers {
         }
         
         try {
-            const response = await fetch(`/api/product/variant/${variantId}/images`);
+            const response = await fetch(`/api/admin/variants/${variantId}/variant-images`);
             if (response.ok) {
                 const result = await response.json();
                 if (result.status === 'ok') {
                     imageUploader.showCurrentVariantImages(result.data, 'variantImageList');
+                } else {
+                    console.warn('Load variant images: API returned error:', result.message);
                 }
+            } else {
+                console.warn('Load variant images response not ok:', response.status);
             }
         } catch (error) {
             console.error('Load variant images error:', error);
@@ -259,7 +280,7 @@ class ModalHandlers {
 
         try {
             const formData = this.getVariantFormData();
-            const response = await fetch(`/api/product/variant/${this.currentVariantId}`, {
+            const response = await fetch(`/api/admin/variants/${this.currentVariantId}`, {
                 method: 'PUT',
                 headers: {
                     'Content-Type': 'application/json'
@@ -267,8 +288,7 @@ class ModalHandlers {
                 body: JSON.stringify(formData)
             });
 
-            if (response.ok) {
-                const result = await response.json();
+            const result = await response.json();
                 if (result.status === 'ok') {
                     showSuccess('Cập nhật biến thể thành công!');
                     
@@ -285,9 +305,6 @@ class ModalHandlers {
                 } else {
                     showError(result.message || 'Cập nhật thất bại');
                 }
-            } else {
-                showError('Cập nhật thất bại');
-            }
         } catch (error) {
             console.error('Save variant error:', error);
             showError('Lỗi cập nhật biến thể');
@@ -362,7 +379,7 @@ class ModalHandlers {
         utils.showLoading(deleteBtn, 'Đang xóa...');
 
         try {
-            const response = await fetch(`/api/product/variant/${this.currentVariantId}`, {
+            const response = await fetch(`/api/admin/variants/${this.currentVariantId}`, {
                 method: 'DELETE'
             });
 
@@ -481,7 +498,7 @@ class ModalHandlers {
                     break;
                 case 'delete':
                     if (confirm('Bạn có chắc chắn muốn xóa các biến thể đã chọn?')) {
-                        response = await fetch('/api/product/variants/bulk-delete', {
+                        response = await fetch('/api/admin/variants/bulk-delete', {
                             method: 'DELETE',
                             headers: { 'Content-Type': 'application/json' },
                             body: JSON.stringify({ variantIds })
@@ -568,7 +585,7 @@ if (document.getElementById('confirmBulkPriceBtn')) {
             return;
         }
         try {
-            const response = await fetch('/api/product/variants/bulk-update-price', {
+            const response = await fetch('/api/admin/variants/bulk-update-price', {
                 method: 'PUT',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ variantIds, price: parseFloat(newPrice) })
@@ -596,7 +613,7 @@ if (document.getElementById('confirmBulkStockBtn')) {
             return;
         }
         try {
-            const response = await fetch('/api/product/variants/bulk-update-stock', {
+            const response = await fetch('/api/admin/variants/bulk-update-stock', {
                 method: 'PUT',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ variantIds, stock: parseInt(newStock) })

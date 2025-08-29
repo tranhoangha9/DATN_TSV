@@ -352,6 +352,18 @@ public class ProductService {
         variant.setPrice(variantDTO.getPrice());
         variant.setQuantityInStock(variantDTO.getQuantityInStock());
         variant.setIsActive(variantDTO.getIsActive());
+        
+        // Xử lý discount price và thời gian
+        if (variantDTO.getDiscountPrice() != null && variantDTO.getDiscountPrice().compareTo(BigDecimal.ZERO) > 0) {
+            variant.setDiscountPrice(variantDTO.getDiscountPrice());
+            variant.setDiscountPriceStartAt(variantDTO.getDiscountPriceStartAt());
+            variant.setDiscountPriceEndAt(variantDTO.getDiscountPriceEndAt());
+        } else {
+            variant.setDiscountPrice(null);
+            variant.setDiscountPriceStartAt(null);
+            variant.setDiscountPriceEndAt(null);
+        }
+        
         variant.setColor(colorRepository.findById(variantDTO.getColorId()).orElseThrow());
         variant.setSize(sizeRepository.findById(variantDTO.getSizeId()).orElseThrow());
         ProductVariant saved = productVariantRepository.save(variant);
@@ -1676,19 +1688,6 @@ public class ProductService {
         // Validate số lượng tồn kho
         ValidationUtils.validateStock(variantDTO.getQuantityInStock(), "quantityInStock", errors);
         
-        // Validate color
-        if (variantDTO.getColorId() == null) {
-            errors.put("colorId", "Vui lòng chọn màu sắc");
-        } else if (!colorRepository.existsById(variantDTO.getColorId())) {
-            errors.put("colorId", "Màu sắc không tồn tại");
-        }
-        
-        // Validate size
-        if (variantDTO.getSizeId() == null) {
-            errors.put("sizeId", "Vui lòng chọn kích cỡ");
-        } else if (!sizeRepository.existsById(variantDTO.getSizeId())) {
-            errors.put("sizeId", "Kích cỡ không tồn tại");
-        }
         
         // Nếu có lỗi, throw exception
         if (ValidationUtils.hasErrors(errors)) {

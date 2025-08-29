@@ -90,6 +90,11 @@ document.addEventListener("DOMContentLoaded", function () {
         }
         
         input.value = value;
+        
+        // Cập nhật pattern validation để phù hợp với format có khoảng trắng
+        if (value.length >= 10) {
+            input.setCustomValidity(''); // Xóa validation message cũ
+        }
     }
 
     // Hàm validation số điện thoại
@@ -103,7 +108,7 @@ document.addEventListener("DOMContentLoaded", function () {
         
         // Kiểm tra độ dài
         if (cleanPhone.length < 10 || cleanPhone.length > 11) {
-            return { isValid: false, message: "Số điện thoại phải có 10-11 số" };
+            return { isValid: false, message: "Số điện thoại phải có 10-11 số và bắt đầu bằng số 0" };
         }
         
         // Kiểm tra định dạng: bắt đầu bằng 0 và chỉ chứa số
@@ -119,8 +124,6 @@ document.addEventListener("DOMContentLoaded", function () {
             return { isValid: false, message: "Số điện thoại không hợp lệ. Các đầu số hợp lệ: 03, 05, 07, 08, 09" };
         }
         
-        // Kiểm tra số điện thoại không được trùng lặp (có thể thêm API check sau)
-        
         return { isValid: true, message: "" };
     }
     
@@ -128,8 +131,17 @@ document.addEventListener("DOMContentLoaded", function () {
     async function checkPhoneDuplicate(phone) {
         try {
             const response = await fetch(`/api/auth/check-phone?phone=${encodeURIComponent(phone)}`);
+            if (!response.ok) {
+                throw new Error(`HTTP error! status: ${response.status}`);
+            }
             const data = await response.json();
-            return data.exists || false;
+            // Kiểm tra response structure từ API
+            if (data.status === "ok") {
+                return data.data; // data.data chứa boolean exists
+            } else {
+                console.warn('API warning:', data.message);
+                return false; // Nếu có warning, cho phép tiếp tục
+            }
         } catch (error) {
             console.error('Lỗi khi kiểm tra số điện thoại:', error);
             return false; // Nếu lỗi, cho phép tiếp tục
@@ -365,20 +377,34 @@ document.addEventListener("DOMContentLoaded", function () {
         phoneInput.addEventListener('input', function() {
             // Format số điện thoại tự động
             formatPhoneNumber(this);
-            validateField(this);
+            // Chỉ validate khi đã nhập đủ ký tự
+            if (this.value.replace(/\s+/g, '').length >= 10) {
+                validateField(this);
+            } else {
+                clearFieldError(this);
+            }
         });
         
         // Validation khi blur (rời khỏi field) - kiểm tra trùng lặp
         phoneInput.addEventListener('blur', async function() {
             const cleanPhone = this.value.replace(/\s+/g, '');
             if (cleanPhone.length >= 10) {
-                const isDuplicate = await checkPhoneDuplicate(cleanPhone);
-                if (isDuplicate) {
-                    showFieldError(this, "Số điện thoại này đã được sử dụng bởi tài khoản khác");
-                    return;
+                try {
+                    const isDuplicate = await checkPhoneDuplicate(cleanPhone);
+                    if (isDuplicate) {
+                        showFieldError(this, "Số điện thoại này đã được sử dụng bởi tài khoản khác");
+                        return;
+                    }
+                    // Nếu không trùng lặp, validate field
+                    validateField(this);
+                } catch (error) {
+                    console.error('Lỗi khi kiểm tra số điện thoại trùng lặp:', error);
+                    // Nếu có lỗi, vẫn validate field bình thường
+                    validateField(this);
                 }
+            } else {
+                validateField(this);
             }
-            validateField(this);
         });
         
         // Chỉ cho phép nhập số và một số ký tự đặc biệt

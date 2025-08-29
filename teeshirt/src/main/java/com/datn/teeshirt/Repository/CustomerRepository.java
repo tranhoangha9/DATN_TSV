@@ -10,6 +10,7 @@ import java.util.Optional;
 
 public interface CustomerRepository extends JpaRepository<Customer, Long> {
     boolean existsByEmail(String email);
+    boolean existsByPhone(String phone);
 
     Optional<Customer> findByEmail(String email);
     

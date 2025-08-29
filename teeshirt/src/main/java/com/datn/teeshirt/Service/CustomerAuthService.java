@@ -31,10 +31,18 @@ public class CustomerAuthService {
         
         // Kiểm tra số điện thoại nếu có
         if (dto.getPhoneNumber() != null && !dto.getPhoneNumber().trim().isEmpty()) {
+            // Loại bỏ khoảng trắng và ký tự đặc biệt
+            String cleanPhone = dto.getPhoneNumber().replaceAll("\\s+", "");
+            
             // Kiểm tra định dạng số điện thoại Việt Nam (10-11 số, bắt đầu bằng 0)
             String phoneRegex = "^0[0-9]{9,10}$";
-            if (!dto.getPhoneNumber().matches(phoneRegex)) {
+            if (!cleanPhone.matches(phoneRegex)) {
                 throw new RuntimeException("Số điện thoại không hợp lệ (phải có 10-11 số và bắt đầu bằng số 0)");
+            }
+            
+            // Kiểm tra số điện thoại đã tồn tại chưa
+            if (customerRepository.existsByPhone(cleanPhone)) {
+                throw new RuntimeException("Số điện thoại đã được sử dụng bởi tài khoản khác");
             }
         }
         
@@ -42,7 +50,7 @@ public class CustomerAuthService {
                 .name(dto.getName())
                 .email(dto.getEmail())
                 .password(dto.getPassword())
-                .phone(dto.getPhoneNumber())
+                .phone(dto.getPhoneNumber() != null ? dto.getPhoneNumber().replaceAll("\\s+", "") : null)
                 .avatarUrl(null)
                 .build();
         Customer savedCustomer = customerRepository.save(customer);
@@ -92,5 +100,9 @@ public class CustomerAuthService {
                 .createdAt(customer.getCreatedAt())
                 .updatedAt(customer.getUpdatedAt())
                 .build();
+    }
+    
+    public boolean existsByPhone(String phone) {
+        return customerRepository.existsByPhone(phone);
     }
 } 

@@ -8,6 +8,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.datn.teeshirt.Controller.ResponseObject;
@@ -53,6 +54,26 @@ public class AuthController {
             return ResponseEntity.ok(new ResponseObject("ok", "Đã gửi mật khẩu, vui lòng kiểm tra email", true));
         }
         return ResponseEntity.ok(new ResponseObject("false", "Gửi mật khẩu thất bại, vui lòng thử lại sau", false));
+    }
+
+    @GetMapping("/check-phone")
+    public ResponseEntity<ResponseObject> checkPhoneDuplicate(@RequestParam String phone) {
+        try {
+            // Loại bỏ khoảng trắng và ký tự đặc biệt
+            String cleanPhone = phone.replaceAll("\\s+", "");
+            
+            // Kiểm tra định dạng số điện thoại
+            String phoneRegex = "^0[0-9]{9,10}$";
+            if (!cleanPhone.matches(phoneRegex)) {
+                return ResponseEntity.ok(new ResponseObject("false", "Số điện thoại không hợp lệ", false));
+            }
+            
+            // Kiểm tra số điện thoại đã tồn tại chưa
+            boolean exists = customerAuthService.existsByPhone(cleanPhone);
+            return ResponseEntity.ok(new ResponseObject("ok", "Kiểm tra thành công", exists));
+        } catch (Exception e) {
+            return ResponseEntity.ok(new ResponseObject("false", "Lỗi khi kiểm tra số điện thoại", false));
+        }
     }
 
     @GetMapping("/me")
