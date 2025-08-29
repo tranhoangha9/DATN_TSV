@@ -3,18 +3,25 @@ package com.datn.teeshirt.Service;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
+import java.util.Map;
+import java.util.HashMap;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import com.datn.teeshirt.DTO.CustomerDTO;
 import com.datn.teeshirt.Entity.Customer;
+import com.datn.teeshirt.Entity.Order;
 import com.datn.teeshirt.Repository.CustomerRepository;
+import com.datn.teeshirt.Repository.OrderRepository;
 
 @Service
 public class CustomerService {
     @Autowired
     private CustomerRepository customerRepository;
+    
+    @Autowired
+    private OrderRepository orderRepository;
 
     public List<CustomerDTO> findAll() {
         return customerRepository.findAll().stream().map(this::toDTO).collect(Collectors.toList());
@@ -116,5 +123,57 @@ public class CustomerService {
     
     public Customer findById(Long id) {
         return customerRepository.findById(id).orElse(null);
+    }
+
+    /**
+     * Lấy thống kê đơn hàng của khách hàng
+     */
+    public Map<String, Object> getCustomerOrderStats(Long customerId) {
+        Map<String, Object> stats = new HashMap<>();
+        
+        try {
+            // Lấy tất cả đơn hàng của khách hàng
+            List<Order> customerOrders = orderRepository.findByCustomerCustomerId(customerId);
+            
+            if (customerOrders.isEmpty()) {
+                stats.put("totalOrders", 0);
+                stats.put("completedOrders", 0);
+                stats.put("pendingOrders", 0);
+                stats.put("totalSpent", 0);
+                return stats;
+            }
+            
+            // Tính tổng đơn hàng
+            stats.put("totalOrders", customerOrders.size());
+            
+            // Tính đơn hàng đã hoàn thành
+            long completedOrders = customerOrders.stream()
+                .filter(order -> "COMPLETED".equals(order.getStatus()))
+                .count();
+            stats.put("completedOrders", completedOrders);
+            
+            // Tính đơn hàng đang xử lý
+            long pendingOrders = customerOrders.stream()
+                .filter(order -> "PENDING".equals(order.getStatus()) || "PROCESSING".equals(order.getStatus()))
+                .count();
+            stats.put("pendingOrders", pendingOrders);
+            
+            // Tính tổng chi tiêu
+            double totalSpent = customerOrders.stream()
+                .filter(order -> "COMPLETED".equals(order.getStatus()))
+                .mapToDouble(order -> order.getTotalAmount() != null ? order.getTotalAmount().doubleValue() : 0)
+                .sum();
+            stats.put("totalSpent", totalSpent);
+            
+        } catch (Exception e) {
+            // Log lỗi và trả về thống kê mặc định
+            System.err.println("Lỗi khi lấy thống kê đơn hàng của khách hàng " + customerId + ": " + e.getMessage());
+            stats.put("totalOrders", 0);
+            stats.put("completedOrders", 0);
+            stats.put("pendingOrders", 0);
+            stats.put("totalSpent", 0);
+        }
+        
+        return stats;
     }
 }

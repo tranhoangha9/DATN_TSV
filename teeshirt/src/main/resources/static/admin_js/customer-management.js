@@ -157,7 +157,7 @@ async function showCustomerDetails(customerId) {
       const customer = data.data.customer;
       const address = data.data.address; 
 
-      
+      // Cập nhật thông tin cơ bản
       document.getElementById(
         "viewCustomerCode"
       ).value = `KH${customer.customerId.toString().padStart(3, "0")}`;
@@ -168,7 +168,7 @@ async function showCustomerDetails(customerId) {
       document.getElementById("viewCustomerEmail").value =
         customer.email || "N/A";
 
-      
+      // Cập nhật thông tin địa chỉ
       if (address) {
         document.getElementById("viewAddressName").value =
           address.name || "N/A";
@@ -182,13 +182,12 @@ async function showCustomerDetails(customerId) {
           address.wardId &&
           /^\d+$/.test(address.wardId)
         ) {
-                  
-        try {
-          const ward = getWardByCode(address.wardId);
-          if (ward && ward.parent_code === address.provinceId) {
-            wardName = ward.name_with_type;
-          }
-        } catch (e) {}
+          try {
+            const ward = getWardByCode(address.wardId);
+            if (ward && ward.parent_code === address.provinceId) {
+              wardName = ward.name_with_type;
+            }
+          } catch (e) {}
         }
         document.getElementById("viewAddressProvince").value =
           provinceName || "N/A";
@@ -197,13 +196,29 @@ async function showCustomerDetails(customerId) {
         document.getElementById("viewAddressDetail").value =
           address.specificAddress || "N/A";
       } else {
+        // Hiển thị thông báo rõ ràng khi không có địa chỉ
+        document.getElementById("viewAddressName").value = "Chưa có địa chỉ trong sổ địa chỉ";
+        document.getElementById("viewAddressPhone").value = "Chưa có địa chỉ trong sổ địa chỉ";
+        document.getElementById("viewAddressProvince").value = "Chưa có địa chỉ trong sổ địa chỉ";
+        document.getElementById("viewAddressWard").value = "Chưa có địa chỉ trong sổ địa chỉ";
+        document.getElementById("viewAddressDetail").value = "Chưa có địa chỉ trong sổ địa chỉ";
         
-        document.getElementById("viewAddressName").value = "N/A";
-        document.getElementById("viewAddressPhone").value = "N/A";
-        document.getElementById("viewAddressProvince").value = "N/A";
-        document.getElementById("viewAddressWard").value = "N/A";
-        document.getElementById("viewAddressDetail").value = "N/A";
+        // Thêm class để làm nổi bật thông báo
+        const addressInputs = [
+          "viewAddressName", "viewAddressPhone", "viewAddressProvince", 
+          "viewAddressWard", "viewAddressDetail"
+        ];
+        addressInputs.forEach(id => {
+          const input = document.getElementById(id);
+          if (input) {
+            input.classList.add('text-muted', 'fst-italic');
+            input.style.backgroundColor = '#f8f9fa';
+          }
+        });
       }
+      
+      // Thêm thống kê đơn hàng
+      await loadCustomerOrderStats(customerId);
       
       const modal = new bootstrap.Modal(
         document.getElementById("viewCustomerModal")
@@ -268,6 +283,77 @@ async function getWardNameById(id) {
   return wardCache[id];
 }
 
+
+// Hàm tải thống kê đơn hàng của khách hàng
+async function loadCustomerOrderStats(customerId) {
+  try {
+    const response = await fetch(`/admin/order/api/customer/${customerId}/stats`);
+    const data = await response.json();
+    
+    if (data.status === "ok") {
+      const stats = data.data;
+      displayOrderStats(stats);
+    } else {
+      // Nếu không có thống kê, hiển thị thông báo
+      displayOrderStats(null);
+    }
+  } catch (error) {
+    console.error("Lỗi khi tải thống kê đơn hàng:", error);
+    displayOrderStats(null);
+  }
+}
+
+// Hàm hiển thị thống kê đơn hàng
+function displayOrderStats(stats) {
+  const statsContainer = document.getElementById("orderStatsContainer");
+  if (!statsContainer) return;
+  
+  if (stats) {
+    statsContainer.innerHTML = `
+      <div class="row g-3">
+        <div class="col-md-3">
+          <div class="card bg-primary text-white">
+            <div class="card-body text-center">
+              <h5 class="card-title">${stats.totalOrders || 0}</h5>
+              <p class="card-text">Tổng đơn hàng</p>
+            </div>
+          </div>
+        </div>
+        <div class="col-md-3">
+          <div class="card bg-success text-white">
+            <div class="card-body text-center">
+              <h5 class="card-title">${stats.completedOrders || 0}</h5>
+              <p class="card-text">Đã hoàn thành</p>
+            </div>
+          </div>
+        </div>
+        <div class="col-md-3">
+          <div class="card bg-warning text-white">
+            <div class="card-body text-center">
+              <h5 class="card-title">${stats.pendingOrders || 0}</h5>
+              <p class="card-text">Đang xử lý</p>
+            </div>
+          </div>
+        </div>
+        <div class="col-md-3">
+          <div class="card bg-info text-white">
+            <div class="card-body text-center">
+              <h5 class="card-title">${stats.totalSpent ? stats.totalSpent.toLocaleString() : 0}đ</h5>
+              <p class="card-text">Tổng chi tiêu</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+  } else {
+    statsContainer.innerHTML = `
+      <div class="alert alert-info text-center">
+        <i class="fas fa-info-circle me-2"></i>
+        Khách hàng này chưa có đơn hàng nào
+      </div>
+    `;
+  }
+}
 
 function showAlert(message, type = "info") {
   

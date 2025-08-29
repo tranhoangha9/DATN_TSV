@@ -22,6 +22,69 @@
         .success-message {
             color: green;
         }
+        
+        /* Validation styles */
+        .form-control.is-invalid {
+            border-color: #dc3545;
+            box-shadow: 0 0 0 0.2rem rgba(220, 53, 69, 0.25);
+        }
+        
+        .form-control.is-valid {
+            border-color: #28a745;
+            box-shadow: 0 0 0 0.2rem rgba(40, 167, 69, 0.25);
+        }
+        
+        .invalid-feedback {
+            display: block;
+            width: 100%;
+            margin-top: 0.25rem;
+            font-size: 0.875em;
+            color: #dc3545;
+        }
+        
+        .valid-feedback {
+            display: block;
+            width: 100%;
+            margin-top: 0.25rem;
+            font-size: 0.875em;
+            color: #28a745;
+        }
+        
+        .form-text {
+            font-size: 0.875em;
+            color: #6c757d;
+            margin-top: 0.25rem;
+        }
+        
+        /* Phone input specific styles */
+        #registerPhone {
+            /* Sử dụng font giống các trường khác */
+            font-family: inherit;
+            letter-spacing: normal;
+        }
+        
+        /* Loading state for phone validation */
+        .phone-validating {
+            background-image: url('data:image/svg+xml;charset=UTF-8,%3csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"%3e%3cpath fill="%23fff" d="M73 50c0-12.7-10.3-23-23-23S27 37.3 27 50m3.9 0c0-10.5 8.5-19.1 19.1-19.1S69.1 39.5 69.1 50"%3e%3c/path%3e%3c/svg%3e');
+            background-repeat: no-repeat;
+            background-position: right 0.75rem center;
+            background-size: 1rem;
+        }
+        
+        /* Cải thiện vị trí icon validation */
+        .form-control {
+            position: relative;
+        }
+        
+        .form-control .position-absolute {
+            pointer-events: none;
+        }
+        
+        /* Đảm bảo icon không bị che khuất */
+        .form-control:focus + .position-absolute,
+        .form-control + .position-absolute {
+            z-index: 20;
+        }
     </style>
 
 </head>
@@ -117,12 +180,14 @@
                                 </div>
                                 <div class="mb-3">
                                     <label for="registerPhone" class="form-label">
-                                        <i class="fas fa-phone me-2"></i>Số Điện Thoại
+                                        <i class="fas fa-phone me-2"></i>Số Điện Thoại <span class="text-danger">*</span>
                                     </label>
                                     <input type="tel" class="form-control" id="registerPhone" name="phoneNumber" 
-                                        placeholder="Nhập số điện thoại"
+                                        required
+                                        placeholder="Ví dụ: 0987 654 321"
                                         pattern="^0[0-9]{9,10}$"
-                                        title="Số điện thoại phải có 10-11 số và bắt đầu bằng số 0">
+                                        title="Số điện thoại phải có 10-11 số và bắt đầu bằng số 0"
+                                        maxlength="12">
                                 </div>
                                 <div class="mb-3">
                                     <label for="registerPassword" class="form-label">

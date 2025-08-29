@@ -227,7 +227,22 @@ async function changeCartItemQuantity(variantId, delta) {
         const currentQuantity = parseInt(quantitySpan.textContent);
         const newQuantity = currentQuantity + delta;
         
-        if (newQuantity < 1) return;
+        // Validation số lượng
+        if (newQuantity < 1) {
+            showCartMessage('Số lượng không thể nhỏ hơn 1', 'warning');
+            return;
+        }
+        
+        if (newQuantity > 99) {
+            showCartMessage('Số lượng không thể lớn hơn 99', 'warning');
+            return;
+        }
+        
+        // Disable nút trong khi đang xử lý
+        const minusBtn = cartItem.querySelector('.quantity-btn:first-child');
+        const plusBtn = cartItem.querySelector('.quantity-btn:last-child');
+        minusBtn.disabled = true;
+        plusBtn.disabled = true;
         
         // Cập nhật số lượng trên server
         const res = await fetch('/api/cart/update', {
@@ -237,26 +252,79 @@ async function changeCartItemQuantity(variantId, delta) {
         });
         
         if (res.ok) {
-            // Cập nhật UI ngay lập tức
-            quantitySpan.textContent = newQuantity;
-            
-            // Cập nhật nút minus disabled
-            const minusBtn = cartItem.querySelector('.quantity-btn:first-child');
-            minusBtn.disabled = newQuantity <= 1;
-            
-            // Cập nhật tổng tiền
-            await updateCartTotal();
-            
-            // Hiệu ứng cập nhật
-            quantitySpan.style.transform = 'scale(1.2)';
-            quantitySpan.style.transition = 'transform 0.2s ease';
-            setTimeout(() => {
-                quantitySpan.style.transform = 'scale(1)';
-            }, 200);
+            const data = await res.json();
+            if (data.status === 'ok') {
+                // Cập nhật UI ngay lập tức
+                quantitySpan.textContent = newQuantity;
+                
+                // Cập nhật nút minus disabled
+                minusBtn.disabled = newQuantity <= 1;
+                
+                // Cập nhật tổng tiền
+                await updateCartTotal();
+                
+                // Hiệu ứng cập nhật
+                quantitySpan.style.transform = 'scale(1.2)';
+                quantitySpan.style.transition = 'transform 0.2s ease';
+                setTimeout(() => {
+                    quantitySpan.style.transform = 'scale(1)';
+                }, 200);
+                
+            } else {
+                showCartMessage(data.message || 'Có lỗi xảy ra khi cập nhật', 'error');
+                // Khôi phục số lượng cũ
+                quantitySpan.textContent = currentQuantity;
+            }
+        } else {
+            showCartMessage('Có lỗi xảy ra khi cập nhật số lượng', 'error');
+            // Khôi phục số lượng cũ
+            quantitySpan.textContent = currentQuantity;
         }
     } catch (error) {
         console.error('Error updating cart item quantity:', error);
+        showCartMessage('Có lỗi xảy ra khi cập nhật số lượng', 'error');
+        // Khôi phục số lượng cũ
+        const cartItem = document.querySelector(`[data-variant-id="${variantId}"]`);
+        if (cartItem) {
+            const quantitySpan = cartItem.querySelector('.quantity-controls span');
+            quantitySpan.textContent = currentQuantity;
+        }
+    } finally {
+        // Re-enable nút
+        const cartItem = document.querySelector(`[data-variant-id="${variantId}"]`);
+        if (cartItem) {
+            const minusBtn = cartItem.querySelector('.quantity-btn:first-child');
+            const plusBtn = cartItem.querySelector('.quantity-btn:last-child');
+            minusBtn.disabled = newQuantity <= 1;
+            plusBtn.disabled = false;
+        }
     }
+}
+
+// Hàm hiển thị thông báo trong giỏ hàng
+function showCartMessage(message, type = 'info') {
+    // Xóa thông báo cũ nếu có
+    const existingMessage = document.querySelector('.cart-message');
+    if (existingMessage) {
+        existingMessage.remove();
+    }
+    
+    const messageDiv = document.createElement('div');
+    messageDiv.className = `alert alert-${type === 'error' ? 'danger' : type} alert-dismissible fade show cart-message`;
+    messageDiv.style.cssText = 'position: fixed; top: 20px; right: 20px; z-index: 9999; min-width: 300px;';
+    messageDiv.innerHTML = `
+        ${message}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    `;
+    
+    document.body.appendChild(messageDiv);
+    
+    // Tự động ẩn sau 3 giây
+    setTimeout(() => {
+        if (messageDiv.parentNode) {
+            messageDiv.remove();
+        }
+    }, 3000);
 }
 
 async function updateCartTotal() {

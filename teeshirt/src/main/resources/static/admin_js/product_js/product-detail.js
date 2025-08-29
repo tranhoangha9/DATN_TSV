@@ -511,8 +511,10 @@ function deleteExistingImage(imageId, imageItem) {
                     document.getElementById('newImagesContainer').style.display = 'none';
                 }
                 
-                // Gọi lại render biến thể để cập nhật giao diện
-                refreshVariants();
+                // Cập nhật giao diện - reload trang để đảm bảo đồng bộ
+                setTimeout(() => {
+                    location.reload();
+                }, 500);
             } else {
                 // Xóa ảnh thất bại
                 showToast('Lỗi khi xóa ảnh: ' + (data.message || 'Không xác định'), 'error');
@@ -697,7 +699,16 @@ function saveVariantData() {
                 showToast('Biến thể đã được cập nhật thành công!', 'success');
                 uploadNewImages(variantId);
             } else {
-                showToast('Lỗi khi cập nhật biến thể: ' + data.message, 'error');
+                // Lọc bỏ thông báo validate không cần thiết
+                let errorMessage = data.message || 'Lỗi không xác định';
+                
+                // Loại bỏ các thông báo validate về sizeId và colorId vì đây là thuộc tính bắt buộc đã có sẵn
+                if (errorMessage.includes('sizeId: Vui lòng chọn kích cỡ') || 
+                    errorMessage.includes('colorId: Vui lòng chọn màu sắc')) {
+                    errorMessage = 'Lỗi khi cập nhật biến thể. Vui lòng kiểm tra lại thông tin.';
+                }
+                
+                showToast(errorMessage, 'error');
                 resetSaveButton(saveBtn, originalText);
             }
         })
@@ -750,15 +761,13 @@ function uploadNewImages(variantId) {
         .then(response => response.json())
         .then(data => {
             if (data.status === 'ok') {
-                // Gọi lại render biến thể để cập nhật giao diện
-                refreshVariants();
-                
-                const modal = bootstrap.Modal.getInstance(document.getElementById('variantDetailModal'));
-                modal.hide();
-                // Delay reload để người dùng thấy thông báo thành công
-                setTimeout(() => {
-                    location.reload();
-                }, 1000);
+                        // Cập nhật giao diện - reload trang để đảm bảo đồng bộ
+        const modal = bootstrap.Modal.getInstance(document.getElementById('variantDetailModal'));
+        modal.hide();
+        // Delay reload để người dùng thấy thông báo thành công
+        setTimeout(() => {
+            location.reload();
+        }, 1000);
             } else {
                 showToast('Lỗi khi upload ảnh: ' + data.message, 'error');
             }

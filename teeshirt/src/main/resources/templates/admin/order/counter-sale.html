@@ -83,7 +83,7 @@
                 <thead>
                   <tr>
                     <th>Tên sản phẩm</th>
-                    <th>SKU</th>
+                    <th>Mã sản phẩm</th>
                     <th>Số lượng</th>
                     <th>Đơn giá</th>
                     <th>Thành tiền</th>
@@ -133,12 +133,7 @@
                   <button class="btn btn-outline-primary btn-sm" onclick="openSelectCustomerModal()">
                     <i class="fas fa-search me-1"></i>Chọn khách hàng
                   </button>
-                  <button class="btn btn-outline-success btn-sm" onclick="showAddCustomerModal()">
-                    <i class="fas fa-plus me-1"></i>Thêm mới
-                  </button>
-                  <button class="btn btn-outline-info btn-sm" onclick="showRegisterCustomerModal()">
-                    <i class="fas fa-user-plus me-1"></i>Đăng ký
-                  </button>
+                  <!-- Đã bỏ nút đăng ký khách hàng -->
                 </div>
                 <!--<div class="text-muted small">
                   <i class="fas fa-info-circle me-1"></i>Modal chọn khách hàng sẽ tự động mở khi bạn tick vào "Chọn khách hàng"
@@ -332,85 +327,15 @@
             <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
               <i class="fas fa-times me-1"></i>Đóng
             </button>
-            <button type="button" class="btn btn-primary" onclick="showAddCustomerModal()">
-              <i class="fas fa-plus me-1"></i>Thêm khách hàng mới
-            </button>
+            <!-- Nút thêm mới khách hàng đã được loại bỏ -->
           </div>
         </div>
       </div>
     </div>
     
-    <!-- Modal thêm mới khách hàng -->
-    <div class="modal fade" id="addCustomerModal" tabindex="-1">
-      <div class="modal-dialog">
-        <div class="modal-content">
-          <div class="modal-header">
-            <h5 class="modal-title">Thêm mới khách hàng</h5>
-            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-          </div>
-          <div class="modal-body">
-            <form id="addCustomerForm">
-              <div class="mb-3">
-                <label class="form-label">Họ tên *</label>
-                <input type="text" class="form-control" name="name" required>
-              </div>
-              <div class="mb-3">
-                <label class="form-label">Số điện thoại *</label>
-                <input type="tel" class="form-control" name="phoneNumber" required>
-              </div>
-              <div class="mb-3">
-                <label class="form-label">Email</label>
-                <input type="email" class="form-control" name="email">
-              </div>
-              <div class="mb-3">
-                <label class="form-label">Địa chỉ</label>
-                <textarea class="form-control" name="address" rows="2"></textarea>
-              </div>
-            </form>
-          </div>
-          <div class="modal-footer">
-            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
-            <button type="button" class="btn btn-primary" onclick="submitAddCustomer()">Thêm</button>
-          </div>
-        </div>
-      </div>
-    </div>
+    <!-- Modal thêm mới khách hàng đã được loại bỏ -->
     
-    <!-- Modal đăng ký khách hàng tự động -->
-    <div class="modal fade" id="registerCustomerModal" tabindex="-1">
-      <div class="modal-dialog">
-        <div class="modal-content">
-          <div class="modal-header">
-            <h5 class="modal-title">Đăng ký khách hàng mới</h5>
-            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-          </div>
-          <div class="modal-body">
-            <div class="alert alert-info">
-              <i class="fas fa-info-circle me-2"></i>
-              Khách hàng có thể tự đăng ký bằng số điện thoại và email. Mật khẩu mặc định sẽ là: <strong>123456</strong>
-            </div>
-            <form id="registerCustomerForm">
-              <div class="mb-3">
-                <label class="form-label">Họ tên *</label>
-                <input type="text" class="form-control" name="name" required>
-              </div>
-              <div class="mb-3">
-                <label class="form-label">Số điện thoại *</label>
-                <input type="tel" class="form-control" name="phone" required>
-              </div>
-              <div class="mb-3">
-                <label class="form-label">Email</label>
-                <input type="email" class="form-control" name="email">
-              </div>
-            </form>
-          </div>
-          <div class="modal-footer">
-            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
-            <button type="button" class="btn btn-success" onclick="submitRegisterCustomer()">Đăng ký</button>
-          </div>
-        </div>
-      </div>
-    </div>
+    <!-- Modal đăng ký khách hàng đã được loại bỏ -->
     
     <!-- Modal mã QR VietQR -->
     <div class="modal fade" id="vietqrModal" tabindex="-1">

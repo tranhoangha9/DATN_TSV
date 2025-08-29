@@ -12,9 +12,8 @@ function initializeFilters() {
     
     initializeSingleSelectFilter('categoryId');
     
-    
-    initializeSingleSelectFilter('sizeId');
-    
+    // Thay đổi từ single select sang multiple select cho size
+    initializeMultipleSelectFilter('sizeId');
     
 }
 
@@ -32,6 +31,19 @@ function initializeSingleSelectFilter(filterName) {
                         }
                     });
                 }
+            });
+        });
+    }
+}
+
+function initializeMultipleSelectFilter(filterName) {
+    const filterInputs = document.querySelectorAll(`input[name="${filterName}"]`);
+    if (filterInputs.length > 0) {
+        filterInputs.forEach(function(input) {
+            input.addEventListener('change', function() {
+                // Không cần uncheck các input khác, cho phép chọn nhiều
+                // Chỉ cần trigger filter
+                submitFilterAjax();
             });
         });
     }
@@ -77,7 +89,15 @@ function attachSortingEvents() {
     const sortSelect = document.getElementById('sortSelect');
     if (sortSelect) {
         sortSelect.addEventListener('change', function() {
-            submitFilterAjax();
+            // Thêm sắp xếp client-side để cải thiện UX
+            const sortValue = this.value;
+            if (sortValue.startsWith('price-')) {
+                // Sắp xếp theo giá (client-side)
+                sortProductsByPrice(sortValue);
+            } else {
+                // Các loại sắp xếp khác vẫn gửi request
+                submitFilterAjax();
+            }
         });
     }
 }
@@ -141,6 +161,70 @@ function submitFilterAjax(customPage) {
     .finally(() => {
         hideLoadingIndicator();
     });
+}
+
+
+// Hàm sắp xếp sản phẩm theo giá (client-side)
+function sortProductsByPrice(sortType) {
+    const productContainer = document.querySelector('#product-list-container .row');
+    if (!productContainer) return;
+    
+    const products = Array.from(productContainer.children);
+    
+    // Lọc ra các sản phẩm thực sự (loại bỏ các element khác)
+    const actualProducts = products.filter(product => 
+        product.classList.contains('product') && 
+        product.querySelector('.stext-105.cl3')
+    );
+    
+    if (actualProducts.length === 0) return;
+    
+    actualProducts.sort((a, b) => {
+        const priceA = extractPriceFromProduct(a);
+        const priceB = extractPriceFromProduct(b);
+        
+        if (sortType === 'price-asc') {
+            return priceA - priceB;
+        } else if (sortType === 'price-desc') {
+            return priceB - priceA;
+        }
+        return 0;
+    });
+    
+    // Xóa sản phẩm cũ và thêm lại theo thứ tự mới
+    actualProducts.forEach(product => {
+        productContainer.appendChild(product);
+    });
+    
+    // Hiển thị feedback khi sắp xếp
+    showSortingFeedback(sortType);
+}
+
+// Hàm trích xuất giá từ element sản phẩm
+function extractPriceFromProduct(productElement) {
+    // Tìm element chứa giá (ưu tiên giá sau giảm, nếu không có thì lấy giá gốc)
+    let priceElement = productElement.querySelector('.stext-105.cl3');
+    
+    if (priceElement) {
+        const priceText = priceElement.textContent;
+        // Trích xuất số từ text giá (loại bỏ ký tự đặc biệt và "VNĐ")
+        const price = parseInt(priceText.replace(/[^\d]/g, ''));
+        return isNaN(price) ? 0 : price;
+    }
+    
+    // Fallback: tìm tất cả element có class stext-105 cl3
+    const allPriceElements = productElement.querySelectorAll('.stext-105.cl3');
+    for (let element of allPriceElements) {
+        const priceText = element.textContent;
+        if (priceText.includes('VNĐ')) {
+            const price = parseInt(priceText.replace(/[^\d]/g, ''));
+            if (!isNaN(price)) {
+                return price;
+            }
+        }
+    }
+    
+    return 0;
 }
 
 
@@ -295,6 +379,50 @@ function showToast(message, type = 'success') {
     setTimeout(() => {
         toast.style.display = 'none';
     }, 1800);
+}
+
+
+// Hàm hiển thị feedback khi sắp xếp
+function showSortingFeedback(sortType) {
+    let message = '';
+    switch (sortType) {
+        case 'price-asc':
+            message = 'Đã sắp xếp sản phẩm theo giá: Thấp đến Cao';
+            break;
+        case 'price-desc':
+            message = 'Đã sắp xếp sản phẩm theo giá: Cao đến Thấp';
+            break;
+        default:
+            return;
+    }
+    
+    // Tạo toast notification
+    const toast = document.createElement('div');
+    toast.className = 'toast align-items-center text-white bg-success border-0 position-fixed';
+    toast.style.cssText = 'top: 20px; right: 20px; z-index: 9999;';
+    toast.setAttribute('role', 'alert');
+    toast.setAttribute('aria-live', 'assertive');
+    toast.setAttribute('aria-atomic', 'true');
+    
+    toast.innerHTML = `
+        <div class="d-flex">
+            <div class="toast-body">
+                <i class="fas fa-check-circle me-2"></i>${message}
+            </div>
+            <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+        </div>
+    `;
+    
+    document.body.appendChild(toast);
+    
+    // Hiển thị toast
+    const bsToast = new bootstrap.Toast(toast, { delay: 2000 });
+    bsToast.show();
+    
+    // Tự động xóa toast sau khi ẩn
+    toast.addEventListener('hidden.bs.toast', () => {
+        document.body.removeChild(toast);
+    });
 }
 
 

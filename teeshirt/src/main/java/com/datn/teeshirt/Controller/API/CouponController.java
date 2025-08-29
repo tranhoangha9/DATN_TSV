@@ -3,15 +3,13 @@ package com.datn.teeshirt.Controller.API;
 import com.datn.teeshirt.Entity.Coupon;
 import com.datn.teeshirt.Repository.CouponRepository;
 import com.datn.teeshirt.Repository.OrderRepository;
+import com.datn.teeshirt.Controller.ResponseObject;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 @RestController
-@RequestMapping("/api/coupons")
+@RequestMapping("/api")
 public class CouponController {
     @Autowired
     private CouponRepository couponRepository;
@@ -19,7 +17,7 @@ public class CouponController {
     private OrderRepository orderRepository;
 
     
-    @GetMapping("/validate")
+    @GetMapping("/coupons/validate")
     public ResponseEntity<?> validateCoupon(@RequestParam String code, @RequestParam(required = false) Double total, @RequestParam(required = false) Long userId) {
         Coupon coupon = couponRepository.findByCode(code).orElse(null);
         java.time.LocalDateTime now = java.time.LocalDateTime.now();
@@ -76,5 +74,22 @@ public class CouponController {
             "type", type,
             "message", "Áp dụng thành công: Giảm " + ("percentage".equalsIgnoreCase(type) ? (coupon.getDiscountValue().doubleValue() + "%") : (discount + "đ"))
         ));
+    }
+
+    // API endpoint để deactivate coupon (chỉ dành cho admin)
+    @PutMapping("/admin/coupon/{couponId}/deactivate")
+    public ResponseEntity<ResponseObject> deactivateCoupon(@PathVariable Long couponId) {
+        try {
+            Coupon coupon = couponRepository.findById(couponId)
+                .orElseThrow(() -> new RuntimeException("Không tìm thấy phiếu giảm giá"));
+            
+            // Tắt hoạt động coupon
+            coupon.setIsActive(false);
+            couponRepository.save(coupon);
+            
+            return ResponseEntity.ok(new ResponseObject("ok", "Đã ngừng hoạt động phiếu giảm giá thành công", null));
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(new ResponseObject("error", "Lỗi khi ngừng hoạt động: " + e.getMessage(), null));
+        }
     }
 } 

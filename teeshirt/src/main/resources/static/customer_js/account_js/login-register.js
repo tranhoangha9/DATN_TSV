@@ -71,19 +71,69 @@ document.addEventListener("DOMContentLoaded", function () {
         registerBtn.style.transform = 'scale(1)';
     }
 
+    // Hàm format số điện thoại
+    function formatPhoneNumber(input) {
+        let value = input.value.replace(/\D/g, ''); // Chỉ giữ lại số
+        
+        // Giới hạn độ dài tối đa 11 số
+        if (value.length > 11) {
+            value = value.substring(0, 11);
+        }
+        
+        // Format: 0xx xxx xxxx hoặc 0xx xxxx xxxx
+        if (value.length >= 4) {
+            if (value.length >= 7) {
+                value = value.replace(/(\d{3})(\d{3})(\d{4})/, '$1 $2 $3');
+            } else {
+                value = value.replace(/(\d{3})(\d{3})/, '$1 $2');
+            }
+        }
+        
+        input.value = value;
+    }
+
     // Hàm validation số điện thoại
     function validatePhone(phone) {
-        if (!phone || phone.trim() === "") return { isValid: true, message: "" }; // Không bắt buộc
+        if (!phone || phone.trim() === "") {
+            return { isValid: false, message: "Số điện thoại không được để trống" };
+        }
         
         // Loại bỏ khoảng trắng và ký tự đặc biệt
         const cleanPhone = phone.replace(/\s+/g, '');
         
-        const phoneRegex = /^0[0-9]{9,10}$/;
-        if (!phoneRegex.test(cleanPhone)) {
-            return { isValid: false, message: "Số điện thoại phải có 10-11 số và bắt đầu bằng số 0" };
+        // Kiểm tra độ dài
+        if (cleanPhone.length < 10 || cleanPhone.length > 11) {
+            return { isValid: false, message: "Số điện thoại phải có 10-11 số" };
         }
         
+        // Kiểm tra định dạng: bắt đầu bằng 0 và chỉ chứa số
+        const phoneRegex = /^0[0-9]{9,10}$/;
+        if (!phoneRegex.test(cleanPhone)) {
+            return { isValid: false, message: "Số điện thoại phải bắt đầu bằng số 0 và chỉ chứa số" };
+        }
+        
+        // Kiểm tra các đầu số phổ biến ở Việt Nam
+        const validPrefixes = ['03', '05', '07', '08', '09'];
+        const prefix = cleanPhone.substring(0, 2);
+        if (!validPrefixes.includes(prefix)) {
+            return { isValid: false, message: "Số điện thoại không hợp lệ. Các đầu số hợp lệ: 03, 05, 07, 08, 09" };
+        }
+        
+        // Kiểm tra số điện thoại không được trùng lặp (có thể thêm API check sau)
+        
         return { isValid: true, message: "" };
+    }
+    
+    // Hàm kiểm tra số điện thoại trùng lặp (async)
+    async function checkPhoneDuplicate(phone) {
+        try {
+            const response = await fetch(`/api/auth/check-phone?phone=${encodeURIComponent(phone)}`);
+            const data = await response.json();
+            return data.exists || false;
+        } catch (error) {
+            console.error('Lỗi khi kiểm tra số điện thoại:', error);
+            return false; // Nếu lỗi, cho phép tiếp tục
+        }
     }
 
     // Hàm validation tên
@@ -156,6 +206,7 @@ document.addEventListener("DOMContentLoaded", function () {
     function showFieldError(field, message) {
         clearFieldError(field);
         field.classList.add('is-invalid');
+        field.classList.remove('is-valid');
         
         // Tạo hoặc cập nhật error message
         let errorDiv = field.parentElement.querySelector('.field-error');
@@ -166,14 +217,68 @@ document.addEventListener("DOMContentLoaded", function () {
         }
         errorDiv.textContent = message;
         errorDiv.style.display = 'block';
+        
+        // Thêm icon lỗi
+        if (!field.parentElement.querySelector('.error-icon')) {
+            const errorIcon = document.createElement('i');
+            errorIcon.className = 'fas fa-exclamation-circle text-danger position-absolute';
+            errorIcon.style.right = '12px';
+            errorIcon.style.top = '50%';
+            errorIcon.style.transform = 'translateY(-50%)';
+            errorIcon.style.zIndex = '10';
+            errorIcon.style.fontSize = '16px';
+            field.parentElement.style.position = 'relative';
+            field.parentElement.appendChild(errorIcon);
+        }
     }
 
     // Hàm xóa lỗi cho field
     function clearFieldError(field) {
         field.classList.remove('is-invalid');
+        
+        // Xóa error message
         const errorDiv = field.parentElement.querySelector('.field-error');
         if (errorDiv) {
-            errorDiv.style.display = 'none';
+            errorDiv.remove();
+        }
+        
+        // Xóa error icon
+        const errorIcon = field.parentElement.querySelector('.error-icon');
+        if (errorIcon) {
+            errorIcon.remove();
+        }
+        
+        // Xóa valid state nếu có
+        field.classList.remove('is-valid');
+    }
+    
+    // Hàm hiển thị trạng thái valid cho field
+    function showFieldValid(field) {
+        field.classList.add('is-valid');
+        field.classList.remove('is-invalid');
+        
+        // Xóa error message và icon nếu có
+        const errorDiv = field.parentElement.querySelector('.field-error');
+        if (errorDiv) {
+            errorDiv.remove();
+        }
+        
+        const errorIcon = field.parentElement.querySelector('.error-icon');
+        if (errorIcon) {
+            errorIcon.remove();
+        }
+        
+        // Thêm valid icon
+        if (!field.parentElement.querySelector('.valid-icon')) {
+            const validIcon = document.createElement('i');
+            validIcon.className = 'fas fa-check-circle text-success position-absolute';
+            validIcon.style.right = '12px';
+            validIcon.style.top = '50%';
+            validIcon.style.transform = 'translateY(-50%)';
+            validIcon.style.zIndex = '10';
+            validIcon.style.fontSize = '16px';
+            field.parentElement.style.position = 'relative';
+            field.parentElement.appendChild(validIcon);
         }
     }
 
@@ -205,6 +310,8 @@ document.addEventListener("DOMContentLoaded", function () {
             showFieldError(field, validationResult.message);
         } else {
             clearFieldError(field);
+            // Hiển thị trạng thái valid
+            showFieldValid(field);
         }
 
         return validationResult.isValid;
@@ -256,10 +363,29 @@ document.addEventListener("DOMContentLoaded", function () {
 
         // Validation cho số điện thoại
         phoneInput.addEventListener('input', function() {
-            if (this.value.trim()) {
-                validateField(this);
-            } else {
-                clearFieldError(this);
+            // Format số điện thoại tự động
+            formatPhoneNumber(this);
+            validateField(this);
+        });
+        
+        // Validation khi blur (rời khỏi field) - kiểm tra trùng lặp
+        phoneInput.addEventListener('blur', async function() {
+            const cleanPhone = this.value.replace(/\s+/g, '');
+            if (cleanPhone.length >= 10) {
+                const isDuplicate = await checkPhoneDuplicate(cleanPhone);
+                if (isDuplicate) {
+                    showFieldError(this, "Số điện thoại này đã được sử dụng bởi tài khoản khác");
+                    return;
+                }
+            }
+            validateField(this);
+        });
+        
+        // Chỉ cho phép nhập số và một số ký tự đặc biệt
+        phoneInput.addEventListener('keypress', function(e) {
+            const char = String.fromCharCode(e.which);
+            if (!/[0-9]/.test(char) && e.which !== 8 && e.which !== 9 && e.which !== 37 && e.which !== 39) {
+                e.preventDefault();
             }
         });
 

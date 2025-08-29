@@ -744,7 +744,7 @@ function initSaveVariants() {
                 const productId = getProductIdFromPage();
                 
                 
-                const response = await fetchWithRetry(`/api/admin/variants/bulk-create/${productId}`, {
+                const response = await fetchWithRetry(`/api/product/variants/bulk-create/${productId}`, {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
@@ -879,7 +879,7 @@ async function uploadVariantsImagesToServer(createdVariants) {
                 });
                 
                 
-                const response = await fetchWithRetry(`/api/admin/variants/${variant.variantId}/images`, {
+                const response = await fetchWithRetry(`/api/product/variant/${variant.variantId}/images`, {
                     method: 'POST',
                     body: formData
                 });

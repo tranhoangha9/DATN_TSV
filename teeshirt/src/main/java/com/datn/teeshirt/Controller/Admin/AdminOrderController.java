@@ -1,13 +1,20 @@
 package com.datn.teeshirt.Controller.Admin;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
-import com.datn.teeshirt.Service.OrderService;
+import org.springframework.web.bind.annotation.ResponseBody;
 
+import com.datn.teeshirt.Controller.ResponseObject;
+import com.datn.teeshirt.Service.OrderService;
+import com.datn.teeshirt.Service.CustomerService;
+
+import java.util.HashMap;
+import java.util.Map;
 
 @Controller
 @RequestMapping("/admin/order")
@@ -15,10 +22,15 @@ public class AdminOrderController {
 
     @Autowired
     OrderService orderService;
+    
+    @Autowired
+    CustomerService customerService;
+    
     @GetMapping
     public String adminOrderPage() {
         return "admin/order/order-management";
     }
+    
     @GetMapping("/{orderId}")
     public String adminOrdersPage(@PathVariable Long orderId, Model model) {
         try {
@@ -50,5 +62,17 @@ public class AdminOrderController {
     @GetMapping("/counter-sale")
     public String counterSalePage() {
         return "admin/order/counter-sale";
+    }
+    
+    // API endpoint để lấy thống kê đơn hàng của khách hàng
+    @GetMapping("/api/customer/{customerId}/stats")
+    @ResponseBody
+    public ResponseEntity<ResponseObject> getCustomerOrderStats(@PathVariable Long customerId) {
+        try {
+            Map<String, Object> stats = customerService.getCustomerOrderStats(customerId);
+            return ResponseEntity.ok(new ResponseObject("ok", "Lấy thống kê thành công", stats));
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(new ResponseObject("error", "Lỗi khi lấy thống kê: " + e.getMessage(), null));
+        }
     }
 }

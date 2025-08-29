@@ -735,40 +735,7 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     });
 
-  
-  const avatarImage = document.getElementById('avatarImage');
-  const avatarInput = document.getElementById('avatarInput');
-
-  if (avatarImage && avatarInput) {
-      avatarImage.addEventListener('click', function () {
-          avatarInput.click();
-      });
-
-      avatarInput.addEventListener('change', function (e) {
-          const file = e.target.files[0];
-          if (file) {
-              const formData = new FormData();
-              formData.append('avatar', file);
-
-              fetch('/account/upload-avatar', {
-                  method: 'POST',
-                  body: formData
-              })
-                  .then(response => response.json())
-                  .then(data => {
-                      if (data.success) {
-                          avatarImage.src = data.avatarUrl;
-                          alert('Cập nhật ảnh đại diện thành công!');
-                      } else {
-                          alert('Lỗi: ' + data.error);
-                      }
-                  })
-                  .catch(error => {
-                      alert('Có lỗi xảy ra khi upload ảnh đại diện. Vui lòng thử lại.');
-                  });
-          }
-      });
-  }
+  // Phần xử lý avatar đã được loại bỏ
 
   
   
@@ -1048,10 +1015,10 @@ document.addEventListener('DOMContentLoaded', function () {
       
       if (statusKey === 'returned') {
           actionButtons.push(`
-              <span class="badge bg-secondary">
+              <span class="badge bg-secondary d-flex justify-content-center align-items-center">
                   <i class="fas fa-check me-1"></i>Đã trả hàng
               </span>
-          `);
+            `);
       }
       
       
@@ -1839,13 +1806,13 @@ document.addEventListener('DOMContentLoaded', function () {
   
      
    function resetReturnForm() {
-    const returnForm = document.getElementById('returnForm');
-    if (returnForm) {
-        if (typeof returnForm.reset === 'function') {
-            returnForm.reset();
-        }
-        Array.from(returnForm.elements).forEach(el => el.disabled = false);
-    }
+       const returnForm = document.getElementById('returnForm');
+       if (returnForm) {
+           if (typeof returnForm.reset === 'function') {
+               returnForm.reset();
+           }
+           Array.from(returnForm.elements).forEach(el => el.disabled = false);
+       }
     
     // Reset thông tin giảm giá
     const summaryContainer = document.getElementById('returnSummary');
@@ -2834,11 +2801,6 @@ window.viewReturnRequest = function(orderId) {
                                                 <span class="badge bg-primary">Số lượng: ${item.returnQuantity}</span>
                                                 <span class="badge bg-info">Tình trạng: ${item.productCondition || 'N/A'}</span>
                                             </div>
-                                            ${item.itemReturnReason ? `
-                                            <div class="small text-muted">
-                                                <i class="fas fa-exclamation-circle me-1"></i>Lý do: ${item.itemReturnReason}
-                                            </div>
-                                            ` : ''}
                                             ${item.priceAtPurchase ? `
                                             <div class="small text-success fw-bold mt-1">
                                                 <i class="fas fa-tag me-1"></i>Giá: ${formatCurrency(item.priceAtPurchase)}đ

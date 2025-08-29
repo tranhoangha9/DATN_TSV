@@ -208,6 +208,12 @@ class ImageUploader {
 
     
     async uploadVariantImages(variantId) {
+        // Kiểm tra variantId có hợp lệ không
+        if (!variantId || variantId === 'undefined' || variantId === 'null') {
+            console.warn('uploadVariantImages: variantId không hợp lệ:', variantId);
+            return [];
+        }
+        
         const container = document.querySelector('#newImagesList');
         if (!container || container.children.length === 0) return [];
 
@@ -221,7 +227,7 @@ class ImageUploader {
         }
 
         try {
-            const response = await fetch(`/api/admin/variants/${variantId}/images`, {
+            const response = await fetch(`/api/product/variant/${variantId}/images`, {
                 method: 'POST',
                 body: formData
             });
@@ -343,8 +349,14 @@ class ImageUploader {
 
     
     async getVariantImages(variantId) {
+        // Kiểm tra variantId có hợp lệ không
+        if (!variantId || variantId === 'undefined' || variantId === 'null') {
+            console.warn('getVariantImages: variantId không hợp lệ:', variantId);
+            return [];
+        }
+        
         try {
-            const response = await fetch(`/api/admin/variants/${variantId}/images`);
+            const response = await fetch(`/api/product/variant/${variantId}/images`);
             if (response.ok) {
                 const result = await response.json();
                 return result.data || [];

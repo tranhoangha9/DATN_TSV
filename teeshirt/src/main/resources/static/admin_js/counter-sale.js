@@ -2149,7 +2149,7 @@ function showVariantModal(product) {
                     <img src="${
                       variant.images.length > 0
                         ? variant.images[0].imageUrl
-                        : ""
+                        : (product.images && product.images.length > 0 ? product.images[0].imageUrl : '/images/no-image.png')
                     }" alt="Ảnh biến thể" style="width: 60px; height: 60px; object-fit: cover; border-radius: 6px;">
                     <div>
                       <div><strong>${variant.name || ""}</strong></div>

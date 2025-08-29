@@ -92,40 +92,7 @@
                 <h2 class="fw-bold" style="font-size: 2.3rem">
                   Thông tin tài khoản
                 </h2>
-                <div class="d-flex align-items-center">
-                  <div class="position-relative">
-                    <img
-                      th:src="${customer?.avatarUrl != null ? customer.avatarUrl : '/images/default-avatar.png'}"
-                      alt="Avatar"
-                      class="rounded-circle"
-                      width="120"
-                      height="120"
-                      style="
-                        object-fit: cover;
-                        border: 3px solid #ddd;
-                        cursor: pointer;
-                      "
-                      id="avatarImage"
-                      data-bs-toggle="tooltip"
-                      title="Click để thay đổi ảnh đại diện"
-                    />
-                    <input
-                      type="file"
-                      id="avatarInput"
-                      accept="image/*"
-                      style="display: none"
-                    />
-                    <div
-                      class="position-absolute bottom-0 end-0 bg-primary rounded-circle d-flex align-items-center justify-content-center"
-                      style="width: 32px; height: 32px"
-                    >
-                      <i
-                        class="fas fa-camera text-white"
-                        style="font-size: 14px"
-                      ></i>
-                    </div>
-                  </div>
-                </div>
+                <!-- Phần ảnh đại diện đã được loại bỏ -->
               </div>
               <form id="inlineProfileForm">
                 <div class="row mb-3 align-items-center">

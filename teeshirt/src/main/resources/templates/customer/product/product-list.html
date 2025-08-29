@@ -12,12 +12,6 @@
 
 <body>
     <main class="container mt-4" style="padding-top: 20px; padding-bottom: 50px;">
-        <nav aria-label="breadcrumb" class="mb-4">
-            <ol class="breadcrumb">
-                <li class="breadcrumb-item"><a href="/">Trang chủ</a></li>
-                <li class="breadcrumb-item active">Sản phẩm</li>
-            </ol>
-        </nav>
         <div class="row">
             <!-- Filter -->
             <div class="col-md-2">
@@ -37,13 +31,24 @@
                                 <div class="accordion-body p-0 pt-3 pb-3">
                                     <div class="list-category">
                                         <div th:each="category : ${categories}" class="category-item">
-                                            <input class="form-check-input me-2" type="checkbox"
+                                            <input class="form-check-input me-2" type="radio"
                                                 th:value="${category.categoryId}"
                                                 th:id="|category-${category.categoryId}|"
                                                 th:checked="${currentCategoryId != null && currentCategoryId == category.categoryId}"
                                                 name="categoryId">
                                             <label class="form-check-label" th:for="|category-${category.categoryId}|"
                                                 th:text="${category.name}">Tên danh mục</label>
+                                        </div>
+                                        <!-- Thêm option "Tất cả danh mục" -->
+                                        <div class="category-item">
+                                            <input class="form-check-input me-2" type="radio"
+                                                value=""
+                                                id="category-all"
+                                                th:checked="${currentCategoryId == null}"
+                                                name="categoryId">
+                                            <label class="form-check-label" for="category-all">
+                                                Tất cả danh mục
+                                            </label>
                                         </div>
                                     </div>
                                 </div>

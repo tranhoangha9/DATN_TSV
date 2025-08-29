@@ -1443,7 +1443,7 @@ document.addEventListener('DOMContentLoaded', function() {
                             <td><span class="status-badge ${status.className}">${status.text}</span></td>
                             <td class="action-buttons">
                                 <button class="btn btn-warning" data-idx="${idx}" data-bs-toggle="modal" data-bs-target="#addVoucherModal" title="Chỉnh sửa"><i class="fas fa-edit"></i></button>
-                                <button class="btn btn-danger" data-idx="${idx}" title="Xóa"><i class="fas fa-trash"></i></button>
+                                <button class="btn btn-danger" data-idx="${idx}" title="Ngừng hoạt động"><i class="fas fa-power-off"></i></button>
                             </td>
                         </tr>
                     `;
@@ -1527,22 +1527,28 @@ document.addEventListener('DOMContentLoaded', function() {
             };
         });
         
+        // Xử lý nút ngừng hoạt động coupon
         document.querySelectorAll('#vouchers .btn-danger').forEach(btn => {
             btn.onclick = function() {
                 const idx = parseInt(btn.getAttribute('data-idx'));
                 
-                if (data[idx] && confirm('Bạn có chắc muốn xóa phiếu giảm giá này?')) {
-                    apiCall(`/api/admin/coupon/${data[idx].couponId}`, { method: 'DELETE' })
-                        .then(() => {
-                            if (data !== null) {
-                                showSuccess('Đã xóa phiếu giảm giá thành công!');
+                if (data[idx]) {
+                    const coupon = data[idx];
+                    const action = confirm(`Bạn có chắc muốn ngừng hoạt động phiếu giảm giá "${coupon.code}"?\n\nKhi xác nhận, phiếu giảm giá sẽ bị tắt hoạt động và không thể sử dụng nữa.`);
+                    
+                    if (action) {
+                        // Tắt hoạt động coupon thay vì xóa
+                        apiCall(`/api/admin/coupon/${coupon.couponId}/deactivate`, { method: 'PUT' })
+                            .then(() => {
+                                showSuccess('Đã ngừng hoạt động phiếu giảm giá thành công!');
+                                // Reload danh sách để cập nhật trạng thái
                                 loadCoupons(currentCouponKeyword, currentCouponPage, currentCouponSize);
-                            }
-                        })
-                        .catch(error => {
-                            console.error('Error deleting coupon:', error);
-                            showError('Lỗi khi xóa: ' + error.message);
-                        });
+                            })
+                            .catch(error => {
+                                console.error('Error deactivating coupon:', error);
+                                showError('Lỗi khi ngừng hoạt động: ' + error.message);
+                            });
+                    }
                 }
             };
         });
@@ -1986,8 +1992,6 @@ document.addEventListener('DOMContentLoaded', function() {
                         ).join('\n');
                         errorMessage = `Chi tiết lỗi:\n${errorDetails}`;
                     }
-                    
-                    showError(errorMessage, 'Lỗi Validation');
                     return; 
                 }
 

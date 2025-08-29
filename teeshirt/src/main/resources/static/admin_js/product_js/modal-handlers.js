@@ -117,12 +117,18 @@ class ModalHandlers {
         if (!variantId) return;
 
         try {
-            const response = await fetch(`/api/admin/variants/${variantId}`);
+            const response = await fetch(`/api/product/variant/${variantId}`);
             if (response.ok) {
                 const result = await response.json();
                 if (result.status === 'ok') {
-                    this.populateVariantForm(result.data);
-                    this.currentVariantId = variantId;
+                    // Kiểm tra dữ liệu trước khi xử lý
+                    if (result.data && result.data.variantId) {
+                        this.currentVariantId = result.data.variantId;
+                        this.populateVariantForm(result.data);
+                    } else {
+                        console.error('loadVariantData: Dữ liệu biến thể không hợp lệ:', result.data);
+                        showError('Dữ liệu biến thể không hợp lệ');
+                    }
                 }
             }
         } catch (error) {
@@ -156,13 +162,24 @@ class ModalHandlers {
         });
 
         
-        this.loadVariantImages(variant.variantId);
+        // Load ảnh biến thể - kiểm tra variantId trước khi gọi
+        if (variant.variantId && variant.variantId !== 'undefined' && variant.variantId !== 'null') {
+            this.loadVariantImages(variant.variantId);
+        } else {
+            console.warn('populateVariantForm: variant.variantId không hợp lệ:', variant.variantId);
+        }
     }
 
     
     async loadVariantImages(variantId) {
+        // Kiểm tra variantId có hợp lệ không
+        if (!variantId || variantId === 'undefined' || variantId === 'null') {
+            console.warn('loadVariantImages: variantId không hợp lệ:', variantId);
+            return;
+        }
+        
         try {
-            const response = await fetch(`/api/admin/variants/${variantId}/images`);
+            const response = await fetch(`/api/product/variant/${variantId}/images`);
             if (response.ok) {
                 const result = await response.json();
                 if (result.status === 'ok') {
@@ -242,7 +259,7 @@ class ModalHandlers {
 
         try {
             const formData = this.getVariantFormData();
-            const response = await fetch(`/api/admin/variants/${this.currentVariantId}`, {
+            const response = await fetch(`/api/product/variant/${this.currentVariantId}`, {
                 method: 'PUT',
                 headers: {
                     'Content-Type': 'application/json'
@@ -345,7 +362,7 @@ class ModalHandlers {
         utils.showLoading(deleteBtn, 'Đang xóa...');
 
         try {
-            const response = await fetch(`/api/admin/variants/${this.currentVariantId}`, {
+            const response = await fetch(`/api/product/variant/${this.currentVariantId}`, {
                 method: 'DELETE'
             });
 
@@ -464,7 +481,7 @@ class ModalHandlers {
                     break;
                 case 'delete':
                     if (confirm('Bạn có chắc chắn muốn xóa các biến thể đã chọn?')) {
-                        response = await fetch('/api/admin/variants/bulk-delete', {
+                        response = await fetch('/api/product/variants/bulk-delete', {
                             method: 'DELETE',
                             headers: { 'Content-Type': 'application/json' },
                             body: JSON.stringify({ variantIds })
@@ -551,7 +568,7 @@ if (document.getElementById('confirmBulkPriceBtn')) {
             return;
         }
         try {
-            const response = await fetch('/api/admin/variants/bulk-update-price', {
+            const response = await fetch('/api/product/variants/bulk-update-price', {
                 method: 'PUT',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ variantIds, price: parseFloat(newPrice) })
@@ -579,7 +596,7 @@ if (document.getElementById('confirmBulkStockBtn')) {
             return;
         }
         try {
-            const response = await fetch('/api/admin/variants/bulk-update-stock', {
+            const response = await fetch('/api/product/variants/bulk-update-stock', {
                 method: 'PUT',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ variantIds, stock: parseInt(newStock) })
