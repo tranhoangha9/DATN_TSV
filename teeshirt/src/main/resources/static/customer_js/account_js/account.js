@@ -41,19 +41,295 @@ function formatCurrency(amount) {
     return new Intl.NumberFormat('vi-VN').format(amount);
 }
 
+/**
+ * Tính giá hoàn trả có tính đến giảm giá của đơn hàng
+ * @param {Object} order - Đơn hàng
+ * @param {Object} item - Item trong đơn hàng
+ * @returns {number} Giá hoàn trả đã tính giảm giá
+ */
+function calculateRefundPriceWithDiscount(order, item) {
+    // Nếu không có thông tin đơn hàng hoặc không có giảm giá, trả về giá gốc
+    if (!order || !order.discountAmount || order.discountAmount <= 0) {
+        return item.priceAtPurchase || 0;
+    }
+    
+    // Nếu tổng tiền gốc = 0, trả về 0
+    if (!order.totalAmount || order.totalAmount <= 0) {
+        return 0;
+    }
+    
+    try {
+        // Logic chuẩn theo nguyên tắc phân bổ giảm giá tỷ lệ
+        const itemOriginalPrice = item.priceAtPurchase || 0;
+        
+        // Debug log
+        console.log('=== DEBUG TÍNH TOÁN GIÁ HOÀN TRẢ ===');
+        console.log('Item giá gốc:', itemOriginalPrice);
+        console.log('Tổng tiền đơn hàng:', order.totalAmount);
+        console.log('Giảm giá đơn hàng:', order.discountAmount);
+        
+        // Công thức chuẩn: Phân bổ giảm giá tỷ lệ theo giá trị sản phẩm
+        // Giảm giá của sản phẩm = Giá gốc của sản phẩm × (Tổng giảm giá / Tổng giá trị sản phẩm)
+        // Sử dụng subtotalAmount (không bao gồm phí ship) thay vì totalAmount
+        const subtotalAmount = order.subtotalAmount || (order.totalAmount - (order.shippingFee || 0));
+        const itemContributionRatio = itemOriginalPrice / subtotalAmount;
+        const itemDiscountAmount = order.discountAmount * itemContributionRatio;
+        const itemDiscountedPrice = itemOriginalPrice - itemDiscountAmount;
+        
+        console.log('Tổng tiền sản phẩm (subtotal):', subtotalAmount);
+        console.log('Tỷ lệ đóng góp của item:', itemContributionRatio.toFixed(4));
+        console.log('Giảm giá được áp dụng cho item:', itemDiscountAmount.toFixed(2));
+        console.log('Giá sau giảm giá:', itemDiscountedPrice.toFixed(2));
+        
+        // Làm tròn đến 2 chữ số thập phân
+        const result = Math.max(0, Math.round(itemDiscountedPrice * 100) / 100);
+        console.log('Kết quả cuối cùng:', result);
+        
+        // Kiểm tra logic
+        console.log('=== KIỂM TRA LOGIC ===');
+        console.log('Tổng giảm giá các item:', (itemDiscountAmount).toFixed(2));
+        console.log('Tổng giảm giá đơn hàng:', order.discountAmount);
+        console.log('Tỷ lệ giảm giá item:', ((itemDiscountAmount / itemOriginalPrice) * 100).toFixed(2) + '%');
+        console.log('Tỷ lệ giảm giá đơn hàng:', ((order.discountAmount / subtotalAmount) * 100).toFixed(2) + '%');
+        
+        return result;
+        
+    } catch (error) {
+        console.error('Lỗi tính toán giá hoàn trả:', error);
+        // Fallback về giá gốc nếu có lỗi
+        return item.priceAtPurchase || 0;
+    }
+}
+
 function updateReturnTotal(containerId) {
     let total = 0;
+    let hasDiscount = false;
+    let originalTotal = 0;
+    
+    // Kiểm tra xem đơn hàng có giảm giá không (dựa trên thông tin đơn hàng)
+    if (window.currentReturnOrder) {
+        const order = window.currentReturnOrder.data?.order;
+        if (order && order.discountAmount && order.discountAmount > 0) {
+            hasDiscount = true;
+            console.log('Đơn hàng có giảm giá:', order.discountAmount);
+        }
+    }
+    
     document.querySelectorAll('#returnModal .product-return-item').forEach(itemDiv => {
         const checkbox = itemDiv.querySelector('.return-product-checkbox');
         if (checkbox && checkbox.checked) {
             const price = parseFloat(itemDiv.getAttribute('data-price')) || 0;
+            const originalPrice = parseFloat(itemDiv.getAttribute('data-original-price')) || 0;
             const qtyInput = itemDiv.querySelector('.return-quantity-input');
             const qty = qtyInput ? parseInt(qtyInput.value) : 1;
+            
             total += price * qty;
+            originalTotal += originalPrice * qty;
+            
+            // Kiểm tra xem có giảm giá không (dựa trên giá từng item)
+            if (price < originalPrice) {
+                hasDiscount = true;
+            }
         }
     });
+    
     const totalRefundEl = document.getElementById(containerId);
-    if (totalRefundEl) totalRefundEl.textContent = formatCurrency(total) + 'đ';
+    if (totalRefundEl) {
+        let displayText = formatCurrency(total) + 'đ';
+        
+        // Hiển thị thông tin giảm giá nếu có
+        if (hasDiscount && total < originalTotal) {
+            const savedAmount = originalTotal - total;
+            displayText += ` <small class="text-success">(Tiết kiệm: ${formatCurrency(savedAmount)}đ)</small>`;
+        }
+        
+        totalRefundEl.innerHTML = displayText;
+    }
+    
+    // Cập nhật thông tin tổng quan
+    updateReturnSummary(total, originalTotal, hasDiscount);
+    
+    // Log thông tin tính toán để debug
+    console.log('=== DEBUG THÔNG TIN HOÀN TRẢ ===');
+    console.log('hasDiscount:', hasDiscount);
+    console.log('total:', total);
+    console.log('originalTotal:', originalTotal);
+    console.log('total < originalTotal:', total < originalTotal);
+    console.log('Đơn hàng hiện tại:', window.currentReturnOrder);
+    
+    if (window.currentReturnOrder && hasDiscount) {
+        const order = window.currentReturnOrder.data?.order;
+        console.log('=== THÔNG TIN TÍNH TOÁN HOÀN TRẢ ===');
+        console.log('Đơn hàng ID:', order?.orderId || order?.id);
+        console.log('Tổng tiền gốc:', formatCurrency(originalTotal) + 'đ');
+        console.log('Tổng tiền hoàn trả:', formatCurrency(total) + 'đ');
+        console.log('Số tiền tiết kiệm:', formatCurrency(originalTotal - total) + 'đ');
+        console.log('Tỷ lệ giảm giá:', Math.round(((originalTotal - total) / originalTotal) * 100) + '%');
+    }
+}
+
+/**
+ * Tìm kiếm thông tin giảm giá trong object
+ * @param {Object} obj - Object cần tìm kiếm
+ * @param {string} path - Đường dẫn hiện tại
+ */
+function findDiscountInfo(obj, path = '') {
+    if (!obj || typeof obj !== 'object') return;
+    
+    for (const key in obj) {
+        const currentPath = path ? `${path}.${key}` : key;
+        const value = obj[key];
+        
+        if (key.toLowerCase().includes('discount') || key.toLowerCase().includes('total') || key.toLowerCase().includes('final')) {
+            console.log(`Tìm thấy ${currentPath}:`, value);
+        }
+        
+        if (typeof value === 'object' && value !== null) {
+            findDiscountInfo(value, currentPath);
+        }
+    }
+}
+
+/**
+ * Hiển thị thông tin giảm giá ban đầu khi modal mở
+ * @param {Object} order - Thông tin đơn hàng
+ */
+function showInitialDiscountInfo(orderData) {
+    const summaryContainer = document.getElementById('returnSummary');
+    if (!summaryContainer) return;
+    
+    console.log('=== SHOW INITIAL DISCOUNT INFO ===');
+    console.log('Order Data:', orderData);
+    console.log('Order Object:', orderData.data?.order);
+    
+    // Truy cập thông tin từ data.order
+    const order = orderData.data?.order;
+    console.log('Discount Amount:', order?.discountAmount);
+    console.log('Total Amount:', order?.totalAmount);
+    console.log('Final Amount:', order?.finalAmount);
+    
+    if (order && order.discountAmount && order.discountAmount > 0) {
+        const discountPercentage = Math.round((order.discountAmount / order.totalAmount) * 100);
+        summaryContainer.innerHTML = `
+            <div class="alert alert-info border-0">
+                <div class="d-flex align-items-center mb-2">
+                    <i class="fas fa-info-circle me-2 text-primary"></i>
+                    <strong>Đơn hàng có giảm giá ${discountPercentage}%</strong>
+                </div>
+                <div class="row text-center">
+                    <div class="col-4">
+                        <div class="text-muted small">Tổng tiền gốc</div>
+                        <div class="fw-bold text-decoration-line-through">${formatCurrency(order.totalAmount)}đ</div>
+                    </div>
+                    <div class="col-4">
+                        <div class="text-muted small">Giảm giá</div>
+                        <div class="fw-bold text-success">-${formatCurrency(order.discountAmount)}đ</div>
+                    </div>
+                    <div class="col-4">
+                        <div class="text-muted small">Tiền thực tế</div>
+                        <div class="fw-bold text-primary">${formatCurrency(order.finalAmount)}đ</div>
+                    </div>
+                </div>
+                <div class="text-center mt-2">
+                    <small class="text-muted">Vui lòng chọn sản phẩm cần hoàn trả để xem chi tiết tiền hoàn trả</small>
+                </div>
+            </div>
+        `;
+    } else {
+        // Kiểm tra xem có phải do không tìm thấy dữ liệu không
+        if (!order) {
+            summaryContainer.innerHTML = `
+                <div class="alert alert-warning border-0">
+                    <div class="d-flex align-items-center">
+                        <i class="fas fa-exclamation-triangle me-2 text-warning"></i>
+                        <span class="text-warning">Không thể tìm thấy thông tin đơn hàng để kiểm tra giảm giá</span>
+                    </div>
+                </div>
+            `;
+        } else {
+            summaryContainer.innerHTML = `
+                <div class="alert alert-light border-0">
+                    <div class="d-flex align-items-center">
+                        <i class="fas fa-info-circle me-2 text-muted"></i>
+                        <span class="text-muted">Đơn hàng này không có giảm giá</span>
+                    </div>
+                </div>
+            `;
+        }
+    }
+}
+
+/**
+ * Cập nhật thông tin tổng quan về hoàn trả
+ * @param {number} total - Tổng tiền hoàn trả (đã tính giảm giá)
+ * @param {number} originalTotal - Tổng tiền gốc
+ * @param {boolean} hasDiscount - Có giảm giá hay không
+ */
+function updateReturnSummary(total, originalTotal, hasDiscount) {
+    const summaryContainer = document.getElementById('returnSummary');
+    if (!summaryContainer) return;
+    
+    // Debug log
+    console.log('=== DEBUG updateReturnSummary ===');
+    console.log('total:', total);
+    console.log('originalTotal:', originalTotal);
+    console.log('hasDiscount:', hasDiscount);
+    console.log('total < originalTotal:', total < originalTotal);
+    console.log('Điều kiện:', hasDiscount && total < originalTotal);
+    
+    if (hasDiscount) {
+        // Nếu có giảm giá nhưng chưa chọn sản phẩm nào
+        if (total === 0 && originalTotal === 0) {
+            // Không thay đổi nội dung, giữ nguyên thông tin ban đầu
+            return;
+        } else if (total < originalTotal) {
+            // Có sản phẩm được chọn và có giảm giá
+            const discountAmount = originalTotal - total;
+            const discountPercentage = Math.round((discountAmount / originalTotal) * 100);
+            
+            summaryContainer.innerHTML = `
+                <div class="alert alert-info border-0">
+                    <div class="d-flex align-items-center mb-2">
+                        <i class="fas fa-info-circle me-2 text-primary"></i>
+                        <strong>Thông tin hoàn trả có giảm giá</strong>
+                    </div>
+                    <div class="row text-center">
+                        <div class="col-4">
+                            <div class="text-muted small">Giá gốc</div>
+                            <div class="fw-bold text-decoration-line-through">${formatCurrency(originalTotal)}đ</div>
+                        </div>
+                        <div class="col-4">
+                            <div class="text-muted small">Giảm giá</div>
+                            <div class="fw-bold text-success">-${formatCurrency(discountAmount)}đ (${discountPercentage}%)</div>
+                        </div>
+                        <div class="col-4">
+                            <div class="text-muted small">Tiền hoàn trả</div>
+                            <div class="fw-bold text-danger">${formatCurrency(total)}đ</div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        } else {
+            // Có giảm giá nhưng giá hoàn trả = giá gốc (có thể do lỗi tính toán)
+            summaryContainer.innerHTML = `
+                <div class="alert alert-warning border-0">
+                    <div class="d-flex align-items-center">
+                        <i class="fas fa-exclamation-triangle me-2 text-warning"></i>
+                        <span class="text-warning">Đơn hàng có giảm giá nhưng cần kiểm tra lại tính toán.</span>
+                    </div>
+                </div>
+            `;
+        }
+    } else {
+        summaryContainer.innerHTML = `
+            <div class="alert alert-light border-0">
+                <div class="d-flex align-items-center">
+                    <i class="fas fa-info-circle me-2 text-muted"></i>
+                    <span class="text-muted">Đơn hàng này không có giảm giá</span>
+                </div>
+            </div>
+        `;
+    }
 }
 
 
@@ -1159,7 +1435,7 @@ document.addEventListener('DOMContentLoaded', function () {
                           </tr>
                       </thead>
                       <tbody>
-                          ${createOrderDetailItems(order.items || [])}
+                          ${createOrderDetailItems(order.orderItems || [])}
                       </tbody>
                   </table>
               </div>
@@ -1384,17 +1660,20 @@ document.addEventListener('DOMContentLoaded', function () {
 
       // Hiển thị từng sản phẩm
       itemsHtml += processedItems.map((item, index) => {
-          const variant = item.variant || {};
-          const images = variant.images || [];
-          const imageUrl = images.length > 0 ? images[0].imageUrl : 
-                          (item.productImages && item.productImages.length > 0 ? item.productImages[0].imageUrl : '/images/no-image.png');
-          const productName = variant.name || item.productName || 'Sản phẩm';
-          const colorName = variant.colorName || '';
-          const sizeName = variant.sizeName || '';
+          // Debug: Kiểm tra dữ liệu hình ảnh
+          console.log('DEBUG - Item ' + index + ':', item);
+          console.log('DEBUG - Item ' + index + ' - imageUrl:', item.imageUrl);
+          console.log('DEBUG - Item ' + index + ' - productImageUrl:', item.productImageUrl);
+          
+          // Sử dụng logic fallback giống như off-canvas và shopping-cart
+          const imageUrl = item.imageUrl || item.productImageUrl || '/images/no-image.png'; 
+          const productName = item.productName || 'Sản phẩm';
+          const colorName = item.colorName || '';
+          const sizeName = item.sizeName || '';
           const attributes = [colorName, sizeName].filter(attr => attr).join(' / ');
           const unitPrice = item.priceAtPurchase || item.price || 0;
           const totalPrice = unitPrice * item.quantity;
-          const sku = variant.sku || item.sku || 'N/A';
+          const sku = item.sku || 'N/A';
 
           return `
               <tr class="border-bottom border-light">
@@ -1514,8 +1793,25 @@ document.addEventListener('DOMContentLoaded', function () {
             
                 }
                 
-                renderReturnProductList(orderItems);
+                // Lưu thông tin đơn hàng để sử dụng trong tính toán
+                window.currentReturnOrder = orderData;
                 
+                renderReturnProductList(orderItems, orderData);
+                
+                // Hiển thị thông tin giảm giá ngay khi modal mở
+                showInitialDiscountInfo(orderData);
+                
+                // Debug: Hiển thị cấu trúc dữ liệu
+                console.log('=== CẤU TRÚC DỮ LIỆU ĐƠN HÀNG ===');
+                console.log('orderData:', orderData);
+                console.log('orderData.data:', orderData.data);
+                console.log('orderData.data.order:', orderData.data?.order);
+                console.log('orderData.data.order.discountAmount:', orderData.data?.order?.discountAmount);
+                console.log('orderData.data.order.totalAmount:', orderData.data?.order?.totalAmount);
+                console.log('orderData.data.order.finalAmount:', orderData.data?.order?.finalAmount);
+                
+                // Tìm kiếm thông tin giảm giá trong toàn bộ object
+                findDiscountInfo(orderData);
                 
                 attachReturnProductEvents();
                 
@@ -1543,13 +1839,22 @@ document.addEventListener('DOMContentLoaded', function () {
   
      
    function resetReturnForm() {
-       const returnForm = document.getElementById('returnForm');
-       if (returnForm) {
-           if (typeof returnForm.reset === 'function') {
-               returnForm.reset();
-           }
-           Array.from(returnForm.elements).forEach(el => el.disabled = false);
-       }
+    const returnForm = document.getElementById('returnForm');
+    if (returnForm) {
+        if (typeof returnForm.reset === 'function') {
+            returnForm.reset();
+        }
+        Array.from(returnForm.elements).forEach(el => el.disabled = false);
+    }
+    
+    // Reset thông tin giảm giá
+    const summaryContainer = document.getElementById('returnSummary');
+    if (summaryContainer) {
+        summaryContainer.innerHTML = '';
+    }
+    
+    // Reset biến global
+    window.currentReturnOrder = null;
        
        
        const imagePreviewContainer = document.getElementById('imagePreviewContainer');
@@ -1591,7 +1896,7 @@ document.addEventListener('DOMContentLoaded', function () {
   }
   
   
-  function renderReturnProductList(orderItems) {
+  function renderReturnProductList(orderItems, orderData) {
     const productListContainer = document.querySelector('#returnModal .product-selection .row.g-3');
     if (!productListContainer) {
 
@@ -1603,6 +1908,9 @@ document.addEventListener('DOMContentLoaded', function () {
         return;
     }
     
+    // Lấy thông tin đơn hàng từ orderData
+    const order = orderData.data?.order;
+    
     productListContainer.innerHTML = orderItems.map((item, idx) => {
         const variant = item.variant || {};
         const images = variant.images || [];
@@ -1613,7 +1921,8 @@ document.addEventListener('DOMContentLoaded', function () {
         const attributes = [colorName, sizeName].filter(attr => attr).join(' / ');
         const maxQty = item.quantity || 1;
         const sku = variant.sku || item.sku || 'N/A';
-        const itemPrice = item.priceAtPurchase || 0;
+        // Tính giá hoàn trả có tính đến giảm giá
+        const itemPrice = calculateRefundPriceWithDiscount(order, item);
         
         return `
             <div class="col-12">
@@ -1621,6 +1930,7 @@ document.addEventListener('DOMContentLoaded', function () {
                      style="border-bottom:1px solid #eee; position:relative;" 
                      data-index="${idx}" 
                      data-price="${itemPrice}" 
+                     data-original-price="${item.priceAtPurchase || 0}"
                      data-variant-id="${variant.variantId || ''}"
                      data-item-id="${item.id || ''}">
                      <input type="checkbox" class="form-check-input return-product-checkbox">
@@ -1630,6 +1940,19 @@ document.addEventListener('DOMContentLoaded', function () {
                          <span class="text-secondary small">${attributes || 'Không có thuộc tính'}</span>
                          <span class="text-secondary small mt-1">Số lượng:${maxQty}</span>
                          <span class="text-secondary small mt-1">SKU: ${sku}</span>
+                         
+                         <!-- Hiển thị giá hoàn trả -->
+                         <div class="mt-2">
+                             ${itemPrice < (item.priceAtPurchase || 0) ? 
+                                 `<span class="text-decoration-line-through text-muted small">Giá gốc: ${formatCurrency(item.priceAtPurchase || 0)}đ</span><br>` : 
+                                 ''
+                             }
+                             <span class="fw-bold text-danger">Giá hoàn trả: ${formatCurrency(itemPrice)}đ</span>
+                             ${itemPrice < (item.priceAtPurchase || 0) ? 
+                                 `<br><span class="text-success small">Tiết kiệm: ${formatCurrency((item.priceAtPurchase || 0) - itemPrice)}đ</span>` : 
+                                 ''
+                             }
+                         </div>
                      </div>
                      <div class="return-extra-inputs d-flex flex-column align-items-end ms-auto" style="min-width:150px;">
                          <div class="mb-2">

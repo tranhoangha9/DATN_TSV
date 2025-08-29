@@ -244,7 +244,7 @@ async function loadRecentOrders() {
                     <td><a href="/admin/order/${order.orderId}">#${order.orderId}</a></td>
                     <td>${order.customerName || 'Khách lẻ'}</td>
                     <td class="fw-bold">${formatCurrency(order.totalAmount || 0)}</td>
-                    <td><span class="badge bg-${getStatusColor(order.status)}">${getStatusText(order.status)}</span></td>
+                    <td>${getStatusText(order.status)}</td>
                     <td>${formatDateTime(order.createdAt)}</td>
                 `;
                 tbody.appendChild(row);

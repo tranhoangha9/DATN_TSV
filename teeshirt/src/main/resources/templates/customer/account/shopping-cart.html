@@ -1441,7 +1441,10 @@
             document.body.appendChild(modal);
           }
           
-          if (message.includes("Đặt hàng thành công")) {
+          // Kiểm tra các message thành công để hiển thị icon check-circle
+          if (message.includes("Đặt hàng thành công") || 
+              message.includes("Thanh toán thành công") ||
+              message.includes("thành công")) {
             document.getElementById("customAlertIcon").innerHTML =
               "<i class='fa fa-check-circle'></i>";
             document.getElementById("customAlertIcon").style.color = "#28a745";

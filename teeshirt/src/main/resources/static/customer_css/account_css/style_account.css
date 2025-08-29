@@ -99,6 +99,61 @@
     box-shadow: 0 0 0 4px white, 0 0 0 6px #007bff;
 }
 
+/* Return Modal Styles */
+.return-modal .product-return-item {
+    transition: all 0.3s ease;
+    border-radius: 8px;
+}
+
+.return-modal .product-return-item:hover {
+    background-color: #f8f9fa;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+}
+
+.return-modal .return-product-checkbox:checked + .product-return-item {
+    background-color: #e8f5e8;
+    border-color: #28a745;
+}
+
+.return-modal .price-info {
+    font-size: 0.9rem;
+}
+
+.return-modal .price-info .text-decoration-line-through {
+    color: #6c757d;
+}
+
+.return-modal .price-info .text-success {
+    color: #28a745;
+}
+
+.return-modal .price-info .text-danger {
+    color: #dc3545;
+    font-weight: 600;
+}
+
+.return-modal #returnSummary .alert {
+    border-radius: 8px;
+    border: none;
+}
+
+.return-modal #returnSummary .row > div {
+    padding: 8px;
+}
+
+.return-modal #returnSummary .fw-bold {
+    font-size: 1.1rem;
+}
+
+.return-modal .return-quantity-input {
+    max-width: 80px;
+}
+
+.return-modal .return-condition-select {
+    max-width: 120px;
+}
+
 /* --- End Account Styles --- */
 
 /* --- Order Status Badge Styles --- */

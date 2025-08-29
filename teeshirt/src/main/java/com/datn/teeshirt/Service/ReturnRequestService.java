@@ -12,6 +12,7 @@ import com.cloudinary.utils.ObjectUtils;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import java.math.BigDecimal;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -69,6 +70,9 @@ public class ReturnRequestService {
     
     @Autowired
     private Cloudinary cloudinary;
+
+    @Autowired
+    private RefundCalculationService refundCalculationService;
 
 
 
@@ -154,9 +158,15 @@ public class ReturnRequestService {
                         returnRequestItemRepository.save(returnRequestItem);
 
                         
-                        BigDecimal itemRefundAmount = orderItem.getPriceAtPurchase()
-                                .multiply(new BigDecimal(itemDTO.getReturnQuantity()));
+                        // Sử dụng service mới để tính tiền hoàn trả có tính đến giảm giá
+                        BigDecimal itemRefundAmount = refundCalculationService
+                            .calculateRefundAmountWithDiscount(order, orderItem, itemDTO.getReturnQuantity());
                         totalRefundAmount = totalRefundAmount.add(itemRefundAmount);
+                        
+                        // Log chi tiết cách tính (có thể bỏ trong production)
+                        System.out.println("=== TÍNH TIỀN HOÀN TRẢ ITEM ===");
+                        System.out.println(refundCalculationService.getRefundCalculationDetails(
+                            order, orderItem, itemDTO.getReturnQuantity()));
             }
 
             
@@ -665,8 +675,15 @@ public class ReturnRequestService {
     @Transactional
     public String completeReturnRequest(Long returnId, String adminNote) {
         try {
+            System.out.println("=== BẮT ĐẦU HOÀN TẤT YÊU CẦU HOÀN TRẢ ===");
+            System.out.println("Return ID: " + returnId);
+            System.out.println("Admin Note: " + adminNote);
+            
             ReturnRequest returnRequest = returnRequestRepository.findById(returnId)
                     .orElseThrow(() -> new RuntimeException("Không tìm thấy yêu cầu hoàn trả"));
+            
+            System.out.println("Return Request Status: " + returnRequest.getReturnStatus());
+            System.out.println("Order ID: " + returnRequest.getOrder().getOrderId());
             
             if (!returnRequest.getReturnStatus().equals(ReturnRequest.ReturnStatus.approved)) {
                 return "Yêu cầu hoàn trả phải ở trạng thái đã duyệt";
@@ -680,11 +697,12 @@ public class ReturnRequestService {
             
             Order order = returnRequest.getOrder();
             
-            // Cập nhật trạng thái đơn hàng thành "returned" và thêm vào order-status
-            orderService.updateOrderStatus(
+            // Cập nhật trạng thái đơn hàng thành "returned" (KHÔNG cập nhật inventory)
+            // Vì inventory đã được cập nhật ở đây rồi
+            orderService.updateOrderStatusWithoutInventoryUpdate(
                 order.getOrderId(), 
                 "returned", 
-                "Hoàn tất yêu cầu hoàn trả: " + (adminNote != null ? adminNote : ""), 
+                adminNote, 
                 "admin", 
                 false
             );

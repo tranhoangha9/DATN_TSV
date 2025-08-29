@@ -73,6 +73,8 @@ public enum OrderStatusEnum {
                 return newStatus == RETURNED;
                 
             case DELIVERED:
+                // DELIVERED có thể chuyển sang RETURN_REQUESTED hoặc RETURNED
+                // Không phải final status vì có thể hoàn trả
                 return newStatus == RETURN_REQUESTED || newStatus == RETURNED;
                 
             case RETURN_REQUESTED:
@@ -99,6 +101,8 @@ public enum OrderStatusEnum {
             case DELIVERY_FAILED:
                 return RETURNED; 
             case DELIVERED:
+                // DELIVERED có thể chuyển sang RETURN_REQUESTED nếu cần
+                // Hoặc giữ nguyên nếu không có yêu cầu hoàn trả
                 return RETURN_REQUESTED;
             case RETURN_REQUESTED:
                 return RETURNED;
@@ -108,7 +112,9 @@ public enum OrderStatusEnum {
     }
 
     public static boolean isFinalStatus(OrderStatusEnum status) {
-        return status == DELIVERED || status == CANCELLED || status == RETURNED;
+        // DELIVERED không phải final status vì có thể chuyển sang RETURNED
+        // Chỉ CANCELLED và RETURNED là final status thực sự
+        return status == CANCELLED || status == RETURNED;
     }
 
     
@@ -129,6 +135,7 @@ public enum OrderStatusEnum {
     
     /**
      * Kiểm tra khách hàng có thể yêu cầu trả hàng không
+     * Chỉ có thể yêu cầu hoàn trả khi đã giao hàng thành công (DELIVERED)
      */
     public static boolean canCustomerReturn(OrderStatusEnum status) {
         return status == DELIVERED;

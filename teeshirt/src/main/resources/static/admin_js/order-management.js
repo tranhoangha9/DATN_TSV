@@ -258,12 +258,10 @@ function renderOrders(orders) {
                     <div><strong>${customerName}</strong></div>
                     ${customerPhone ? `<small class="text-muted">${customerPhone}</small>` : ''}
                 </td>
-                <td>
-                    <span class="badge text-${getStatusColor(order.status)} bg-transparent">${statusVN}</span>
-                </td>
+                <td>${statusVN}</td>
                 <td>${createdAt}</td>
                 <td>
-                    <span class="badge text-${order.orderType === 'online' ? 'info' : 'secondary'} bg-transparent">${orderTypeVN}</span>
+                    ${orderTypeVN}
                     ${paymentInfo}
                 </td>
                 <td><strong>${total}</strong></td>

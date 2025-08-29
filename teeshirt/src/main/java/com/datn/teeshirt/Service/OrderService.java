@@ -546,19 +546,52 @@ public class OrderService {
     public void updateOrderStatus(Long orderId, String newStatus) {
         updateOrderStatus(orderId, newStatus, null, "admin", false);
     }
+    
+    /**
+     * Cập nhật trạng thái đơn hàng mà KHÔNG cập nhật inventory
+     * Sử dụng khi inventory đã được cập nhật ở nơi khác
+     */
+    @Transactional
+    public void updateOrderStatusWithoutInventoryUpdate(Long orderId, String newStatus, String note, String updatedBy, boolean isAutomatic) {
+        Order order = orderRepository.findById(orderId)
+                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy đơn hàng"));
+        OrderStatusEnum currentStatusEnum = getOrderStatusEnum(order.getStatus());
+        OrderStatusEnum newStatusEnum = getOrderStatusEnum(newStatus);
+        if (currentStatusEnum == null || newStatusEnum == null) {
+            throw new IllegalArgumentException("Trạng thái không hợp lệ");
+        }
+        if (!OrderStatusEnum.canTransitionTo(currentStatusEnum, newStatusEnum)) {
+            throw new IllegalArgumentException("Không thể chuyển từ trạng thái '" + 
+                currentStatusEnum.getDisplayName() + "' sang '" + newStatusEnum.getDisplayName() + "'");
+        }
+        
+        String previousStatus = order.getStatus();
+        
+        // KHÔNG gọi handleStatusTransition để tránh cập nhật inventory
+        // handleStatusTransition(order, previousStatus, newStatus, updatedBy, note);
+        
+        order.setStatus(newStatus);
+        order.setUpdatedAt(LocalDateTime.now());
+        orderRepository.save(order);
+        
+        OrderStatus status = OrderStatus.builder()
+                .order(order)
+                .statusName(newStatus)
+                .previousStatus(previousStatus)
+                .updatedBy(updatedBy != null ? updatedBy : "system")
+                .note(note)
+                .isAutomatic(isAutomatic)
+                .createdAt(LocalDateTime.now())
+                .build();
+        orderStatusRepository.save(status);
+    }
 
     @Transactional
     public void updateOrderNote(Long orderId, String note) {
         Order order = orderRepository.findById(orderId)
                 .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy đơn hàng"));
         
-        
-        String finalNote = note;
-        if (note != null && !note.trim().isEmpty() && !note.contains("(admin)")) {
-            finalNote = "(admin) " + note;
-        }
-        
-        order.setNote(finalNote);
+        order.setNote(note);
         order.setUpdatedAt(LocalDateTime.now());
         orderRepository.save(order);
     }
@@ -979,6 +1012,7 @@ public class OrderService {
                                 if (variant.getDeletedAt() != null) {
                                     productName += " (Đã xóa)";
                                 }
+                                itemDTO.setProductId(variant.getProduct().getProductId());
                                 itemDTO.setProductName(productName);
                                 itemDTO.setVariantName(variant.getName() != null ? variant.getName() : "Biến thể đã xóa");
                             }
@@ -992,7 +1026,19 @@ public class OrderService {
                             }
                             
                             if (variant.getImages() != null && !variant.getImages().isEmpty()) {
-                                itemDTO.setProductImageUrl(variant.getImages().get(0).getImageUrl());
+                                String variantImageUrl = variant.getImages().get(0).getImageUrl();
+                                itemDTO.setImageUrl(variantImageUrl);
+                                System.out.println("DEBUG - OrderItem " + item.getOrderItemId() + " - Variant Image URL: " + variantImageUrl);
+                            } else {
+                                System.out.println("DEBUG - OrderItem " + item.getOrderItemId() + " - No variant images found");
+                            }
+                            
+                            if (variant.getProduct() != null && variant.getProduct().getImages() != null && !variant.getProduct().getImages().isEmpty()) {
+                                String productImageUrl = variant.getProduct().getImages().get(0).getImageUrl();
+                                itemDTO.setProductImageUrl(productImageUrl);
+                                System.out.println("DEBUG - OrderItem " + item.getOrderItemId() + " - Product Image URL: " + productImageUrl);
+                            } else {
+                                System.out.println("DEBUG - OrderItem " + item.getOrderItemId() + " - No product images found");
                             }
                         } else {
                             // Variant không tồn tại hoặc bị lỗi
@@ -1010,6 +1056,13 @@ public class OrderService {
                     .collect(Collectors.toList());
             dto.setOrderItems(itemDTOs);
             
+            // Debug: Kiểm tra dữ liệu cuối cùng
+            System.out.println("DEBUG - Final OrderItemDetailDTOs:");
+            for (OrderItemDetailDTO itemDTO : itemDTOs) {
+                System.out.println("  - OrderItem " + itemDTO.getOrderItemId() + 
+                                " - imageUrl: " + itemDTO.getImageUrl() + 
+                                " - productImageUrl: " + itemDTO.getProductImageUrl());
+            }
             
             List<Map<String, Object>> itemsForCustomer = order.getOrderItems().stream()
                     .map(item -> {
@@ -1106,15 +1159,15 @@ public class OrderService {
      */
     @Transactional
     public void retryDelivery(Long orderId, String note, String updatedBy) {
-        updateOrderStatus(orderId, "shipping", note != null ? note : "Thử giao lại", updatedBy, false);
+        updateOrderStatus(orderId, "shipping", note, updatedBy, false);
     }
     
     /**
-     * Mark delivered với tracking info
+     * Mark delivered
      */
     @Transactional  
     public void markDelivered(Long orderId, String deliveredBy) {
-        updateOrderStatus(orderId, "delivered", "Giao hàng thành công", deliveredBy, false);
+        updateOrderStatus(orderId, "delivered", "", deliveredBy, false);
     }
     
     /**
@@ -1134,7 +1187,7 @@ public class OrderService {
             throw new IllegalArgumentException("Không có quyền hủy đơn hàng này");
         }
         
-        updateOrderStatus(orderId, "cancelled", "Khách hàng hủy: " + reason, "customer", false);
+        updateOrderStatus(orderId, "cancelled", reason, "customer", false);
     }
     
     /**

@@ -40,7 +40,7 @@ const STATUS_TRANSITIONS = {
     'preparing': ['shipping', 'cancelled'],
     'shipping': ['delivered', 'delivery_failed', 'cancelled'],
     'delivered': [], 
-    'delivery_failed': ['shipping', 'returned'], 
+    'delivery_failed': ['shipping'], // Không thể chuyển sang returned, chỉ có thể thử giao lại 
     'returned': [], 
     'cancelled': [] 
 };
@@ -106,13 +106,8 @@ function updateNextStepButton(currentStatus) {
         };
     } else if (currentStatus === 'delivery_failed') {
         
-        nextStepBtn.style.display = 'inline-block';
-        nextStepText.textContent = 'Chuyển sang đã hoàn trả';
-        nextStepBtn.onclick = function() {
-            if (confirm('Bạn có chắc muốn chuyển trạng thái sang "Đã hoàn trả"?')) {
-                updateOrderStatusTo('returned');
-            }
-        };
+        // Đơn hàng thất bại chỉ hiển thị nút hoàn tiền, không có nút chuyển trạng thái
+        nextStepBtn.style.display = 'none';
         
         
         checkAndShowRefundButton();
@@ -235,7 +230,7 @@ async function updateOrderStatusNext() {
             },
                 body: JSON.stringify({
                     status: nextStatus,
-                    note: `Chuyển từ ${getOrderStatusVN(currentOrderStatus)} sang ${nextStatusObj.label}`
+                    note: ''
                 })
         });
 
@@ -1747,7 +1742,7 @@ async function updateOrderStatusTo(targetStatus, note = '') {
     try {
         const requestBody = {
             status: targetStatus,
-            note: note || `Chuyển sang ${targetStatusObj.label}`
+            note: note || ''
         };
         
         const response = await fetch(`/api/admin/orders/${window.orderId}/status`, {

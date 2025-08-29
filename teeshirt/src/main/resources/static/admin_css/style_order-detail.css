@@ -12,6 +12,47 @@
   position: relative;
   gap: 0;
 }
+.product-info img{
+  display: flex;
+  flex-direction: column;
+  max-width: 100px;
+  max-height: 100px;
+  object-fit: cover;
+  border-radius: 8px;
+  border: 1px solid #dee2e6;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+.product-info{
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 10px;
+}
+
+/* Link sản phẩm */
+.product-details h6 a {
+  color: #333;
+  text-decoration: none;
+  transition: all 0.3s ease;
+}
+
+.product-details h6 a:hover {
+  color: #007bff;
+  text-decoration: underline;
+}
+
+.product-details h6 a .fa-external-link-alt {
+  opacity: 0.6;
+  transition: opacity 0.3s ease;
+}
+
+.product-details h6 a:hover .fa-external-link-alt {
+  opacity: 1;
+}
 
 .timeline-item {
   display: flex;
