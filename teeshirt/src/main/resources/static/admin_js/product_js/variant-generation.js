@@ -744,7 +744,7 @@ function initSaveVariants() {
                 const productId = getProductIdFromPage();
                 
                 
-                const response = await fetchWithRetry(`/api/product/variants/bulk-create/${productId}`, {
+                const response = await fetchWithRetry(`/api/admin/variants/bulk-create/${productId}`, {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
@@ -753,6 +753,7 @@ function initSaveVariants() {
                 });
                 
                 const result = await response.json();
+                console.log('API response for bulk-create:', result);
                 
                 if (result.status === 'ok') {
                     
@@ -761,6 +762,8 @@ function initSaveVariants() {
                     
                     
                     let variantsToUpload = result.data;
+                    console.log('Raw variantsToUpload:', variantsToUpload);
+                    
                     if (!Array.isArray(variantsToUpload)) {
                         if (variantsToUpload && typeof variantsToUpload === 'object') {
                             variantsToUpload = [variantsToUpload];
@@ -769,6 +772,8 @@ function initSaveVariants() {
                         }
                     }
                     
+                    console.log('Processed variantsToUpload:', variantsToUpload);
+                    
                     
                     
                     
@@ -776,6 +781,7 @@ function initSaveVariants() {
                     
                     
                     if (variantsToUpload && variantsToUpload.length > 0) {
+                        console.log('Calling uploadVariantsImagesToServer with:', variantsToUpload);
                         await uploadVariantsImagesToServer(variantsToUpload);
                     }
                     
@@ -841,7 +847,12 @@ async function uploadVariantsImagesToServer(createdVariants) {
     let processedCount = 0;
     
     for (const variant of createdVariants) {
+        console.log('Processing variant for image upload:', variant);
         
+        if (!variant.variantId) {
+            console.error('Variant không có variantId:', variant);
+            continue;
+        }
         
         const originalVariant = generatedVariants.find(v => 
             v.colorId === variant.colorId && v.sizeId === variant.sizeId
@@ -851,6 +862,7 @@ async function uploadVariantsImagesToServer(createdVariants) {
         
         if (originalVariant && originalVariant.images && originalVariant.images.length > 0) {
             try {
+                console.log(`Uploading images for variant ${variant.variantId}, found ${originalVariant.images.length} images`);
                 const formData = new FormData();
                 
                 
@@ -878,14 +890,14 @@ async function uploadVariantsImagesToServer(createdVariants) {
                     }
                 });
                 
-                
-                const response = await fetchWithRetry(`/api/product/variant/${variant.variantId}/images`, {
+                console.log(`Calling API: /api/admin/variants/${variant.variantId}/variant-images`);
+                const response = await fetchWithRetry(`/api/admin/variants/${variant.variantId}/variant-images`, {
                     method: 'POST',
                     body: formData
                 });
                 
                 if (response.ok) {
-                    
+                    console.log(`Upload ảnh thành công cho variant ${variant.variantId}`);
                 } else {
                     console.error(`Lỗi upload ảnh cho variant ${variant.variantId}:`, await response.text());
                 }

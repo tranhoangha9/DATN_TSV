@@ -30,6 +30,7 @@ import com.datn.teeshirt.Repository.OrderRepository;
 import com.datn.teeshirt.Repository.OrderStatusRepository;
 import com.datn.teeshirt.Service.OrderService;
 import com.datn.teeshirt.Service.ReturnRequestService;
+import com.datn.teeshirt.Utils.SecurityUtils;
 
 @RestController
 @RequestMapping("/api/admin/orders")
@@ -56,6 +57,7 @@ public class OrderAPI {
             @RequestParam(required = false) String orderType,
             @RequestParam(required = false) String createdDate) {
         
+        // Nhân viên và admin đều có thể truy cập API này
         try {
             Pageable pageable = PageRequest.of(page, size);
             Page<Order> orders;
@@ -116,6 +118,7 @@ public class OrderAPI {
 
     @GetMapping("/{orderId}")
     public ResponseEntity<ResponseObject> getOrderById(@PathVariable Long orderId) {
+        // Nhân viên và admin đều có thể truy cập API này
         try {
             Order order = orderService.getOrderById(orderId)
                     .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy đơn hàng"));
@@ -145,6 +148,7 @@ public class OrderAPI {
 
     @PutMapping("/{orderId}/status")
     public ResponseEntity<ResponseObject> updateOrderStatus(@PathVariable Long orderId, @RequestBody Map<String, String> body) {
+        // Nhân viên và admin đều có thể truy cập API này
         try {
             String status = body.get("status");
             String note = body.get("note");
@@ -189,6 +193,7 @@ public class OrderAPI {
      */
     @GetMapping("/{orderId}/status-history")
     public ResponseEntity<ResponseObject> getOrderStatusHistory(@PathVariable Long orderId) {
+        // Nhân viên và admin đều có thể truy cập API này
         try {
             System.out.println("=== GET ORDER STATUS HISTORY ===");
             System.out.println("Order ID: " + orderId);
@@ -291,6 +296,10 @@ public class OrderAPI {
 
     @GetMapping("/debug/{orderId}")
     public ResponseEntity<ResponseObject> debugOrder(@PathVariable Long orderId) {
+        // Chỉ admin mới có thể truy cập API debug này
+        if (!SecurityUtils.isAdmin()) {
+            return ResponseEntity.status(403).body(new ResponseObject("error", "Không có quyền truy cập", null));
+        }
         try {
             System.out.println("=== DEBUG: Checking order " + orderId + " ===");
             
@@ -341,6 +350,10 @@ public class OrderAPI {
 
     @GetMapping("/test-data")
     public ResponseEntity<ResponseObject> testData() {
+        // Chỉ admin mới có thể truy cập API test này
+        if (!SecurityUtils.isAdmin()) {
+            return ResponseEntity.status(403).body(new ResponseObject("error", "Không có quyền truy cập", null));
+        }
         try {
             System.out.println("=== DEBUG: Testing data ===");
             

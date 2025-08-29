@@ -1,12 +1,12 @@
 .new-product,
-.hot-product,
+.best-selling-product,
 .discount-product {
     margin-top: 70px;
     margin-bottom: 40px;
 }
 
 .new-product-header,
-.hot-product-header,
+.best-selling-product-header,
 .discount-product-header {
     color: #333;
     position: relative;
@@ -19,7 +19,7 @@
 }
 
 .new-product-header::before,
-.hot-product-header::before,
+.best-selling-product-header::before,
 .discount-product-header::before {
     content: '';
     position: absolute;

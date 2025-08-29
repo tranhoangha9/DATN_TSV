@@ -67,7 +67,8 @@
             <span class="logo_name w-100 text-center">Tee Shirt Vibe</span>
         </div>
         <ul class="nav-links">
-            <li>
+            <!-- Menu Dashboard chỉ hiển thị cho ADMIN -->
+            <li th:if="${isAdmin}">
                 <a href="/admin">
                     <i class="fa-solid fa-house"></i>
                     <span class="link_name">Dashboard</span>

@@ -5,18 +5,18 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.datn.teeshirt.Entity.Order;
+import com.datn.teeshirt.Entity.OrderStatus;
 import com.datn.teeshirt.Repository.OrderRepository;
 import com.datn.teeshirt.Repository.OrderStatusRepository;
 
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
+import java.util.List;
 
 /**
  * Service để tracking và quản lý delivery information
- * Sử dụng Orders.note để lưu metadata thay vì tạo bảng mới
+ * Sử dụng Order_Status table để lấy thông tin tracking thay vì Order.note
  */
 @Service
 public class OrderTrackingService {
@@ -29,107 +29,103 @@ public class OrderTrackingService {
     
     /**
      * Đánh dấu đơn hàng đã giao thành công
-     * Lưu delivered_date và return_deadline vào Orders.note
+     * Tạo OrderStatus mới với status 'delivered' thay vì lưu vào note
      */
     @Transactional
     public void markDelivered(Long orderId, String deliveredBy) {
         Order order = orderRepository.findById(orderId)
             .orElseThrow(() -> new RuntimeException("Không tìm thấy đơn hàng"));
         
-        LocalDateTime deliveredDate = LocalDateTime.now();
-        LocalDateTime returnDeadline = deliveredDate.plusDays(7);
+        // Tạo OrderStatus mới cho trạng thái 'delivered'
+        OrderStatus deliveredStatus = OrderStatus.builder()
+            .order(order)
+            .statusName("delivered")
+            .previousStatus(order.getStatus())
+            .updatedBy(deliveredBy)
+            .note("Đơn hàng đã giao thành công")
+            .isAutomatic(false)
+            .build();
         
+        orderStatusRepository.save(deliveredStatus);
         
-        String trackingInfo = String.format(
-            "[TRACKING]DELIVERED_DATE:%s|RETURN_DEADLINE:%s|CAN_RETURN:true",
-            deliveredDate.toString(),
-            returnDeadline.toString()
-        );
-        
-        
-        String currentNote = order.getNote() != null ? order.getNote() : "";
-        String newNote = currentNote.trim();
-        if (!newNote.isEmpty()) {
-            newNote += " ";
-        }
-        newNote += trackingInfo;
-        
-        order.setNote(newNote);
+        // Cập nhật trạng thái đơn hàng
+        order.setStatus("delivered");
         orderRepository.save(order);
     }
     
     /**
      * Đánh dấu giao hàng thất bại với lý do
+     * Tạo OrderStatus mới với status 'delivery_failed' thay vì lưu vào note
      */
     @Transactional
     public void markDeliveryFailed(Long orderId, String failureReason, String reportedBy) {
         Order order = orderRepository.findById(orderId)
             .orElseThrow(() -> new RuntimeException("Không tìm thấy đơn hàng"));
         
+        // Tạo OrderStatus mới cho trạng thái 'delivery_failed'
+        OrderStatus failedStatus = OrderStatus.builder()
+            .order(order)
+            .statusName("delivery_failed")
+            .previousStatus(order.getStatus())
+            .updatedBy(reportedBy)
+            .note("Giao hàng thất bại: " + failureReason)
+            .isAutomatic(false)
+            .build();
         
-        int attemptNumber = getDeliveryAttemptCount(orderId) + 1;
+        orderStatusRepository.save(failedStatus);
         
-        
-        String failureInfo = String.format(
-            "[FAILURE_%d]REASON:%s|REPORTED_BY:%s|ATTEMPT_DATE:%s",
-            attemptNumber,
-            failureReason,
-            reportedBy,
-            LocalDateTime.now().toString()
-        );
-        
-        
-        String currentNote = order.getNote() != null ? order.getNote() : "";
-        String newNote = currentNote.trim();
-        if (!newNote.isEmpty()) {
-            newNote += " ";
-        }
-        newNote += failureInfo;
-        
-        order.setNote(newNote);
+        // Cập nhật trạng thái đơn hàng
+        order.setStatus("delivery_failed");
         orderRepository.save(order);
     }
     
     /**
-     * Extract delivered date từ Orders.note
+     * Lấy ngày giao hàng từ Order_Status table
      */
     public LocalDateTime getDeliveredDate(Order order) {
-        if (order.getNote() == null) {
-            return null;
-        }
+        List<OrderStatus> deliveredStatuses = orderStatusRepository
+            .findByOrderIdAndStatusName(order.getOrderId(), "delivered");
         
-        Pattern pattern = Pattern.compile("DELIVERED_DATE:([^|\\]]+)");
-        Matcher matcher = pattern.matcher(order.getNote());
-        
-        if (matcher.find()) {
-            try {
-                return LocalDateTime.parse(matcher.group(1));
-            } catch (Exception e) {
-                return null;
-            }
+        if (!deliveredStatuses.isEmpty()) {
+            // Lấy trạng thái delivered đầu tiên (gần nhất)
+            return deliveredStatuses.get(0).getCreatedAt();
         }
         return null;
     }
     
     /**
-     * Extract return deadline từ Orders.note
+     * Lấy ngày giao hàng từ Order_Status table theo orderId
      */
-    public LocalDateTime getReturnDeadline(Order order) {
-        if (order.getNote() == null) {
-            return null;
-        }
+    public LocalDateTime getDeliveredDate(Long orderId) {
+        List<OrderStatus> deliveredStatuses = orderStatusRepository
+            .findByOrderIdAndStatusName(orderId, "delivered");
         
-        Pattern pattern = Pattern.compile("RETURN_DEADLINE:([^|\\]]+)");
-        Matcher matcher = pattern.matcher(order.getNote());
-        
-        if (matcher.find()) {
-            try {
-                return LocalDateTime.parse(matcher.group(1));
-            } catch (Exception e) {
-                return null;
-            }
+        if (!deliveredStatuses.isEmpty()) {
+            return deliveredStatuses.get(0).getCreatedAt();
         }
         return null;
+    }
+    
+    /**
+     * Tính return deadline dựa trên ngày giao hàng + 7 ngày
+     */
+    public LocalDateTime getReturnDeadline(Order order) {
+        LocalDateTime deliveredDate = getDeliveredDate(order);
+        if (deliveredDate == null) {
+            return null;
+        }
+        return deliveredDate.plusDays(7);
+    }
+    
+    /**
+     * Tính return deadline theo orderId
+     */
+    public LocalDateTime getReturnDeadline(Long orderId) {
+        LocalDateTime deliveredDate = getDeliveredDate(orderId);
+        if (deliveredDate == null) {
+            return null;
+        }
+        return deliveredDate.plusDays(7);
     }
     
     /**
@@ -145,7 +141,7 @@ public class OrderTrackingService {
             return false;
         }
         
-        
+        // Kiểm tra xem hiện tại có trước deadline không
         return LocalDateTime.now().isBefore(deadline) || LocalDateTime.now().isEqual(deadline);
     }
     
@@ -163,9 +159,7 @@ public class OrderTrackingService {
             return 0;
         }
         
-        
-        
-        return java.time.temporal.ChronoUnit.DAYS.between(now, deadline);
+        return ChronoUnit.DAYS.between(now, deadline);
     }
     
     /**
@@ -176,29 +170,44 @@ public class OrderTrackingService {
     }
     
     /**
-     * Lấy lý do giao hàng thất bại gần nhất
+     * Lấy lý do giao hàng thất bại gần nhất từ Order_Status
      */
     public String getLatestDeliveryFailureReason(Order order) {
-        if (order.getNote() == null) {
-            return null;
+        List<OrderStatus> failedStatuses = orderStatusRepository
+            .findByOrderIdAndStatusName(order.getOrderId(), "delivery_failed");
+        
+        if (!failedStatuses.isEmpty()) {
+            // Lấy trạng thái delivery_failed gần nhất
+            OrderStatus latestFailure = failedStatuses.get(0);
+            return latestFailure.getNote();
         }
+        return null;
+    }
+    
+    /**
+     * Lấy thông tin người báo cáo giao hàng thất bại gần nhất
+     */
+    public String getLatestDeliveryFailureReportedBy(Order order) {
+        List<OrderStatus> failedStatuses = orderStatusRepository
+            .findByOrderIdAndStatusName(order.getOrderId(), "delivery_failed");
         
-        
-        Pattern pattern = Pattern.compile("\\[FAILURE_(\\d+)\\]REASON:([^|]+)");
-        Matcher matcher = pattern.matcher(order.getNote());
-        
-        String latestReason = null;
-        int maxAttempt = 0;
-        
-        while (matcher.find()) {
-            int attempt = Integer.parseInt(matcher.group(1));
-            if (attempt > maxAttempt) {
-                maxAttempt = attempt;
-                latestReason = matcher.group(2);
-            }
+        if (!failedStatuses.isEmpty()) {
+            return failedStatuses.get(0).getUpdatedBy();
         }
+        return null;
+    }
+    
+    /**
+     * Lấy ngày giao hàng thất bại gần nhất
+     */
+    public LocalDateTime getLatestDeliveryFailureDate(Order order) {
+        List<OrderStatus> failedStatuses = orderStatusRepository
+            .findByOrderIdAndStatusName(order.getOrderId(), "delivery_failed");
         
-        return latestReason;
+        if (!failedStatuses.isEmpty()) {
+            return failedStatuses.get(0).getCreatedAt();
+        }
+        return null;
     }
     
     /**
@@ -207,7 +216,7 @@ public class OrderTrackingService {
     public String getTrackingDisplayInfo(Order order) {
         StringBuilder info = new StringBuilder();
         
-        
+        // Lấy thông tin từ Order_Status thay vì note
         LocalDateTime deliveredDate = getDeliveredDate(order);
         if (deliveredDate != null) {
             info.append("Giao hàng: ").append(deliveredDate.format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")));
@@ -223,7 +232,7 @@ public class OrderTrackingService {
             }
         }
         
-        
+        // Lấy thông tin giao hàng thất bại từ Order_Status
         String failureReason = getLatestDeliveryFailureReason(order);
         if (failureReason != null) {
             int attempts = getDeliveryAttemptCount(order.getOrderId());
@@ -234,25 +243,16 @@ public class OrderTrackingService {
     }
     
     /**
-     * Cleanup note - remove old tracking info when status changes
+     * Lấy lịch sử trạng thái đơn hàng
      */
-    @Transactional
-    public void cleanupTrackingInfo(Long orderId, String keepType) {
-        Order order = orderRepository.findById(orderId).orElse(null);
-        if (order == null || order.getNote() == null) {
-            return;
-        }
-        
-        String note = order.getNote();
-        
-        
-        if ("tracking".equals(keepType)) {
-            note = note.replaceAll("\\[FAILURE_\\d+\\][^\\]]*\\]", "").trim();
-        } else if ("failure".equals(keepType)) {
-            note = note.replaceAll("\\[TRACKING\\][^\\]]*\\]", "").trim();
-        }
-        
-        order.setNote(note.isEmpty() ? null : note);
-        orderRepository.save(order);
+    public List<OrderStatus> getOrderStatusHistory(Long orderId) {
+        return orderStatusRepository.findStatusHistoryByOrderId(orderId);
+    }
+    
+    /**
+     * Lấy trạng thái hiện tại của đơn hàng
+     */
+    public OrderStatus getCurrentOrderStatus(Long orderId) {
+        return orderStatusRepository.findLatestByOrderId(orderId);
     }
 }

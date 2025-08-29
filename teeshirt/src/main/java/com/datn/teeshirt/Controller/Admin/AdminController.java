@@ -17,7 +17,8 @@ public class AdminController {
         if (SecurityUtils.isAdmin()) {
             return "admin/index";
         } else if (SecurityUtils.isStaff()) {
-            return "admin/staff-dashboard";
+            // Nhân viên chỉ có thể truy cập trang counter-sale
+            return "redirect:/admin/order/counter-sale";
         } else {
             return "redirect:/admin/login";
         }

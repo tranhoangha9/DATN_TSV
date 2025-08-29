@@ -28,6 +28,7 @@ public class AdminOrderController {
     
     @GetMapping
     public String adminOrderPage() {
+        // Cả admin và staff đều có thể truy cập quản lý đơn hàng
         return "admin/order/order-management";
     }
     

@@ -22,6 +22,7 @@ import org.springframework.web.bind.annotation.RestController;
 import com.datn.teeshirt.Controller.ResponseObject;
 import com.datn.teeshirt.DTO.EmployeeDTO;
 import com.datn.teeshirt.Service.EmployeeService;
+import com.datn.teeshirt.Utils.SecurityUtils;
 
 import jakarta.validation.Valid;
 import org.springframework.security.core.Authentication;
@@ -46,6 +47,10 @@ public class EmployeeController {
         @RequestParam(defaultValue = "0") int page,
         @RequestParam(defaultValue = "10") int size
     ) {
+        // Chỉ admin mới có thể truy cập API này
+        if (!SecurityUtils.isAdmin()) {
+            return ResponseEntity.status(403).build();
+        }
         Page<EmployeeDTO> result = employeeService.searchEmployees(searchTerm, status, startDate, endDate, PageRequest.of(page, size));
         return ResponseEntity.ok(result);
     }
@@ -53,12 +58,17 @@ public class EmployeeController {
     
     @GetMapping("/{id}")
     public ResponseEntity<EmployeeDTO> getEmployee(@PathVariable Long id) {
+        // Chỉ admin mới có thể truy cập API này
+        if (!SecurityUtils.isAdmin()) {
+            return ResponseEntity.status(403).build();
+        }
         return ResponseEntity.ok(employeeService.getEmployeeById(id));
     }
 
     
     @GetMapping("/me")
     public ResponseEntity<EmployeeDTO> getCurrentEmployee() {
+        // Nhân viên và admin đều có thể truy cập API này để xem thông tin của chính mình
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         String currentEmail = null;
         if (authentication != null && authentication.getPrincipal() instanceof UserDetails) {
@@ -80,6 +90,10 @@ public class EmployeeController {
     @PostMapping
     public ResponseEntity<ResponseObject> addEmployee(@RequestBody @Valid EmployeeDTO employeeDTO, BindingResult result) {
         
+        // Chỉ admin mới có thể truy cập API này
+        if (!SecurityUtils.isAdmin()) {
+            return ResponseEntity.status(403).build();
+        }
         
         try {
             employeeService.createEmployee(employeeDTO);

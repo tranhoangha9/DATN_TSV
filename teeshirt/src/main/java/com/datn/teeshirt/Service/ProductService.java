@@ -9,6 +9,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.Comparator;
 
@@ -342,32 +343,81 @@ public class ProductService {
     
     @Transactional
     public ProductVariantDTO updateVariant(Long variantId, ProductVariantDTO variantDTO) {
-        // Validate dữ liệu biến thể trước khi cập nhật
-        validateVariantData(variantDTO);
-        
-        ProductVariant variant = productVariantRepository.findById(variantId).orElseThrow();
-        variant.setName(variantDTO.getName());
-        variant.setSku(variantDTO.getSku());
-        variant.setBarcode(variantDTO.getBarcode());
-        variant.setPrice(variantDTO.getPrice());
-        variant.setQuantityInStock(variantDTO.getQuantityInStock());
-        variant.setIsActive(variantDTO.getIsActive());
-        
-        // Xử lý discount price và thời gian
-        if (variantDTO.getDiscountPrice() != null && variantDTO.getDiscountPrice().compareTo(BigDecimal.ZERO) > 0) {
-            variant.setDiscountPrice(variantDTO.getDiscountPrice());
-            variant.setDiscountPriceStartAt(variantDTO.getDiscountPriceStartAt());
-            variant.setDiscountPriceEndAt(variantDTO.getDiscountPriceEndAt());
-        } else {
-            variant.setDiscountPrice(null);
-            variant.setDiscountPriceStartAt(null);
-            variant.setDiscountPriceEndAt(null);
+        try {
+            
+            // Validate dữ liệu đầu vào
+            if (variantDTO == null) {
+                throw new RuntimeException("Variant DTO không được null");
+            }
+            
+            if (variantId == null || variantId <= 0) {
+                throw new RuntimeException("Variant ID không hợp lệ: " + variantId);
+            }
+            
+            // Validate dữ liệu biến thể trước khi cập nhật
+            validateVariantData(variantDTO);
+            
+            // Validate các trường bắt buộc
+            if (variantDTO.getName() == null || variantDTO.getName().trim().isEmpty()) {
+                throw new RuntimeException("Tên biến thể không được để trống");
+            }
+            
+            if (variantDTO.getSku() == null || variantDTO.getSku().trim().isEmpty()) {
+                throw new RuntimeException("SKU không được để trống");
+            }
+            
+            if (variantDTO.getPrice() == null || variantDTO.getPrice().compareTo(BigDecimal.ZERO) <= 0) {
+                throw new RuntimeException("Giá phải lớn hơn 0");
+            }
+            
+            if (variantDTO.getQuantityInStock() == null || variantDTO.getQuantityInStock() < 0) {
+                throw new RuntimeException("Số lượng tồn kho không được âm");
+            }
+            
+            ProductVariant variant = productVariantRepository.findById(variantId)
+                .orElseThrow(() -> new RuntimeException("Không tìm thấy biến thể với ID: " + variantId));
+
+            variant.setName(variantDTO.getName());
+            variant.setSku(variantDTO.getSku());
+            variant.setBarcode(variantDTO.getBarcode());
+            variant.setPrice(variantDTO.getPrice());
+            variant.setQuantityInStock(variantDTO.getQuantityInStock());
+            variant.setIsActive(variantDTO.getIsActive());
+            
+            // Xử lý discount price và thời gian
+            if (variantDTO.getDiscountPrice() != null && variantDTO.getDiscountPrice().compareTo(BigDecimal.ZERO) > 0) {
+                // Validate discount price
+                if (variantDTO.getDiscountPrice().compareTo(variantDTO.getPrice()) >= 0) {
+                    throw new RuntimeException("Giá khuyến mãi phải nhỏ hơn giá gốc");
+                }
+                
+                // Validate thời gian khuyến mãi
+                if (variantDTO.getDiscountPriceStartAt() == null || variantDTO.getDiscountPriceEndAt() == null) {
+                    throw new RuntimeException("Phải có thời gian bắt đầu và kết thúc khuyến mãi");
+                }
+                
+                if (variantDTO.getDiscountPriceStartAt().isAfter(variantDTO.getDiscountPriceEndAt())) {
+                    throw new RuntimeException("Thời gian bắt đầu khuyến mãi phải trước thời gian kết thúc");
+                }
+                
+                variant.setDiscountPrice(variantDTO.getDiscountPrice());
+                variant.setDiscountPriceStartAt(variantDTO.getDiscountPriceStartAt());
+                variant.setDiscountPriceEndAt(variantDTO.getDiscountPriceEndAt());
+                
+                System.out.println("Updated discount price: " + variantDTO.getDiscountPrice());
+                System.out.println("Discount period: " + variantDTO.getDiscountPriceStartAt() + " to " + variantDTO.getDiscountPriceEndAt());
+            } else {
+                variant.setDiscountPrice(null);
+                variant.setDiscountPriceStartAt(null);
+                variant.setDiscountPriceEndAt(null);
+                System.out.println("Cleared discount price and period");
+            }
+            return toProductVariantDTO(variant);
+                
+        } catch (Exception e) {
+            e.printStackTrace();
+            throw e;
         }
-        
-        variant.setColor(colorRepository.findById(variantDTO.getColorId()).orElseThrow());
-        variant.setSize(sizeRepository.findById(variantDTO.getSizeId()).orElseThrow());
-        ProductVariant saved = productVariantRepository.save(variant);
-        return toProductVariantDTO(saved);
     }
 
     
@@ -490,6 +540,41 @@ public class ProductService {
         Pageable pageable = PageRequest.of(0, limit);
         return productRepository.findDiscountedProducts(pageable)
                 .stream().map(this::toProductDTO).collect(Collectors.toList());
+    }
+
+    public List<ProductDTO> getBestSellingProducts(int limit) {
+        // Lấy sản phẩm bán chạy nhất trong 30 ngày gần đây
+        LocalDateTime endDate = LocalDateTime.now();
+        LocalDateTime startDate = endDate.minusDays(30);
+        
+        List<Map<String, Object>> topProducts = orderItemRepository.findTopProducts(startDate, endDate, limit);
+        
+        List<ProductDTO> bestSellingProducts = new ArrayList<>();
+        for (Map<String, Object> productData : topProducts) {
+            Long productId = (Long) productData.get("productId");
+            Product product = productRepository.findById(productId).orElse(null);
+            if (product != null && product.getStatus()) {
+                bestSellingProducts.add(toProductDTO(product));
+            }
+        }
+        
+        // Nếu không đủ sản phẩm bán chạy, lấy thêm sản phẩm mới nhất
+        if (bestSellingProducts.size() < limit) {
+            int remainingCount = limit - bestSellingProducts.size();
+            List<ProductDTO> latestProducts = getLatestProducts(remainingCount);
+            
+            // Loại bỏ sản phẩm đã có trong danh sách bán chạy
+            Set<Long> existingProductIds = bestSellingProducts.stream()
+                    .map(ProductDTO::getProductId)
+                    .collect(Collectors.toSet());
+            
+            latestProducts.stream()
+                    .filter(p -> !existingProductIds.contains(p.getProductId()))
+                    .limit(remainingCount)
+                    .forEach(bestSellingProducts::add);
+        }
+        
+        return bestSellingProducts;
     }
 
     public Page<ProductDTO> filterProducts(
@@ -971,19 +1056,24 @@ public class ProductService {
     
     @Transactional
     public void deleteProductImage(Long imageId) {
-        ProductImage image = productImageRepository.findById(imageId).orElseThrow();
+        ProductImage image = productImageRepository.findById(imageId)
+                .orElseThrow(() -> new RuntimeException("Không tìm thấy ảnh với ID: " + imageId));
 
-        
-        if (image.getImageUrl() != null && !image.getImageUrl().isEmpty()) {
-            try {
-                cloudinaryService.deleteFile(image.getImageUrl());
-            } catch (Exception e) {
-                
-                System.err.println("Lỗi khi xóa ảnh từ Cloudinary: " + e.getMessage());
+        try {
+            
+            boolean cloudinaryDeleted = cloudinaryService.deleteFile(image.getImageUrl());
+
+            
+            productImageRepository.deleteById(imageId);
+
+            
+            if (!cloudinaryDeleted) {
+                System.err.println("Cảnh báo: Không thể xóa file từ Cloudinary: " + image.getImageUrl());
             }
-        }
 
-        productImageRepository.delete(image);
+        } catch (Exception e) {
+            throw new RuntimeException("Lỗi khi xóa ảnh sản phẩm: " + e.getMessage());
+        }
     }
 
     

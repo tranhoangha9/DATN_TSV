@@ -16,7 +16,7 @@ public class HomeController {
     public String home(Model model) {
         model.addAttribute("listLatestProducts", productService.getLatestProducts(8));
         model.addAttribute("listDiscountProducts", productService.getDiscountedProducts(8));
-        model.addAttribute("listFeaturedProducts", productService.getLatestProducts(8)); 
+        model.addAttribute("listFeaturedProducts", productService.getBestSellingProducts(8)); 
         return "customer/index";
     }
 

@@ -87,13 +87,6 @@ class ModalHandlers {
             });
         }
 
-        
-        const saveVariantBtn = document.getElementById('saveVariantBtn');
-        if (saveVariantBtn) {
-            saveVariantBtn.addEventListener('click', async () => {
-                await this.saveVariant();
-            });
-        }
 
         
         const addVariantBtn = document.getElementById('addVariantBtn');
@@ -268,50 +261,6 @@ class ModalHandlers {
         }
     }
 
-    
-    async saveVariant() {
-        if (!validateVariantForm()) {
-            return;
-        }
-
-        const saveBtn = document.getElementById('saveVariantBtn');
-        const originalText = saveBtn.innerHTML;
-        utils.showLoading(saveBtn, 'Đang lưu...');
-
-        try {
-            const formData = this.getVariantFormData();
-            const response = await fetch(`/api/admin/variants/${this.currentVariantId}`, {
-                method: 'PUT',
-                headers: {
-                    'Content-Type': 'application/json'
-                },
-                body: JSON.stringify(formData)
-            });
-
-            const result = await response.json();
-                if (result.status === 'ok') {
-                    showSuccess('Cập nhật biến thể thành công!');
-                    
-                    
-                    await imageUploader.uploadVariantImages(this.currentVariantId);
-                    
-                    
-                    const modal = bootstrap.Modal.getInstance(document.getElementById('variantDetailModal'));
-                    modal.hide();
-                    
-                    setTimeout(() => {
-                        window.location.reload();
-                    }, 1500);
-                } else {
-                    showError(result.message || 'Cập nhật thất bại');
-                }
-        } catch (error) {
-            console.error('Save variant error:', error);
-            showError('Lỗi cập nhật biến thể');
-        } finally {
-            utils.hideLoading(saveBtn, originalText);
-        }
-    }
 
     async addNewVariant() {
         if (!validateVariantForm()) {

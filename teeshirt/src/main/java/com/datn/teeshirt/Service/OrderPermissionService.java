@@ -7,8 +7,6 @@ import com.datn.teeshirt.Entity.Order;
 import com.datn.teeshirt.Entity.OrderStatusEnum;
 
 import java.time.LocalDateTime;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 /**
  * Service để kiểm tra quyền hạn thao tác với đơn hàng
@@ -122,23 +120,10 @@ public class OrderPermissionService {
     }
     
     /**
-     * Lấy số lần giao hàng thất bại từ note
+     * Lấy số lần giao hàng thất bại từ OrderTrackingService
      */
     public int getDeliveryFailureCount(Order order) {
-        if (order.getNote() == null) {
-            return 0;
-        }
-        
-        Pattern pattern = Pattern.compile("Lần thử: (\\d+)");
-        Matcher matcher = pattern.matcher(order.getNote());
-        
-        int maxAttempt = 0;
-        while (matcher.find()) {
-            int attempt = Integer.parseInt(matcher.group(1));
-            maxAttempt = Math.max(maxAttempt, attempt);
-        }
-        
-        return maxAttempt;
+        return orderTrackingService.getDeliveryAttemptCount(order.getOrderId());
     }
     
     /**

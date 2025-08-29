@@ -95,7 +95,7 @@ public class AdminCustomerController {
             
             Map<String, Object> response = Map.of(
                 "customer", convertToCustomerDTO(customer),
-                "address", defaultAddress
+                "address", defaultAddress != null ? defaultAddress : ""
             );
             return ResponseEntity.ok(new ResponseObject("ok", "Lấy thông tin khách hàng thành công", response));
         } catch (Exception e) {

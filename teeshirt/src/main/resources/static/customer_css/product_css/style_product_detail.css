@@ -6,37 +6,96 @@
   margin-bottom: 30px;
 }
 
-.main-image {
+/* Flickity Carousel Styles */
+.main-carousel {
+  margin-bottom: 20px;
+}
+
+.main-carousel .carousel-cell {
   width: 100%;
-  min-width: 600px;
-  max-width: 600px;
-  max-height: 760px;
-  min-height: 760px;
+  height: 700px;
+  margin-right: 0;
+}
+
+.main-carousel .carousel-cell img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
   border-radius: 10px;
-  margin-bottom: 15px;
 }
 
-.thumbnail-container {
-  display: flex;
-  gap: 10px;
-  overflow-x: auto;
-  padding-bottom: 10px;
+.nav-carousel {
+  margin-top: 15px;
 }
 
-.thumbnail {
+.nav-carousel .carousel-cell {
   width: 80px;
   height: 80px;
-  object-fit: cover;
-  border-radius: 5px;
+  margin-right: 10px;
   cursor: pointer;
   border: 2px solid transparent;
+  border-radius: 5px;
+  transition: all 0.3s ease;
+  overflow: hidden;
+}
+
+.nav-carousel .carousel-cell img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.nav-carousel .carousel-cell:hover {
+  border-color: #007bff;
+  transform: scale(1.05);
+}
+
+.nav-carousel .carousel-cell.is-selected {
+  border-color: #007bff;
+  box-shadow: 0 0 10px rgba(0, 123, 255, 0.3);
+}
+
+/* Flickity Navigation Buttons */
+.flickity-button {
+  background: rgba(255, 255, 255, 0.8);
+  border: 1px solid #ddd;
+  border-radius: 50%;
+  width: 40px;
+  height: 40px;
+  color: #333;
   transition: all 0.3s ease;
 }
 
-.thumbnail:hover,
-.thumbnail.active {
-  border-color: gray;
+.flickity-button:hover {
+  background: rgba(255, 255, 255, 1);
+  border-color: #007bff;
+  color: #007bff;
 }
+
+.flickity-button:disabled {
+  opacity: 0.3;
+}
+
+/* Flickity Page Dots */
+.flickity-page-dots {
+  bottom: 20px;
+}
+
+.flickity-page-dots .dot {
+  width: 10px;
+  height: 10px;
+  margin: 0 5px;
+  background: rgba(255, 255, 255, 0.5);
+  border-radius: 50%;
+  transition: all 0.3s ease;
+}
+
+.flickity-page-dots .dot.is-selected {
+  background: #007bff;
+  transform: scale(1.2);
+}
+
+
 
 /*
   Thông tin sản phẩm: box trắng, bo góc, bóng nhẹ
@@ -432,7 +491,7 @@ textarea {
 }
 
 .new-product-header,
-.hot-product-header,
+.best-selling-product-header,
 .discount-product-header {
     color: #333;
     position: relative;
@@ -445,7 +504,7 @@ textarea {
 }
 
 .new-product-header::before,
-.hot-product-header::before,
+.best-selling-product-header::before,
 .discount-product-header::before {
     content: '';
     position: absolute;

@@ -125,10 +125,10 @@ public class ProductRestController {
     @DeleteMapping("/image/{imageId}")
     public ResponseEntity<ResponseObject> deleteImage(@PathVariable Long imageId) {
         try {
-            productService.deleteImage(imageId);
-            return ResponseEntity.ok(new ResponseObject("ok", "Xóa ảnh thành công", null));
+            productService.deleteProductImage(imageId);
+            return ResponseEntity.ok(new ResponseObject("ok", "Xóa ảnh sản phẩm thành công", null));
         } catch (Exception e) {
-            return ResponseEntity.ok(new ResponseObject("error", "Lỗi khi xóa ảnh: " + e.getMessage(), null));
+            return ResponseEntity.ok(new ResponseObject("error", "Lỗi khi xóa ảnh sản phẩm: " + e.getMessage(), null));
         }
     }
 
@@ -151,15 +151,7 @@ public class ProductRestController {
     }
 
     
-    @DeleteMapping("/product/image/{imageId}")
-    public ResponseEntity<ResponseObject> deleteProductImage(@PathVariable Long imageId) {
-        try {
-            productService.deleteProductImage(imageId);
-            return ResponseEntity.ok(new ResponseObject("ok", "Xóa ảnh sản phẩm thành công", null));
-        } catch (Exception e) {
-            return ResponseEntity.ok(new ResponseObject("error", "Lỗi khi xóa ảnh sản phẩm: " + e.getMessage(), null));
-        }
-    }
+
 
     
     @GetMapping("/{productId}/images")

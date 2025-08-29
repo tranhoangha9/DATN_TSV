@@ -325,7 +325,7 @@ class ImageUploader {
             
             let endpoint;
             if (type === 'product') {
-                endpoint = `/api/product/product/image/${imageId}`;
+                endpoint = `/api/product/image/${imageId}`;
             } else {
                 endpoint = `/api/admin/variants/delete-variant-image/${imageId}`;
             }

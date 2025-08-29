@@ -333,21 +333,7 @@ function updateReturnSummary(total, originalTotal, hasDiscount) {
 }
 
 
-function canReturnOrder(order) {
-    if (order.status !== 'delivered') {
-        return false;
-    }
-    
-    
-    
-    const deliveredDate = new Date(order.createdAt);
-    const currentDate = new Date();
-    
-    
-    const timeDifference = currentDate.getTime() - deliveredDate.getTime();
-    const daysDifference = Math.floor(timeDifference / (1000 * 3600 * 24));
-    return daysDifference <= 7;
-}
+// Function canReturnOrder đã được cập nhật ở dòng 2089 với logic chính xác từ backend
 
 
 
@@ -2087,25 +2073,29 @@ document.addEventListener('DOMContentLoaded', function () {
 
    
    
-   function canReturnOrder(order) {
+   async function canReturnOrder(order) {
        if (!order || !order.status) return false;
        
-       
+       // Kiểm tra trạng thái đơn hàng trước
        if (order.status !== 'delivered') {
            return { canReturn: false, reason: 'Chỉ có thể hoàn trả đơn hàng đã giao thành công' };
        }
-       if (order.createdAt) {
-           const createdDate = new Date(order.createdAt);
-           const currentDate = new Date();
-           const timeDifference = currentDate.getTime() - createdDate.getTime();
-           const daysDifference = Math.floor(timeDifference / (1000 * 3600 * 24));
-           
-           if (daysDifference > 7) {
-               return { canReturn: false, reason: 'Đơn hàng đã quá thời hạn hoàn trả' };
-           }
-       }
        
-       return { canReturn: true, reason: '' };
+       try {
+           // ✅ Sử dụng API backend để kiểm tra quyền hoàn trả chính xác
+           const response = await fetch(`/account/orders/${order.orderId}/can-return`);
+           const data = await response.json();
+           
+           return {
+               canReturn: data.canReturn,
+               reason: data.reason || '',
+               daysLeft: data.daysLeft || 0
+           };
+       } catch (error) {
+           console.error('Error checking return permission:', error);
+           // Fallback: trả về thông báo lỗi nếu không thể kết nối API
+           return { canReturn: false, reason: 'Không thể kiểm tra quyền hoàn trả, vui lòng thử lại sau' };
+       }
    }
    
    

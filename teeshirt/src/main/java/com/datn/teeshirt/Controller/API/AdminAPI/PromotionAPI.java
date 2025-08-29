@@ -13,6 +13,7 @@ import com.datn.teeshirt.Service.ProductService;
 import com.datn.teeshirt.DTO.CategoryDTO;
 import com.datn.teeshirt.DTO.ProductDTO;
 import com.datn.teeshirt.DTO.ProductVariantDTO;
+import com.datn.teeshirt.Utils.SecurityUtils;
 import java.util.List;
 import java.util.Map;
 
@@ -36,6 +37,10 @@ public class PromotionAPI {
     public Page<PromotionDTO> getAllPromotions(@RequestParam(defaultValue = "0") int page,
                                                @RequestParam(defaultValue = "10") int size,
                                                @RequestParam(name="keyword", required = false) String keyword) {
+        // Chỉ admin mới có thể truy cập API này
+        if (!SecurityUtils.isAdmin()) {
+            return Page.empty();
+        }
         return promotionService.getAll(page, size, keyword);
     }
     
@@ -43,17 +48,29 @@ public class PromotionAPI {
     public Page<PromotionDTO> getAllPromotionsForAdmin(@RequestParam(defaultValue = "0") int page,
                                                        @RequestParam(defaultValue = "10") int size,
                                                        @RequestParam(name="keyword", required = false) String keyword) {
+        // Chỉ admin mới có thể truy cập API này
+        if (!SecurityUtils.isAdmin()) {
+            return Page.empty();
+        }
         return promotionService.getAll(page, size, keyword);
     }
 
     @GetMapping("/promotion/{id}")
     public PromotionDTO getPromotionById(@PathVariable Long id) {
+        // Chỉ admin mới có thể truy cập API này
+        if (!SecurityUtils.isAdmin()) {
+            return null;
+        }
         return promotionService.getById(id);
     }
 
     @PostMapping("/promotion")
-    public Object createPromotion(@RequestBody PromotionDTO dto) {
-        return promotionService.create(dto);
+    public Object createPromotion(@RequestBody PromotionDTO promotionDTO) {
+        // Chỉ admin mới có thể truy cập API này
+        if (!SecurityUtils.isAdmin()) {
+            return null;
+        }
+        return promotionService.create(promotionDTO);
     }
 
     @PutMapping("/promotion/{id}")

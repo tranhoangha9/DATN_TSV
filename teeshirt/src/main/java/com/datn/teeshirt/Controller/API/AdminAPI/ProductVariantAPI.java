@@ -176,22 +176,6 @@ public class ProductVariantAPI {
     @PutMapping("/{variantId}")
     public ResponseEntity<ResponseObject> updateVariant(@PathVariable Long variantId, @RequestBody ProductVariantDTO variantDTO) {
         try {
-            System.out.println("=== UPDATE VARIANT ===");
-            System.out.println("Variant ID: " + variantId);
-            System.out.println("Received DTO: " + variantDTO);
-            System.out.println("DTO fields:");
-            System.out.println("  - name: " + variantDTO.getName());
-            System.out.println("  - sku: " + variantDTO.getSku());
-            System.out.println("  - barcode: " + variantDTO.getBarcode());
-            System.out.println("  - price: " + variantDTO.getPrice());
-            System.out.println("  - discountPrice: " + variantDTO.getDiscountPrice());
-            System.out.println("  - discountPriceStartAt: " + variantDTO.getDiscountPriceStartAt());
-            System.out.println("  - discountPriceEndAt: " + variantDTO.getDiscountPriceEndAt());
-            System.out.println("  - quantityInStock: " + variantDTO.getQuantityInStock());
-            System.out.println("  - isActive: " + variantDTO.getIsActive());
-            System.out.println("  - colorId: " + variantDTO.getColorId());
-            System.out.println("  - sizeId: " + variantDTO.getSizeId());
-            
             variantDTO.setVariantId(variantId);
             ProductVariantDTO updatedVariant = productService.updateVariant(variantId, variantDTO);
             

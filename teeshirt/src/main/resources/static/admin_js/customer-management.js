@@ -41,7 +41,7 @@ function displayCustomers(customers) {
     const row = document.createElement("tr");
     row.innerHTML = `
             <td>${index + 1}</td>
-            <td>KH${customer.customerId.toString().padStart(3, "0")}</td>
+            <td>${customer.customerId}</td>
             <td>${customer.name || "N/A"}</td>
             <td>${customer.phone || "N/A"}</td>
             <td>${customer.email || "N/A"}</td>
@@ -154,8 +154,11 @@ async function showCustomerDetails(customerId) {
     const data = await response.json();
 
     if (data.status === "ok") {
+      console.log(data);
       const customer = data.data.customer;
       const address = data.data.address; 
+      
+      
 
       // Cập nhật thông tin cơ bản
       document.getElementById(
@@ -169,7 +172,7 @@ async function showCustomerDetails(customerId) {
         customer.email || "N/A";
 
       // Cập nhật thông tin địa chỉ
-      if (address) {
+      if (address != "") {
         document.getElementById("viewAddressName").value =
           address.name || "N/A";
         document.getElementById("viewAddressPhone").value =
@@ -217,8 +220,6 @@ async function showCustomerDetails(customerId) {
         });
       }
       
-      // Thêm thống kê đơn hàng
-      await loadCustomerOrderStats(customerId);
       
       const modal = new bootstrap.Modal(
         document.getElementById("viewCustomerModal")
@@ -226,6 +227,7 @@ async function showCustomerDetails(customerId) {
       modal.show();
     } else {
       showAlert("Lỗi khi tải thông tin khách hàng", "error");
+      console.log(data);
     }
   } catch (error) {
     console.error("Lỗi:", error);
@@ -283,77 +285,6 @@ async function getWardNameById(id) {
   return wardCache[id];
 }
 
-
-// Hàm tải thống kê đơn hàng của khách hàng
-async function loadCustomerOrderStats(customerId) {
-  try {
-    const response = await fetch(`/admin/order/api/customer/${customerId}/stats`);
-    const data = await response.json();
-    
-    if (data.status === "ok") {
-      const stats = data.data;
-      displayOrderStats(stats);
-    } else {
-      // Nếu không có thống kê, hiển thị thông báo
-      displayOrderStats(null);
-    }
-  } catch (error) {
-    console.error("Lỗi khi tải thống kê đơn hàng:", error);
-    displayOrderStats(null);
-  }
-}
-
-// Hàm hiển thị thống kê đơn hàng
-function displayOrderStats(stats) {
-  const statsContainer = document.getElementById("orderStatsContainer");
-  if (!statsContainer) return;
-  
-  if (stats) {
-    statsContainer.innerHTML = `
-      <div class="row g-3">
-        <div class="col-md-3">
-          <div class="card bg-primary text-white">
-            <div class="card-body text-center">
-              <h5 class="card-title">${stats.totalOrders || 0}</h5>
-              <p class="card-text">Tổng đơn hàng</p>
-            </div>
-          </div>
-        </div>
-        <div class="col-md-3">
-          <div class="card bg-success text-white">
-            <div class="card-body text-center">
-              <h5 class="card-title">${stats.completedOrders || 0}</h5>
-              <p class="card-text">Đã hoàn thành</p>
-            </div>
-          </div>
-        </div>
-        <div class="col-md-3">
-          <div class="card bg-warning text-white">
-            <div class="card-body text-center">
-              <h5 class="card-title">${stats.pendingOrders || 0}</h5>
-              <p class="card-text">Đang xử lý</p>
-            </div>
-          </div>
-        </div>
-        <div class="col-md-3">
-          <div class="card bg-info text-white">
-            <div class="card-body text-center">
-              <h5 class="card-title">${stats.totalSpent ? stats.totalSpent.toLocaleString() : 0}đ</h5>
-              <p class="card-text">Tổng chi tiêu</p>
-            </div>
-          </div>
-        </div>
-      </div>
-    `;
-  } else {
-    statsContainer.innerHTML = `
-      <div class="alert alert-info text-center">
-        <i class="fas fa-info-circle me-2"></i>
-        Khách hàng này chưa có đơn hàng nào
-      </div>
-    `;
-  }
-}
 
 function showAlert(message, type = "info") {
   

@@ -109,7 +109,9 @@ public class SecurityConfig {
                 .securityMatcher("/admin/**")
                 .authorizeHttpRequests(authz -> authz
                         .requestMatchers("/admin/login").permitAll()
-                        .requestMatchers("/admin/order/counter-sale", "/admin/order/order-management").hasAnyRole("ADMIN", "STAFF")
+                        // Nhân viên chỉ có thể truy cập 2 trang này
+                        .requestMatchers("/admin/order/counter-sale", "/admin/order/order-management", "/admin/order/**").hasAnyRole("ADMIN", "STAFF")
+                        // Tất cả các trang khác yêu cầu quyền ADMIN
                         .requestMatchers("/admin/**").hasRole("ADMIN")
                         .anyRequest().authenticated())
                 .authenticationManager(adminAuthenticationManager())
@@ -184,6 +186,11 @@ public class SecurityConfig {
                 .allowedOrigins("http://localhost:8080")
                 .allowedMethods("GET", "POST", "PUT", "DELETE")
                 .allowCredentials(true);
+            }
+            
+            @Override
+            public void addInterceptors(org.springframework.web.servlet.config.annotation.InterceptorRegistry registry) {
+                registry.addInterceptor(new AdminTemplateInterceptor());
             }
         };
     }

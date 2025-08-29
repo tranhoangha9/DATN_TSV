@@ -105,7 +105,12 @@ const statusMap = {
     'da-giao-hang': 'delivered',
     'giao-hang-that-bai': 'delivery_failed',
     'da-huy': 'cancelled',
-    'hoan-tra': 'returned'
+    'hoan-tra': 'returned',
+    'dang-chuan-bi': 'preparing',
+    'dang-giao': 'shipping',
+    'da-giao': 'delivered',
+    'giao-that-bai': 'delivery_failed',
+    'da-hoan-tra': 'returned'
 };
 
 function applyFilters() {

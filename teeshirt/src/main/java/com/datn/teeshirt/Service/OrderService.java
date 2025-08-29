@@ -22,6 +22,7 @@ import com.datn.teeshirt.DTO.OrderItemDTO;
 import com.datn.teeshirt.DTO.OrderItemDetailDTO;
 import com.datn.teeshirt.DTO.PaymentDTO;
 import com.datn.teeshirt.DTO.ShippingAddressDTO;
+import com.datn.teeshirt.Entity.Coupon;
 import com.datn.teeshirt.Entity.Customer;
 import com.datn.teeshirt.Entity.Order;
 import com.datn.teeshirt.Entity.OrderItem;
@@ -39,6 +40,7 @@ import com.datn.teeshirt.Repository.PaymentRepository;
 import com.datn.teeshirt.Repository.ProductVariantRepository;
 import com.datn.teeshirt.Repository.ShippingAddressRepository;
 import com.datn.teeshirt.Service.AddressService;
+import com.datn.teeshirt.Service.CouponService;
 
 @Service
 public class OrderService {
@@ -76,6 +78,9 @@ public class OrderService {
 
     @Autowired
     private AddressService addressService;
+
+    @Autowired
+    private CouponService couponService;
 
     /**
      * Lấy variant bao gồm cả soft-deleted để hiển thị trong order
@@ -321,6 +326,16 @@ public class OrderService {
             deductInventoryFromStock(savedOrder, "Tạo đơn hàng offline");
         }
         
+        // Tăng số lần sử dụng coupon nếu có
+        if (order.getCoupon() != null && order.getCoupon().getCouponId() != null) {
+            try {
+                couponService.incrementUsageCount(order.getCoupon().getCouponId());
+                System.out.println("Đã tăng số lần sử dụng cho coupon ID: " + order.getCoupon().getCouponId());
+            } catch (Exception e) {
+                System.err.println("Lỗi khi tăng số lần sử dụng coupon: " + e.getMessage());
+            }
+        }
+        
         return savedOrder;
     }
 
@@ -426,8 +441,6 @@ public class OrderService {
                 
                 
                 if ("offline".equals(orderDTO.getOrderType())) {
-                    System.out.println("=== TRỪ TỒN KHO NGAY CHO ORDER ITEM ===");
-                    System.out.println("Trừ " + itemDTO.getQuantity() + " sản phẩm cho variant ID: " + variant.getVariantId());
                     
                     int oldStock = variant.getQuantityInStock();
                     variant.setQuantityInStock(variant.getQuantityInStock() - itemDTO.getQuantity());
@@ -501,6 +514,15 @@ public class OrderService {
             System.out.println("Tồn kho đã được trừ trong quá trình tạo OrderItem");
         }
         
+        // Tăng số lần sử dụng coupon nếu có
+        if (orderDTO.getCouponId() != null && orderDTO.getCouponId() > 0) {
+            try {
+                couponService.incrementUsageCount(orderDTO.getCouponId());
+                System.out.println("Đã tăng số lần sử dụng cho coupon ID: " + orderDTO.getCouponId());
+            } catch (Exception e) {
+                System.err.println("Lỗi khi tăng số lần sử dụng coupon: " + e.getMessage());
+            }
+        }
         return savedOrder;
     }
 
@@ -703,6 +725,21 @@ public class OrderService {
         
         if (!"pending".equals(order.getStatus())) {
             returnInventoryToStock(order, "Hủy đơn hàng");
+        }
+        
+        // Giảm số lần sử dụng coupon nếu đơn hàng có sử dụng coupon
+        if (order.getCoupon() != null && order.getCoupon().getCouponId() != null) {
+            try {
+                // Tìm coupon và giảm số lần sử dụng
+                Coupon coupon = couponRepository.findById(order.getCoupon().getCouponId()).orElse(null);
+                if (coupon != null && coupon.getUsageCount() > 0) {
+                    coupon.setUsageCount(coupon.getUsageCount() - 1);
+                    couponRepository.save(coupon);
+                    System.out.println("Đã giảm số lần sử dụng cho coupon ID: " + coupon.getCouponId() + " (Hủy đơn hàng)");
+                }
+            } catch (Exception e) {
+                System.err.println("Lỗi khi giảm số lần sử dụng coupon: " + e.getMessage());
+            }
         }
         
         updateOrderStatus(orderId, "cancelled", reason, "admin", false);
@@ -1185,6 +1222,21 @@ public class OrderService {
         
         if (!order.getCustomer().getCustomerId().equals(customerId)) {
             throw new IllegalArgumentException("Không có quyền hủy đơn hàng này");
+        }
+        
+        // Giảm số lần sử dụng coupon nếu đơn hàng có sử dụng coupon
+        if (order.getCoupon() != null && order.getCoupon().getCouponId() != null) {
+            try {
+                // Tìm coupon và giảm số lần sử dụng
+                Coupon coupon = couponRepository.findById(order.getCoupon().getCouponId()).orElse(null);
+                if (coupon != null && coupon.getUsageCount() > 0) {
+                    coupon.setUsageCount(coupon.getUsageCount() - 1);
+                    couponRepository.save(coupon);
+                    System.out.println("Đã giảm số lần sử dụng cho coupon ID: " + coupon.getCouponId() + " (Khách hàng hủy đơn hàng)");
+                }
+            } catch (Exception e) {
+                System.err.println("Lỗi khi giảm số lần sử dụng coupon: " + e.getMessage());
+            }
         }
         
         updateOrderStatus(orderId, "cancelled", reason, "customer", false);
